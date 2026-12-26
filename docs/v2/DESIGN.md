@@ -62,7 +62,9 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 }
 ```
 
-`sourceSha256` 이 지금 `world.json` 과 다르면 낡은 생성물이다. 읽는 쪽은 `npc world build` 를 하라고 말하고 멈춘다.
+`sourceSha256` 이 지금 `world.json` 과 다르면 낡은 생성물이다. 읽는 쪽은 `npc world build` 를 하라고 말하고 멈춘다. `artifacts` 의 이름은 `masterdata` 폴더 기준이고 값은 파일 바이트의 SHA-256 이다. `plans.generated` 는 지금 `contentHash` 로 구운 플랜만 센다.
+
+빌드는 임시 폴더에서 전부 만들어 검증한 뒤에 반영한다. 순서는 잠금 → manifest 치우기 → 바뀐 파일 → manifest 다. 반영하다 죽으면 manifest 가 없으므로 읽는 쪽이 멈춘다. `planstore/` 는 건드리지 않는다.
 
 ## 4. 회차 폴더
 

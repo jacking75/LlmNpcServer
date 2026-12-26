@@ -91,6 +91,8 @@ world_flags → items → actions → zones → pois → archetypes
 | 편집 안전장치 | `src/Npc.MasterData/Authoring/` |
 | 세계 선언(v2)의 항목 | `src/Npc.WorldSpec/Spec/WorldShape.cs`(구조 · 스키마) → `WorldSpecDocument.cs` |
 | 세계 선언의 번호 | `src/Npc.WorldSpec/Locking/WorldLock.cs` · 이름 바꾸기 `WorldRename.cs` |
+| 세계 선언 → 마스터데이터 | `src/Npc.WorldSpec/Compile/WorldResolver.cs`(이름·상한) → `MasterDataWriter.cs`(파일) → `WorldBuilder.cs`(반영) |
+| 행동·장소의 별칭 | `src/Npc.WorldSpec/Compile/AliasRegistry.cs` |
 | 세계 선언의 오류 | `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` (**힌트도 여기에**) |
 | `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 |
 

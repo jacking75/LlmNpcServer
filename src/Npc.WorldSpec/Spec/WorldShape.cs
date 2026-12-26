@@ -23,15 +23,21 @@ internal static class WorldShape
 
     /// <summary>아이템 갈래. v1 <c>items.json</c> 의 <c>category</c> 다.</summary>
     public static readonly ImmutableArray<string> ItemCategories =
-        ["raw", "product", "food", "drink", "tool", "weapon", "currency", "misc"];
+        ["raw", "product", "food", "drink", "tool", "weapon", "currency"];
 
-    /// <summary>행동 하나가 낼 수 있는 명령. 나머지 명령은 NPC 의 하루가 아니라 서버가 낸다.</summary>
+    /// <summary>
+    /// 행동 하나가 낼 수 있는 명령. 나머지는 두지 않는다 — 스폰·정지·어그로는 서버가 내고,
+    /// <c>FaceTo</c>·<c>CombatAction</c> 은 상대 NPC 를 골라야 하는데 선언에는 그 자리가 없다.
+    /// </summary>
     public static readonly ImmutableArray<string> ActionCommands =
     [
-        nameof(NpcCommandKind.MoveTo), nameof(NpcCommandKind.FaceTo), nameof(NpcCommandKind.PlayAnimation),
-        nameof(NpcCommandKind.SetVisualState), nameof(NpcCommandKind.Interact), nameof(NpcCommandKind.Speak),
-        nameof(NpcCommandKind.InventoryChange), nameof(NpcCommandKind.CombatAction),
+        nameof(NpcCommandKind.MoveTo), nameof(NpcCommandKind.Interact), nameof(NpcCommandKind.InventoryChange),
+        nameof(NpcCommandKind.SetVisualState), nameof(NpcCommandKind.PlayAnimation), nameof(NpcCommandKind.Speak),
     ];
+
+    /// <summary><c>SetVisualState</c> 에 실을 수 있는 모습.</summary>
+    public static readonly ImmutableArray<string> Visuals =
+        [nameof(VisualState.Idle), nameof(VisualState.Working), nameof(VisualState.Sitting), nameof(VisualState.Sleeping)];
 
     private static readonly ImmutableArray<string> s_times = [.. Enum.GetNames<TimeOfDay>()];
 
@@ -110,7 +116,7 @@ internal static class WorldShape
     private static ObjectShape Place() => new(
         "장소 하나.",
         new("id", Id("장소의 이름."), Required: true),
-        new("name", new TextShape("메모용 이름. 생성물에는 실리지 않는다.")),
+        new("name", new TextShape("화면에 보일 이름. 같은 `type` 이면 처음 적은 이름을 묶음의 이름으로 쓴다.")),
         new("kind", new TextShape("장소의 종류.") { Allowed = PlaceKinds }, Required: true),
         new("type", Id("같은 일을 하는 장소들의 묶음 이름. 직업의 `home`·`workplace` 가 이 이름으로 묶음 전체를 가리킨다. 기본은 장소의 이름이다.")),
         new("x", Coordinate("동서 좌표(m)."), Required: true),
@@ -157,9 +163,10 @@ internal static class WorldShape
         new("target", new TextShape("명령이 가리키는 장소.") { Allowed = s_symbols }),
         new("item", Id("명령에 싣는 아이템.")),
         new("amount", new NumberShape("명령에 싣는 수량. 아이템을 잃으면 음수다.", -999, 999)),
+        new("visual", new TextShape("`SetVisualState` 에 싣는 모습. 기본 `Working`.") { Allowed = Visuals }),
         new("animation", Id("`PlayAnimation` 에 싣는 동작 이름.")),
         new("dialogue", Id("`Speak` 에 싣는 대사 주제.")),
-        new("gameMinutes", new NumberShape("걸리는 게임 시간(분).", 1, 1440), Required: true));
+        new("gameMinutes", new NumberShape("걸리는 게임 시간(분). `MoveTo` 는 거리가 정하므로 기다리는 한도로만 쓴다.", 1, 1440), Required: true));
 
     private static ObjectShape Profession() => new(
         "직업 하나.",

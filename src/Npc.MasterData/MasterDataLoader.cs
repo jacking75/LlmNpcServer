@@ -387,9 +387,11 @@ public static class MasterDataLoader
 
         // H07 — 건너뛰면 0 행렬이다. 거리를 쓰는 예측·정렬은 전부 0 을 받으므로
         // <b>부르는 쪽이 "거리표가 없다" 를 화면에 적어야 한다</b> (MasterDataSet.DistancesAvailable).
+        // 한 변은 POI 수가 아니라 가장 큰 code 다. 첨자가 code − 1 이라, 지운 POI 의 번호가 비면
+        // 수로 잡은 행렬은 그 뒤가 한 칸씩 어긋난다.
         (Half[] distances, int size) = skipDistances
-            ? (new Half[pois.Length * pois.Length], pois.Length)
-            : LoadDistances(distancesPath, pois.Length);
+            ? (new Half[maxCode * maxCode], maxCode)
+            : LoadDistances(distancesPath, maxCode);
 
         return new PoiTable(
             byCode, byId, pois, distances, size,
@@ -398,7 +400,7 @@ public static class MasterDataLoader
             GroupBySubtype(pois));
     }
 
-    private static (Half[] Distances, int Size) LoadDistances(string path, int expectedCount)
+    private static (Half[] Distances, int Size) LoadDistances(string path, int maxCode)
     {
         if (!File.Exists(path))
         {
@@ -415,10 +417,10 @@ public static class MasterDataLoader
 
         int n = BitConverter.ToInt32(bytes, 4);
 
-        if (n != expectedCount)
+        if (n != maxCode)
         {
             throw new InvalidDataException(
-                $"poi_distances.bin 이 POI {n}개 기준인데 pois.json 은 {expectedCount}개다. 행렬을 다시 생성해라.");
+                $"poi_distances.bin 이 POI {n}개 기준인데 pois.json 은 {maxCode}번까지 있다. 행렬을 다시 생성해라.");
         }
 
         long expectedLength = 8L + ((long)n * n * 2);

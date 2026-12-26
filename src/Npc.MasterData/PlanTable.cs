@@ -98,6 +98,30 @@ public sealed class PlanTable
         return new PlanTable(byArchetype, byId, entries.ToImmutable());
     }
 
+    /// <summary>
+    /// 플랜마다 검증기 1~3단의 결과를 돌려준다. <see cref="Load"/> 는 처음 걸린 하나에서 던지지만
+    /// 세계 선언의 컴파일러는 걸린 것을 전부, 어느 스텝인지와 함께 보여야 한다.
+    /// </summary>
+    /// <param name="json"><c>fallback_plans.json</c> 의 내용.</param>
+    /// <param name="data">어휘. 폴백 없이 읽은 것이면 된다.</param>
+    public static ImmutableArray<(string PlanId, ValidationResult Result)> Validate(string json, MasterDataSet data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return
+        [
+            .. JsonNode.Parse(json)!["plans"]!.AsArray().Select(node =>
+            {
+                string id = node!["id"]!.GetValue<string>();
+                ArchetypeDef archetype = data.Archetypes.TryGet(node["archetype"]!.GetValue<string>(), out ArchetypeDef found)
+                    ? found
+                    : throw new InvalidDataException($"fallback_plans.json: '{id}' 가 없는 아키타입을 가리킨다.");
+
+                return (id, Check(ToDocumentJson(node.AsObject(), archetype, id), archetype, data, out _));
+            }),
+        ];
+    }
+
     private static FallbackPlanEntry Build(
         JsonObject plan,
         MasterDataSet data,
@@ -120,28 +144,13 @@ public sealed class PlanTable
                 $"fallback_plans.json: '{id}' 와 archetypes.json 의 fallback_plan '{archetype.FallbackPlanId}' 가 다르다.");
         }
 
-        // 플랜 DSL 에 없는 필드(id, archetype)를 떼고 심볼을 푼다.
-        // fallback_plans.json 은 컨테이너라 파일 수준에 version 이 있고 플랜마다 schema 를 적지 않는다
-        // (docs/01 §8). 검증기 1단은 DSL 문서를 기대하므로 여기서 채워 넣는다.
-        var document = plan.DeepClone().AsObject();
-        document.Remove("id");
-        document.Remove("archetype");
-        document["schema"] ??= JsonValue.Create(1);
-        ResolvePrimary(document, archetype, id);
-
-        string documentJson = document.ToJsonString();
+        string documentJson = ToDocumentJson(plan, archetype, id);
 
         // 폴백은 최후 보루다. 로드 시점에 1~3단을 통과하지 못하면 기동 실패다.
-        ValidationResult schema = SchemaValidator.Validate(documentJson, out PlanDocument? parsed);
-        Require(schema, id);
-
-        var bucket = new BucketKey(archetype.Code, TimeOfDay.Morning, RegionState.Peace, Climate.Fair);
-
-        Require(VocabularyValidator.Validate(parsed!, archetype.Code, data), id);
-        Require(CoherenceValidator.Validate(parsed!, bucket, archetype.Code, data), id);
+        Require(Check(documentJson, archetype, data, out PlanDocument? parsed), id);
 
         CompiledPlan compiled = PlanCompiler.Compile(
-            parsed!, bucket, new PlanId(0), data, PlanOrigin.Fallback, version: 1, sourceJson: documentJson);
+            parsed!, BucketOf(archetype), new PlanId(0), data, PlanOrigin.Fallback, version: 1, sourceJson: documentJson);
 
         var entry = new FallbackPlanEntry(id, archetype.Code, parsed!, compiled);
 
@@ -157,6 +166,41 @@ public sealed class PlanTable
 
         byArchetype[archetype.Code.Value] = compiled;
         return entry;
+    }
+
+    private static BucketKey BucketOf(ArchetypeDef archetype) =>
+        new(archetype.Code, TimeOfDay.Morning, RegionState.Peace, Climate.Fair);
+
+    /// <summary>
+    /// 플랜 DSL 에 없는 필드(id, archetype)를 떼고 심볼을 푼다.
+    /// fallback_plans.json 은 컨테이너라 파일 수준에 version 이 있고 플랜마다 schema 를 적지 않는다.
+    /// 검증기 1단은 DSL 문서를 기대하므로 여기서 채워 넣는다.
+    /// </summary>
+    private static string ToDocumentJson(JsonObject plan, ArchetypeDef archetype, string id)
+    {
+        var document = plan.DeepClone().AsObject();
+        document.Remove("id");
+        document.Remove("archetype");
+        document["schema"] ??= JsonValue.Create(1);
+        ResolvePrimary(document, archetype, id);
+
+        return document.ToJsonString();
+    }
+
+    /// <summary>검증기 1~3단. 처음 걸린 단의 결과를 준다.</summary>
+    private static ValidationResult Check(
+        string documentJson, ArchetypeDef archetype, MasterDataSet data, out PlanDocument? parsed)
+    {
+        ValidationResult result = SchemaValidator.Validate(documentJson, out parsed);
+
+        if (result.IsValid)
+        {
+            result = VocabularyValidator.Validate(parsed!, archetype.Code, data);
+        }
+
+        return result.IsValid
+            ? CoherenceValidator.Validate(parsed!, BucketOf(archetype), archetype.Code, data)
+            : result;
     }
 
     /// <summary><c>$primary</c> 를 아키타입의 첫 대표 레시피로 바꾼다.</summary>

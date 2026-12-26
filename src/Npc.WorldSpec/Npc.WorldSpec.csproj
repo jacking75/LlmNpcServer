@@ -19,4 +19,15 @@
     <EmbeddedResource Include="..\..\samples\worlds\village\world.json" LogicalName="Npc.WorldSpec.presets.village.world.json" />
   </ItemGroup>
 
+  <!--
+    세계가 선언하지 않는 것(코어 플래그 · 내장 행동 · 버킷 축 · 인터럽트 · 프롬프트 규칙)의 원천은 저장소의 masterdata/ 다.
+    배포 zip 에는 저장소가 없으므로 어셈블리에 담는다. 읽는 자리는 Compile/PresetBase.cs 하나다.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\masterdata\actions.json;..\..\masterdata\context_buckets.json;..\..\masterdata\dialogue_lines.json;..\..\masterdata\factions.json;..\..\masterdata\interrupts.json;..\..\masterdata\items.json;..\..\masterdata\world_flags.json"
+                      LogicalName="Npc.WorldSpec.base.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\masterdata\localization\ko-KR.json" LogicalName="Npc.WorldSpec.base.localization/ko-KR.json" />
+    <EmbeddedResource Include="..\..\masterdata\prompt\**" LogicalName="Npc.WorldSpec.base.prompt/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

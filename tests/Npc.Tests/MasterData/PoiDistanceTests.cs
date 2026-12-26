@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json;
+using Npc.MasterData.Authoring;
 
 namespace Npc.Tests.MasterData;
 
@@ -34,6 +36,26 @@ public sealed class PoiDistanceTests
             File.ReadAllText(Path.Combine(TestPaths.MasterData, "pois.json")));
 
         return doc.RootElement.GetProperty("pois").GetArrayLength();
+    }
+
+    /// <summary>
+    /// 커밋된 파생물은 라이브러리 생성기가 지금 만드는 것과 같다. <c>npc world build</c> 와
+    /// <c>tools/gen_*.cs</c> 가 같은 코드를 부르므로 여기가 어긋나면 둘 다 어긋난다.
+    /// </summary>
+    [Theory]
+    [InlineData("masterdata")]
+    [InlineData("samples/worlds/minimal")]
+    [Trait("Category", "Determinism")]
+    public void Generators_ReproduceTheCommittedFiles(string directory)
+    {
+        string root = TestPaths.At(directory.Split('/'));
+        string committed = File.ReadAllText(Path.Combine(root, "npc_instances.json")).ReplaceLineEndings("\n");
+        using JsonDocument roster = JsonDocument.Parse(committed);
+
+        Assert.Equal(File.ReadAllBytes(Path.Combine(root, "poi_distances.bin")), PoiDistanceGenerator.Generate(root).Bytes);
+        Assert.True(committed == Encoding.UTF8.GetString(NpcInstanceGenerator.Generate(
+            root, roster.RootElement.GetProperty("npcs").GetArrayLength(), roster.RootElement.GetProperty("seed").GetInt32()).Bytes),
+            "npc_instances.json 이 생성기의 결과와 다르다.");
     }
 
     [Fact]

@@ -914,8 +914,12 @@ public sealed class MasterDataSet : IPlanValidationVocabulary
     /// <inheritdoc />
     public WorldFlags PlaceGrants(ArchetypeId archetype, PoiSymbol symbol)
     {
+        // 일터는 직업마다 종류가 다르다. 농부의 일터가 밭이면 거기 도착한 NPC 에게 AtField 가 선다 —
+        // 심볼만 보고 AtWorkplace 라고만 하면 실제로 되는 플랜을 검증이 막는다.
+        WorldFlags known = symbol == PoiSymbol.Workplace ? Pois.LocationFlags : WorldPlaceFlags;
+
         // 장소가 세계 정의 상태를 세우지 않는 세계(예제 마을)에서는 여기서 끝난다.
-        if (WorldPlaceFlags == WorldFlags.None)
+        if (known == WorldFlags.None)
         {
             return WorldFlags.None;
         }
@@ -951,7 +955,7 @@ public sealed class MasterDataSet : IPlanValidationVocabulary
             any = true;
         }
 
-        return common & WorldPlaceFlags;
+        return common & known;
     }
 
     /// <inheritdoc />

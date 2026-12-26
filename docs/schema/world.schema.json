@@ -134,7 +134,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "메모용 이름. 생성물에는 실리지 않는다."
+                  "description": "화면에 보일 이름. 같은 `type` 이면 처음 적은 이름을 묶음의 이름으로 쓴다."
                 },
                 "kind": {
                   "type": "string",
@@ -312,8 +312,7 @@
               "drink",
               "tool",
               "weapon",
-              "currency",
-              "misc"
+              "currency"
             ],
             "description": "갈래. 레시피의 재료·결과이거나 preset 이 아는 아이템이면 생략할 수 있다."
           },
@@ -454,13 +453,11 @@
             "type": "string",
             "enum": [
               "MoveTo",
-              "FaceTo",
-              "PlayAnimation",
-              "SetVisualState",
               "Interact",
-              "Speak",
               "InventoryChange",
-              "CombatAction"
+              "SetVisualState",
+              "PlayAnimation",
+              "Speak"
             ],
             "description": "게임에 내보내는 명령."
           },
@@ -491,6 +488,16 @@
             "maximum": 999,
             "description": "명령에 싣는 수량. 아이템을 잃으면 음수다."
           },
+          "visual": {
+            "type": "string",
+            "enum": [
+              "Idle",
+              "Working",
+              "Sitting",
+              "Sleeping"
+            ],
+            "description": "`SetVisualState` 에 싣는 모습. 기본 `Working`."
+          },
           "animation": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,47}$",
@@ -505,7 +512,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1440,
-            "description": "걸리는 게임 시간(분)."
+            "description": "걸리는 게임 시간(분). `MoveTo` 는 거리가 정하므로 기다리는 한도로만 쓴다."
           }
         },
         "additionalProperties": false,

@@ -176,6 +176,8 @@ public sealed record ActionSpec
 
     public int? Amount { get; init; }
 
+    public string? Visual { get; init; }
+
     public string? Animation { get; init; }
 
     public string? Dialogue { get; init; }
