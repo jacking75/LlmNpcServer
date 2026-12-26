@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Npc.Host;
 using Npc.Host.Metrics;
 using Npc.Host.Replan;
@@ -178,6 +179,12 @@ internal static class LoadHarness
     public const string MatrixVariable = "NPC_LOAD_MATRIX";
 
     /// <summary>
+    /// 고른 매트릭스에서 셀 id 가 이 정규식에 맞는 것만 돈다. 없으면 전부다.
+    /// 전량에는 엔진을 부르는 셀이 90개 있으므로 엔진 없이 돌릴 때는 <c>-none-</c> 을 준다.
+    /// </summary>
+    public const string CellsVariable = "NPC_LOAD_CELLS";
+
+    /// <summary>
     /// P1 게이트 실측 기준선 — NPC 5,000 · 1,440틱의 틱 p99(ms). <c>P1_gate.md</c>.
     /// <b>LLM 배선 후 이 값이 얼마나 나빠지는지가 P4 게이트의 실질이다</b> (docs/14 T4-24).
     /// </summary>
@@ -276,12 +283,21 @@ internal static class LoadHarness
         .. UncappedCells(),
     ];
 
+    /// <summary>셀을 골라 도는가. 고르지 않았으면 기준선 셀이 반드시 들어 있어야 한다.</summary>
+    public static bool Filtered => Environment.GetEnvironmentVariable(CellsVariable) is { Length: > 0 };
+
     /// <summary>환경변수가 고른 매트릭스.</summary>
-    public static LoadCell[] SelectedMatrix() =>
-        string.Equals(
+    public static LoadCell[] SelectedMatrix()
+    {
+        LoadCell[] cells = string.Equals(
             Environment.GetEnvironmentVariable(MatrixVariable), "full", StringComparison.OrdinalIgnoreCase)
             ? [.. FullMatrix(), .. PacedCells(), .. UncappedCells()]
             : SmokeMatrix();
+
+        return Filtered
+            ? [.. cells.Where(c => Regex.IsMatch(c.Id, Environment.GetEnvironmentVariable(CellsVariable)!))]
+            : cells;
+    }
 
     /// <summary>CSV 산출 경로.</summary>
     public static string CsvPath() =>

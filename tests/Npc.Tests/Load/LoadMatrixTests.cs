@@ -128,7 +128,8 @@ public sealed class LoadMatrixTests
     /// <summary>
     /// T4-15 완료 조건 — 매트릭스 1회 완주 · <c>docs/measurements/W10_load.csv</c> 산출.
     ///
-    /// 기본은 스모크 8셀이다. <c>NPC_LOAD_MATRIX=full</c> 이면 135 + 5셀을 돈다.
+    /// 기본은 스모크다. <c>NPC_LOAD_MATRIX=full</c> 이면 전량을 돌고,
+    /// <c>NPC_LOAD_CELLS</c> 를 주면 그중 id 가 맞는 셀만 돈다.
     /// </summary>
     [Fact]
     [Trait("Category", "Load")]
@@ -158,8 +159,22 @@ public sealed class LoadMatrixTests
 
         // P1 기준선(5,000 NPC p99 2.375ms)과 나란히 놓을 셀이 있어야 한다.
         // 그 셀은 페이싱을 켠 것이어야 한다 — max-speed 로 잰 값은 기준선과 비교할 수 없다.
-        LoadResult baseline = Assert.Single(results, r => r.Cell == LoadHarness.BaselineCell);
+        LoadResult? baseline = results.SingleOrDefault(r => r.Cell == LoadHarness.BaselineCell);
 
+        Assert.True(baseline is not null || LoadHarness.Filtered, "기준선 셀이 매트릭스에 없다.");
+
+        if (baseline is not null)
+        {
+            AssertBaseline(baseline);
+        }
+
+        Assert.All(
+            results.Where(r => r.Cell.MaxSpeed),
+            r => Assert.Equal(0, r.BytesPerTick));
+    }
+
+    private static void AssertBaseline(LoadResult baseline)
+    {
         Assert.Equal(LoadHarness.P1BaselineScanPerTick, baseline.ScanPerTick);
         Assert.True(
             baseline.TickP99Ms <= 20,
@@ -173,10 +188,6 @@ public sealed class LoadMatrixTests
         Assert.True(
             baseline.BytesPerTick <= 8,
             $"기준선 셀 bytes/tick {baseline.BytesPerTick} — 스레드 이동 1회 비용을 넘는다.");
-
-        Assert.All(
-            results.Where(r => r.Cell.MaxSpeed),
-            r => Assert.Equal(0, r.BytesPerTick));
     }
 
     private static LoadResult Sample() => new()

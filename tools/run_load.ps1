@@ -7,21 +7,27 @@
     셀 목록을 스크립트에 두면 지난 회차와 무엇이 달랐는지 알 수 없다.
 
     기본은 스모크 8셀이고 1~2분이면 끝난다.
-    -Full 을 주면 전량 135셀 + 페이싱 5셀을 돈다. 20분 이상 걸린다.
+    -Full 을 주면 전량 135셀에 페이싱 5셀과 스캔 상한을 푼 5셀을 더해 돈다. 엔진 없는 55셀만 해도 1시간쯤 걸린다.
 
 .PARAMETER Full
-    전량 매트릭스(135 + 5셀). 오래 걸린다.
+    전량 매트릭스(145셀). 오래 걸린다. 1배속에서 큰 셀은 셀마다 5분인 상한에 걸려 완주하지 못한다.
+
+    ⚠ 티어 t1 · all 인 90셀은 config/appsettings.Llm.json 의 엔진을 부른다. 기본 엔진은 유료 API 다.
+
+.PARAMETER Cells
+    셀 id 에 견줄 정규식. 맞는 셀만 돈다. 엔진 없이 돌리려면 '-none-' 을 준다.
 
 .PARAMETER Csv
     산출 경로. 기본 docs/measurements/W10_load.csv
 
 .EXAMPLE
     ./tools/run_load.ps1
-    ./tools/run_load.ps1 -Full -Csv ./docs/measurements/W10_load_full.csv
+    ./tools/run_load.ps1 -Full -Cells '-none-' -Csv ./docs/measurements/W10_load_full.csv
 #>
 [CmdletBinding()]
 param(
     [switch] $Full,
+    [string] $Cells,
     [string] $Csv
 )
 
@@ -36,13 +42,15 @@ if (-not $Csv) {
 
 $env:NPC_LOAD_CSV = $Csv
 $env:NPC_LOAD_MATRIX = if ($Full) { 'full' } else { 'smoke' }
+$env:NPC_LOAD_CELLS = $Cells
 
 Write-Host "매트릭스 : $($env:NPC_LOAD_MATRIX)"
+Write-Host "셀       : $(if ($Cells) { $Cells } else { '전부' })"
 Write-Host "산출     : $Csv"
 
 if ($Full) {
     Write-Host ''
-    Write-Host '⚠ 전량 135 + 5셀이다. 20분 이상 걸린다.' -ForegroundColor Yellow
+    Write-Host '⚠ 전량이다. 엔진 없는 55셀만 해도 1시간쯤 걸린다.' -ForegroundColor Yellow
     Write-Host ''
 }
 
