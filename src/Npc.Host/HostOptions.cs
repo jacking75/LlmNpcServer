@@ -686,6 +686,12 @@ public sealed record HostOptions
             }
 
             world = found;
+
+            if (StandaloneWorld.Refusal(this) is { } refusal)
+            {
+                error = refusal;
+                return false;
+            }
         }
         else if (WorldState is not null || WorldReportPath is not null)
         {

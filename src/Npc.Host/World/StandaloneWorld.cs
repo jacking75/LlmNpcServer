@@ -115,6 +115,22 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     public int UntoldOf(int resident, int good) => _unreleased.SelectMany(r => r.Outbox).Concat(_carried)
         .Where(o => o.Kind == OutcomeKind.Inventory && o.Resident == resident && o.Good == good).Sum(o => o.Amount);
 
+    /// <summary>독립 세계와 같이 쓸 수 없는 옵션이 있으면 그 까닭. 없으면 null.</summary>
+    /// <param name="options"><c>--world</c> 를 준 설정.</param>
+    public static string? Refusal(HostOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (options.Link is not (LinkKind.Loopback or LinkKind.Record) || options.UsesGameServer || options.DynamicRoster)
+        {
+            return "--world 는 우리가 게임서버 자리에 설 때만 쓴다. --link loopback(기본) 과 정적 로스터가 필요하다.";
+        }
+
+        return options.TimeScale > MaxTimeScale
+            ? $"--world 는 --time-scale {MaxTimeScale} 까지다. 그보다 빠르면 결과가 스텝 타임아웃보다 늦게 닿는다."
+            : null;
+    }
+
     /// <summary>정의를 읽고 저장소를 연다. <c>--world</c> 가 없으면 null.</summary>
     public static StandaloneWorld? Open(HostOptions options, MasterDataSet data, NpcRoster roster, TextWriter log)
     {
@@ -123,16 +139,9 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
             return null;
         }
 
-        if (options.Link is not (LinkKind.Loopback or LinkKind.Record) || options.UsesGameServer || options.DynamicRoster)
+        if (Refusal(options) is { } reason)
         {
-            throw new ArgumentException(
-                "--world 는 우리가 게임서버 자리에 설 때만 쓴다. --link loopback(기본) 과 정적 로스터가 필요하다.", nameof(options));
-        }
-
-        if (options.TimeScale > MaxTimeScale)
-        {
-            throw new ArgumentException(
-                $"--world 는 --time-scale {MaxTimeScale} 까지다. 그보다 빠르면 결과가 스텝 타임아웃보다 늦게 닿는다.", nameof(options));
+            throw new ArgumentException(reason, nameof(options));
         }
 
         WorldDefinition def = WorldDefinitionParser.Parse(File.ReadAllText(path), data, roster.Count, options.TimeScale);

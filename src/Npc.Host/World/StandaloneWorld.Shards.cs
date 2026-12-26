@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Text.Json;
 using Npc.Contracts;
 using Npc.MasterData;
 using Npc.Sim;
@@ -61,19 +62,36 @@ internal sealed partial class StandaloneWorld
         if (Start == WorldStart.Fresh && options.Shard == WorldState.FounderShard)
         {
             // 파일은 처음 나눌 때 한 번만 본다. 그 뒤의 소유권은 저널에만 있다.
-            ShardTable table = ShardTable.Load(options.ResolveShards(), data);
+            ShardTable table = LoadShards(options.ResolveShards(), data);
             _firstHandoffs = [.. table.Shards.Where(s => s.Shard != options.Shard)
                 .SelectMany(s => s.Zones.Select(z => ((int)z.Value, (int)s.Shard)))];
 
             if (_firstHandoffs.FirstOrDefault(h => !peers.Contains(h.Shard)) is { Shard: > 0 } unknown)
             {
-                throw new ArgumentException(
-                    $"샤드 정의에 샤드 {unknown.Shard} 가 있는데 --world-peers 에 그 주소가 없다.", nameof(options));
+                throw BadShards($"샤드 {unknown.Shard} 가 있는데 --world-peers 에 그 주소가 없다.");
             }
         }
 
         _log.WriteLine($"world: 샤드 {options.Shard} · 상대 {string.Join(", ", options.WorldPeers.Select(p => $"{p.Shard}={p.Url}"))}");
     }
+
+    /// <summary>
+    /// 배치 파일을 읽는다. <c>--shards</c> 를 빠뜨리면 기본 파일은 예제 마을의 것이라 존 이름이 맞지 않는다 —
+    /// 사람이 옵션을 고칠 일이므로 규칙 파일의 문제와 같은 길로 거절한다.
+    /// </summary>
+    private static ShardTable LoadShards(string path, MasterDataSet data)
+    {
+        try
+        {
+            return ShardTable.Load(path, data);
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or JsonException)
+        {
+            throw BadShards(e.Message);
+        }
+    }
+
+    private static WorldDefinitionException BadShards(string message) => new([new DefinitionProblem("--shards", message)]);
 
     /// <summary>대역의 판정 자리에 한 겹 더 선다. <see cref="Attach"/> 다음에 부른다.</summary>
     public void TakeDesk()

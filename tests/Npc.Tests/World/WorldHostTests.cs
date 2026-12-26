@@ -132,9 +132,10 @@ public sealed class WorldHostTests : IDisposable
     {
         string[] args = [.. Args(days: 1, state: null, Town.SimPath), "--time-scale", "1800"];
         Assert.True(HostOptions.TryParse(args, out HostOptions options, out string? error), error);
-        Assert.True(options.TryResolvePaths(out options, out error), error);
 
-        Assert.Throws<ArgumentException>(() => NpcHost.Create(options, TextWriter.Null));
+        // 뜨다가 죽으면 호출 스택이 쏟아진다. 옵션을 볼 때 한 줄로 거절한다.
+        Assert.False(options.TryResolvePaths(out _, out error));
+        Assert.Contains("--time-scale", error, StringComparison.Ordinal);
     }
 
     /// <summary>
