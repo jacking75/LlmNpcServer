@@ -277,9 +277,11 @@ public sealed partial class WorldEngine
             }
 
             int price = Math.Max(1, _state.Price(m) * market.BuyPercent / 100);
-            int amount = Math.Min(
-                Math.Min(sheet.Of(holder, good), sheet.Of(account, WorldDefinition.Currency) / price),
-                _def.Accounts[market.Account].Capacity - sheet.Stock(account));
+            // 가까이서 팔 때와 같은 상한이다. 다르면 관심이 떠난 것만으로 시장이 더 사들인다.
+            int room = Math.Min(
+                _def.Accounts[market.Account].Capacity - sheet.Stock(account),
+                (market.TargetStock * 2) - sheet.Of(account, good));
+            int amount = Math.Min(Math.Min(sheet.Of(holder, good), sheet.Of(account, WorldDefinition.Currency) / price), room);
 
             if (amount > 0)
             {

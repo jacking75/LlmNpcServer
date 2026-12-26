@@ -464,7 +464,8 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
                 continue;
             }
 
-            foreach (Posting posting in record.Postings)
+            // 처음 재고는 끼울 때 잔고에서 옮겨 왔다. 여기서 또 더하면 등급이 바뀌는 날 없던 돈과 빵이 생긴다.
+            foreach (Posting posting in record.Kind == RecordKind.EpochOpened ? [] : record.Postings)
             {
                 if (posting.Account >= 0 && posting.Account < State.Residents.Length)
                 {

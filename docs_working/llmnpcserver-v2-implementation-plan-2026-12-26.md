@@ -89,7 +89,7 @@
 - [ ] V2-501: NPC-NPC 상호작용, sparse relation, 사건 기반 기억 및 faction reputation의 권한·TTL/삭제·bounded store.
 - [ ] V2-502: 개체 goal, 욕구와 우선순위, 교환·부족·관계가 행동 결정을 바꾸는 규칙. 원인과 결정 보고서.
 - [ ] V2-503: 중요 사건 타임라인, snapshot/read projection, 기억/사회 상태가 replay되는지 확인.
-- [ ] V2-504: 4단 fidelity mapping, 활성/비활성 전환에서 인구/통화/재고 conservation, 장거리 사건·스케줄 집계. 필요한 경우 인지 스케줄/POI 거리 구조의 계측 기반 개선.
+- [x] V2-504: 4단 fidelity mapping, 활성/비활성 전환에서 인구/통화/재고 conservation, 장거리 사건·스케줄 집계. 필요한 경우 인지 스케줄/POI 거리 구조의 계측 기반 개선. — **완료 2026-12-26 17:41 KST** · src/Npc.World/WorldEngine.Fidelity.cs · docs/v2/DESIGN.md §10.10 · tests/Npc.Tests/World/WorldFidelityTests.cs (왕복 보존 · 실제 런타임 왕복 · 대조군). POI 거리 구조는 계측에서 문제가 없어 손대지 않았다
 - [ ] V2-505: 기존 LLM 검증/캐시/폴백을 활용한 제한적인 고중요도 decision 제안. 단일 budget, request/version rejection, overrun/LLM 장애 대조.
 - [ ] V2-506: World Studio 사회/역사, 1천/5천/1만 주민 비교. UI/질의 비용 제한. 사회·기억의 사건/관계 변화와 선택 이유를 preview/diff/explain에 추가하고 LLM 응답의 비결정성·미확정 결과를 표시.
 
