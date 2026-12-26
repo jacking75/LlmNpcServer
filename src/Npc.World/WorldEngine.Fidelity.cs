@@ -24,17 +24,9 @@ public sealed partial class WorldEngine
 
         for (int zone = 0; zone < hops.Length; zone++)
         {
-            var residents = new List<int>();
+            int[] residents = _reach.PeopleOf(zone);
 
-            for (int i = 0; i < _state.Residents.Length; i++)
-            {
-                if (_state.Residents[i].Zone.Value == zone)
-                {
-                    residents.Add(i);
-                }
-            }
-
-            if (residents.Count == 0)
+            if (residents.Length == 0)
             {
                 continue;
             }
@@ -54,7 +46,7 @@ public sealed partial class WorldEngine
         }
     }
 
-    private void Retier(int zone, List<int> residents, Fidelity now, Fidelity next, long tick)
+    private void Retier(int zone, int[] residents, Fidelity now, Fidelity next, long tick)
     {
         foreach (int resident in residents)
         {
@@ -88,14 +80,14 @@ public sealed partial class WorldEngine
             }
         }
 
-        Commit(tick, RecordKind.TierChanged, [zone, (int)next, residents.Count, .. residents], postings.ToImmutable());
+        Commit(tick, RecordKind.TierChanged, [zone, (int)next, residents.Length, .. residents], postings.ToImmutable());
     }
 
     /// <summary>
     /// 존이 들고 있는 양을 주민에게 정확히 나눈다. 비율은 집계에 들어갈 때 각자 가져온 양이고,
     /// 아무도 가져온 것이 없던 재화는 고르게 나눈다. 나머지는 몫의 소수부가 큰 순, 같으면 번호 순이다.
     /// </summary>
-    private void Split(List<int> residents, int account, int good, ImmutableArray<Posting>.Builder postings)
+    private void Split(int[] residents, int account, int good, ImmutableArray<Posting>.Builder postings)
     {
         long total = _state.Balance(account, good);
 
@@ -106,8 +98,8 @@ public sealed partial class WorldEngine
 
         long weight = residents.Sum(r => (long)_state.Share(r, good));
         bool even = weight == 0;
-        weight = even ? residents.Count : weight;
-        var parts = new (int Resident, long Amount, long Remainder)[residents.Count];
+        weight = even ? residents.Length : weight;
+        var parts = new (int Resident, long Amount, long Remainder)[residents.Length];
         long given = 0;
 
         for (int i = 0; i < parts.Length; i++)
@@ -160,7 +152,9 @@ public sealed partial class WorldEngine
         return hops;
     }
 
-    /// <summary>때가 된 먼 존을 갱신한다.</summary>
+    /// <summary>
+    /// 때가 된 먼 존을 갱신한다. 차례는 존마다 어긋난다 — 한 마감에 몰리면 5만 명 세계가 그 틱에서만 틱 간격을 넘긴다.
+    /// </summary>
     private void StepCoarse(long tick)
     {
         if (_def.Fidelity is not { } rules)
@@ -168,38 +162,23 @@ public sealed partial class WorldEngine
             return;
         }
 
-        var remote = new List<int>();
-        var folded = new SortedDictionary<int, List<int>>();
-
-        for (int i = 0; i < _state.Residents.Length; i++)
+        for (int zone = 0; zone < _state.ZoneCapacity; zone++)
         {
-            long waited = tick - _state.CoarseAt(i);
+            int[] residents = _reach.PeopleOf(zone);
+            Fidelity tier = residents.Length == 0 ? Fidelity.Active : _state.TierOf(residents[0]);
 
-            if (_state.TierOf(i) == Fidelity.Remote && waited >= rules.RemoteStepTicks)
+            if (tier < Fidelity.Remote)
             {
-                remote.Add(i);
+                continue;
             }
-            else if (_state.TierOf(i) == Fidelity.Aggregate && waited >= rules.AggregateStepTicks)
+
+            long step = tier == Fidelity.Remote ? rules.RemoteStepTicks : rules.AggregateStepTicks;
+            long phase = step * zone / _state.ZoneCapacity;
+
+            if ((tick + phase) / step != (_state.CoarseAt(residents[0]) + phase) / step)
             {
-                int zone = _state.Residents[i].Zone.Value;
-
-                if (!folded.TryGetValue(zone, out List<int>? list))
-                {
-                    folded[zone] = list = [];
-                }
-
-                list.Add(i);
+                StepGroup(zone, residents, tier, tick);
             }
-        }
-
-        foreach (IGrouping<int, int> zone in remote.GroupBy(i => (int)_state.Residents[i].Zone.Value).OrderBy(g => g.Key))
-        {
-            StepGroup(zone.Key, [.. zone], Fidelity.Remote, tick);
-        }
-
-        foreach ((int zone, List<int> residents) in folded)
-        {
-            StepGroup(zone, residents, Fidelity.Aggregate, tick);
         }
     }
 
@@ -207,7 +186,7 @@ public sealed partial class WorldEngine
     /// 한 존을 지난 갱신부터 지금까지 셈한다. 산출은 공급원에서만 오고, 팔고 먹는 값은 시장의 지금 값이다.
     /// Args: [존, 거른 끼니, 먹은 수, 주민…]
     /// </summary>
-    private void StepGroup(int zone, List<int> residents, Fidelity tier, long tick)
+    private void StepGroup(int zone, int[] residents, Fidelity tier, long tick)
     {
         var sheet = new Sheet(_state);
         var fed = ImmutableArray.CreateBuilder<int>();
@@ -221,14 +200,14 @@ public sealed partial class WorldEngine
 
             if (output.Good > 0)
             {
-                Harvest(sheet, holder, output.Good, Due(i, since, tick, output.Count, _def.DayTicks));
-                SellOff(sheet, holder, output.Good);
+                Harvest(sheet, zone, holder, output.Good, Due(i, since, tick, output.Count, _def.DayTicks));
+                SellOff(sheet, zone, holder, output.Good);
             }
 
             int meals = Due(i, since, tick, 1, _state.MealTicks);
             int eaten = 0;
 
-            while (eaten < meals && Eat(sheet, holder))
+            while (eaten < meals && Eat(sheet, zone, holder))
             {
                 eaten++;
             }
@@ -253,25 +232,22 @@ public sealed partial class WorldEngine
         return (int)(((tick + phase) * perCycle / cycle) - ((since + phase) * perCycle / cycle));
     }
 
-    private void Harvest(Sheet sheet, int holder, int good, int amount)
+    private void Harvest(Sheet sheet, int zone, int holder, int good, int amount)
     {
-        for (int s = 0; s < _def.Sources.Length && amount > 0; s++)
+        foreach (int s in _reach.Sources(zone, good))
         {
-            if (_def.Sources[s].Good == good)
-            {
-                amount -= sheet.Move(_state.SourceAccount(s), holder, good, amount);
-            }
+            amount -= sheet.Move(_state.SourceAccount(s), holder, good, amount);
         }
     }
 
-    private void SellOff(Sheet sheet, int holder, int good)
+    private void SellOff(Sheet sheet, int zone, int holder, int good)
     {
-        for (int m = 0; m < _def.Markets.Length; m++)
+        foreach (int m in _reach.Markets(zone, good))
         {
             MarketGoodDef market = _def.Markets[m];
             int account = _state.DeclaredAccount(market.Account);
 
-            if (market.Good != good || _state.IsAccountClosed(market.Account))
+            if (_state.IsAccountClosed(market.Account))
             {
                 continue;
             }
@@ -291,7 +267,7 @@ public sealed partial class WorldEngine
         }
     }
 
-    private bool Eat(Sheet sheet, int holder)
+    private bool Eat(Sheet sheet, int zone, int holder)
     {
         for (int good = 1; good < _state.GoodCount; good++)
         {
@@ -301,12 +277,12 @@ public sealed partial class WorldEngine
             }
         }
 
-        for (int m = 0; m < _def.Markets.Length; m++)
+        foreach (int m in _reach.FoodMarkets(zone))
         {
             MarketGoodDef market = _def.Markets[m];
             int account = _state.DeclaredAccount(market.Account);
 
-            if (_def.IsFood(market.Good) && !_state.IsAccountClosed(market.Account)
+            if (!_state.IsAccountClosed(market.Account)
                 && sheet.Of(account, market.Good) > 0 && sheet.Of(holder, WorldDefinition.Currency) >= _state.Price(m))
             {
                 sheet.Move(holder, account, WorldDefinition.Currency, _state.Price(m));

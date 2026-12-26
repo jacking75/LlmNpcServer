@@ -24,6 +24,7 @@ public sealed partial class WorldEngine
     private readonly WorldDefinition _def;
     private readonly WorldState _state;
     private readonly IWorldPresence _presence;
+    private readonly ZoneReach _reach;
     private readonly List<int> _trading = [];
     private List<WorldRecord> _pending = [];
 
@@ -39,6 +40,7 @@ public sealed partial class WorldEngine
         _state = state;
         _def = state.Definition;
         _presence = presence;
+        _reach = new ZoneReach(state);
     }
 
     /// <summary>상태. 읽기만 한다.</summary>
@@ -67,8 +69,9 @@ public sealed partial class WorldEngine
     public void Open(long tick)
     {
         var postings = ImmutableArray.CreateBuilder<Posting>();
+        bool fresh = _state.Seq == 0;
 
-        if (_state.Seq == 0)
+        if (fresh)
         {
             for (int i = 0; i < _state.Residents.Length; i++)
             {
@@ -104,6 +107,12 @@ public sealed partial class WorldEngine
             Args = [_state.Epoch + 1],
             Postings = postings.ToImmutable(),
         });
+
+        if (fresh)
+        {
+            // 첫 마감까지 기다리면 먼 마을 사람들까지 한 시간을 가까이서 돈다. 아직 아무도 움직이지 않았으니 흔들릴 것도 없다.
+            ReviewTiers(tick, promoteOnly: false);
+        }
     }
 
     /// <summary>
@@ -115,10 +124,17 @@ public sealed partial class WorldEngine
         SettleTrades(tick);
         ReceiveShipments(tick);
 
-        if (tick % _def.PeriodTicks == 0)
+        bool closing = tick % _def.PeriodTicks == 0;
+
+        if (closing)
         {
             RunTransfers(tick);
-            StepCoarse(tick);
+        }
+
+        StepCoarse(tick);
+
+        if (closing)
+        {
             ClosePeriod(tick);
             OpenDecisions(tick);
             SendShipments(tick);

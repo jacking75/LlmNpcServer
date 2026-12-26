@@ -19,11 +19,11 @@ public sealed class WorldFidelityTests : IDisposable
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
-    /// <summary>존은 도심 – 농지 – 강변 – 고지로 이어진다. 관심에서 먼 만큼 거칠어진다.</summary>
+    /// <summary>존은 도심 – 농지 – 강변 – 고지로 이어진다. 관심에서 먼 만큼 거칠어진다. 새 세계는 첫 틱부터 그렇다.</summary>
     [Fact]
     public void Tier_FollowsTheDistanceFromFocus()
     {
-        Town town = Open();
+        Town town = Town.Open(200, Fidelity4);
         Assert.Equal(
             [Fidelity.Active, Fidelity.Local, Fidelity.Remote, Fidelity.Aggregate],
             s_zones.Select(z => TierOf(town, z)));
@@ -114,6 +114,44 @@ public sealed class WorldFidelityTests : IDisposable
         Assert.Empty(town.State.CheckInvariants());
     }
 
+    /// <summary>
+    /// 먼 존들이 한 틱에 같이 셈하지 않는다. 마감에 몰려 있을 때 5만 명 세계의 그 틱이 틱 간격의 몇 배였다.
+    /// </summary>
+    [Fact]
+    public void DistantZones_TakeTurns()
+    {
+        Town town = Town.Open(200, AllButTheCenterFolded);
+        town.StepTo(town.Def.DayTicks);
+        WorldRecord[] steps = [.. town.Journal.Where(r => r.Kind == RecordKind.AggregateStepped)];
+
+        Assert.Equal(steps.Length, steps.Select(r => r.Tick).Distinct().Count());
+        Assert.Equal(3, steps.Select(r => r.Args[0]).Distinct().Count());
+        Assert.All(steps.GroupBy(r => r.Args[0]), zone => Assert.All(
+            zone.Zip(zone.Skip(1)), pair => Assert.Equal(town.Def.Fidelity!.AggregateStepTicks, pair.Second.Tick - pair.First.Tick)));
+    }
+
+    /// <summary>
+    /// 농지 사람들은 농지의 밭이 비었다고 관심 존의 것을 거두지 않는다. 대조군은 같은 밭이 농지에 있을 때다.
+    /// </summary>
+    [Theory]
+    [InlineData("temple", false)]
+    [InlineData("wheat_farm", true)]
+    public void DistantPeople_HarvestOnlyNearby(string place, bool harvested)
+    {
+        Town town = Town.Open(200, json =>
+        {
+            AllButTheCenterFolded(json);
+            JsonArray sources = json["sources"]!.AsArray();
+            (sources[0]!["stock"], sources[0]!["max"], sources[0]!["perDay"]) = (1, 1, 1);
+            (sources[2]!["item"], sources[2]!["places"]) = ("wheat", new JsonArray(place));
+        });
+        town.StepTo(town.Def.DayTicks);
+        int other = town.State.SourceAccount(2);
+
+        Assert.Equal(harvested, town.Journal.Any(
+            r => r.Kind == RecordKind.AggregateStepped && r.Postings.Any(p => p.Account == other && p.Amount < 0)));
+    }
+
     /// <summary>경계에서 관심이 흔들려도 한 주기 안에서 오르내리지 않는다. 내리는 것은 주기 마감에서만 한다.</summary>
     [Fact]
     public void FlickeringFocus_DoesNotThrash()
@@ -192,6 +230,13 @@ public sealed class WorldFidelityTests : IDisposable
         ["focusZones"] = new JsonArray("town_center"),
         ["remoteStepMinutes"] = 120,
         ["aggregateStepMinutes"] = 120,
+    };
+
+    private static void AllButTheCenterFolded(JsonObject json) => json["fidelity"] = new JsonObject
+    {
+        ["focusZones"] = new JsonArray("town_center"),
+        ["localHops"] = 0,
+        ["remoteHops"] = 0,
     };
 
     private static NpcHost Create(string sim, string scenario, int days)

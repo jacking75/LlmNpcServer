@@ -68,6 +68,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     private InteractionSim _interaction = null!;
     private NeedsSim _needs = null!;
     private bool _synced;
+    private long _copiedSeq;
     private readonly Dictionary<int, int> _index;
     private string? _fault;
 
@@ -513,8 +514,8 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
                 continue;
             }
 
-            // 처음 재고는 끼울 때 잔고에서 옮겨 왔다. 여기서 또 더하면 등급이 바뀌는 날 없던 돈과 빵이 생긴다.
-            foreach (Posting posting in record.Kind == RecordKind.EpochOpened ? [] : record.Postings)
+            // 끼울 때의 잔고에 이미 든 기록이다. 여기서 또 더하면 등급이 바뀌는 날 없던 돈과 빵이 생긴다.
+            foreach (Posting posting in record.Seq <= _copiedSeq ? [] : record.Postings)
             {
                 if (posting.Account >= 0 && posting.Account < State.Residents.Length)
                 {
@@ -801,6 +802,8 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
     private void CopyBalances()
     {
+        _copiedSeq = State.Seq;
+
         for (int i = 0; i < State.Residents.Length; i++)
         {
             for (int good = 0; good < State.GoodCount; good++)
