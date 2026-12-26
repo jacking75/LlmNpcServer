@@ -107,6 +107,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
       <li><a href="#validate"><span class="n">11</span>로딩과 검증 V1~V13</a></li>
       <li><a href="#order"><span class="n">12</span>작성 순서</a></li>
       <li><a href="#reload"><span class="n">13</span>리로드 등급</a></li>
+      <li><a href="#v2"><span class="n">14</span>v2 — WorldSpec 과 2단 플래그</a></li>
     </ol>
     <div class="side-tools">
       <button type="button" id="theme">테마: 자동</button>
@@ -783,6 +784,22 @@ HARD RULES
         <a href="reference_metrics.html">실측 데이터</a>
         <a href="FAQ.html">FAQ</a>
       </div>
+    </section>
+
+    <section class="card" id="v2">
+      <div class="shead"><span class="snum">14</span><h2>v2 — WorldSpec 과 2단 플래그</h2></div>
+      <p><strong>이 절은 v2 에서 만들 것의 계약이다.</strong> "예정" 이 붙은 줄은 아직 동작하지 않는다. 구현이 끝난 줄은 표시를 "구현됨" 으로 바꾸고 현재형으로 고친다. 파일 형식과 이름의 전문은 <code>docs/v2/DESIGN.md</code> 에 있다.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>항목</th><th>상태</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><td>원천 하나 <code>world.json</code></td><td><span class="badge warn">예정</span></td><td>사람이 고치는 선언 하나에서 이 문서의 v1 파일 전부를 생성한다. 생성물은 기존 검증 V1~V13 과 로더를 그대로 통과해야 한다</td></tr>
+          <tr><td>안정 번호 <code>world.lock.json</code></td><td><span class="badge warn">예정</span></td><td>이름 → <code>code</code>·<code>bit</code>. 지운 이름의 번호는 다시 쓰지 않는다. 이름 변경은 명시적 명령으로만 한다</td></tr>
+          <tr><td>2단 플래그</td><td><span class="badge warn">예정</span></td><td>엔진이 이름으로 읽는 코어 플래그 25개는 빌드 고정이고, 나머지는 세계의 <code>world_flags.json</code> 에서 기동 시 읽는다. 64비트 한도와 번호 규칙은 그대로다</td></tr>
+          <tr><td>사용자 정의 액션</td><td><span class="badge warn">예정</span></td><td>세계 선언의 액션을 <code>actions.json</code> 으로 컴파일한다. 내장 액션과 합쳐 40개 상한, 명령은 기존 12종 안에서 고른다</td></tr>
+          <tr><td>파생물 생성</td><td><span class="badge warn">예정</span></td><td><code>npc_instances.json</code>·<code>poi_distances.bin</code> 생성기를 라이브러리로 옮겨 SDK 없는 배포에서도 만든다. 스크립트와 바이트가 같아야 한다</td></tr>
+          <tr><td>v1 가져오기</td><td><span class="badge warn">예정</span></td><td>기존 폴더를 복사하거나 참조만 한다. <code>code</code>·<code>bit</code>·콘텐츠 해시·프리픽스 SHA 가 원본과 같다</td></tr>
+        </tbody>
+      </table></div>
     </section>
 
     <p class="footer">LlmNpcServer — 마스터데이터 레퍼런스</p>

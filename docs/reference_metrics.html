@@ -110,6 +110,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
       <li><a href="#gate"><span class="n">13</span>수용 기준 판정</a></li>
       <li><a href="#agent"><span class="n">13.5</span>에이전트 성공률</a></li>
       <li><a href="#open"><span class="n">14</span>미측정으로 남은 것</a></li>
+      <li><a href="#v2"><span class="n">15</span>v2 — 측정 계획과 결과</a></li>
     </ol>
     <div class="side-tools">
       <button type="button" id="theme">테마: 자동</button>
@@ -692,6 +693,25 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <a href="reference_masterdata.html">마스터데이터 레퍼런스</a>
         <a href="FAQ.html">FAQ</a>
       </div>
+    </section>
+
+    <section class="card" id="v2">
+      <div class="shead"><span class="snum">15</span><h2>v2 — 측정 계획과 결과</h2></div>
+      <p><strong>이 절은 v2 에서 만들 것의 계약이다.</strong> "예정" 이 붙은 줄은 아직 동작하지 않는다. 구현이 끝난 줄은 표시를 "구현됨" 으로 바꾸고 현재형으로 고친다. 파일 형식과 이름의 전문은 <code>docs/v2/DESIGN.md</code> 에 있다.</p>
+      <p>기준은 <code>docs/measurements/v2/baseline.json</code> 이다. v2 회차는 기존 CSV 를 덮어쓰지 않고 <code>docs/measurements/v2/</code> 에 따로 남긴다. 상태가 “예정” 인 줄은 <strong>잰 적이 없다.</strong></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>항목</th><th>상태</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge warn">예정</span></td><td>v1 실행 파일과 번갈아 돌려 p99 를 견준다. 회귀 10% 이내</td></tr>
+          <tr><td>P02 · 단계적 규모</td><td><span class="badge warn">예정</span></td><td>1천 → 5천 → 1만 → 5만. active·remote·dormant 분포와 이벤트 밀도를 같이 적는다</td></tr>
+          <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">예정</span></td><td>시간·재고·인구·통화의 합과 메모리</td></tr>
+          <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge warn">예정</span></td><td>가짜 모델로 차단·지연·초과를 만든다</td></tr>
+          <tr><td>P05 · 재생 해시</td><td><span class="badge warn">예정</span></td><td>기록 입력과 결정이 같으면 해시가 같고, 바꾸면 달라진다</td></tr>
+          <tr><td>P06 · 공급 중단의 인과</td><td><span class="badge warn">예정</span></td><td>공급 중단과 복구가 재고·가격·행동에 미치는 방향</td></tr>
+          <tr><td>P08 · 소유권 이전</td><td><span class="badge warn">예정</span></td><td>중복·순서 역전·중단·재시도</td></tr>
+          <tr><td>U01~U10 · 사용성</td><td><span class="badge warn">예정</span></td><td>표본이 작아 방향만 본다</td></tr>
+        </tbody>
+      </table></div>
     </section>
 
     <p class="footer">LlmNpcServer — 실측 데이터 레퍼런스 · 측정 2026-07-25 ~ 07-28 KST</p>

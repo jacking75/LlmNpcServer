@@ -33,6 +33,35 @@ public sealed class ArchitectureTests
         ],
     };
 
+    /// <summary>
+    /// v2 프로젝트의 승인된 의존 그래프 (AGENTS.md §3 · docs/v2/DESIGN.md §1).
+    /// 아직 없는 프로젝트는 건너뛰고, 생기는 순간부터 위 표와 똑같이 강제한다.
+    /// 여기 적힌 것을 전부 참조할 의무는 없다 — <b>더 참조하는 것이 금지다.</b>
+    /// </summary>
+    private static readonly Dictionary<string, string[]> s_v2AllowedReferences = new()
+    {
+        ["Npc.WorldSpec"] = ["Npc.Core", "Npc.MasterData"],
+        ["Npc.Hosting"] =
+            ["Npc.Contracts", "Npc.Core", "Npc.MasterData", "Npc.Planning", "Npc.Runtime", "Npc.Gateway"],
+        ["Npc.Sdk"] = ["Npc.Contracts", "Npc.Hosting"],
+        ["Npc.Sdk.Sidecar"] = ["Npc.Contracts", "Npc.Wire"],
+        ["Npc.World"] = ["Npc.Contracts", "Npc.Core", "Npc.MasterData"],
+        ["Npc.World.Storage"] = ["Npc.World"],
+    };
+
+    /// <summary>v2 프로젝트가 승인된 것보다 더 참조하지 않는다.</summary>
+    [Fact]
+    public void Architecture_V2ProjectsStayInsideTheApprovedGraph()
+    {
+        foreach ((string project, string[] allowed) in s_v2AllowedReferences)
+        {
+            if (File.Exists(CsprojPath(project)))
+            {
+                Assert.Empty(ProjectReferencesOf(project).Except(allowed));
+            }
+        }
+    }
+
     [Fact]
     public void Architecture_RuntimeDoesNotReferenceLlm()
     {

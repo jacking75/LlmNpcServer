@@ -153,15 +153,22 @@ Npc.Memory     ←  Core.  외부 NuGet 의존 0
 Npc.Wire       ←  Contracts (+ MemoryPack)
 Npc.Gateway    ←  Contracts, Wire
 Npc.Sim        ←  Contracts, MasterData
-Npc.Host       ←  전부
+Npc.Host       ←  전부 (Npc.WorldSpec · Npc.Sdk* 제외)
+
+Npc.WorldSpec     ←  Core, MasterData                    v2. 선언 컴파일·회차 비교. 서버 기동 경로가 참조하지 않는다
+Npc.Hosting       ←  Contracts, Core, MasterData, Planning, Runtime, Gateway    v2. 런타임 조립. LLM·웹을 모른다
+Npc.Sdk           ←  Contracts, Npc.Hosting              v2. C# 게임이 참조하는 Embedded API
+Npc.Sdk.Sidecar   ←  Contracts, Wire                     v2. 게임서버 쪽 클라이언트
+Npc.World         ←  Contracts, Core, MasterData         v2. 독립 세계. 링크의 게임서버 쪽에 선다
+Npc.World.Storage ←  Npc.World                           v2. 세계의 파일 I/O 는 여기에만
 
 testbed/Npc.TestBed.Protocol  ←  Wire
 testbed/Npc.TestGameServer    ←  Sim, MasterData, Wire, Protocol, Memory
 testbed/Npc.TestClient        ←  MasterData, Protocol   (net10.0-windows)
 
-tools/Npc.Cli       ←  Contracts, Core, MasterData, Narrative, Planning, Sim   (npc 명령)
+tools/Npc.Cli       ←  Contracts, Core, MasterData, Narrative, Planning, Sim, WorldSpec   (npc 명령)
 tools/Npc.Mcp       ←  Npc.Cli, Narrative (+ ModelContextProtocol)
-tools/Npc.Studio    ←  Core, MasterData, Narrative (+ ASP.NET Core)
+tools/Npc.Studio    ←  Core, MasterData, Narrative, WorldSpec (+ ASP.NET Core)
 tools/Npc.Conformance ← Contracts, Gateway, MasterData, Wire
 tools/Npc.Prebake   ←  Core, MasterData, Planning, Llm, Sim
 tools/Npc.Narrate   ←  Contracts, Core, Gateway, MasterData, Narrative
@@ -173,6 +180,8 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 - **`Npc.Runtime` 은 `Npc.Llm` · `Npc.Wire` 를 참조하지 않는다.** 틱 루프에 LLM 과 전송 표현이 들어올 길을 막는다.
 - **`Npc.Runtime` · `Npc.Planning` 은 `Npc.Memory` 를 참조하지 않는다.** 기억을 읽는 것은 재계획 워커이고
   받는 타입은 `IMemoryReader`(읽기 전용)다. 쓰기 주체는 게임서버와 대화 서비스다.
+- **`Npc.Runtime` 은 `Npc.World` · `Npc.WorldSpec` 도 참조하지 않는다.** 런타임과 세계는 링크의 양쪽에 서고 서로의 상태 배열을 만지지 않는다.
+- v2 의 파일 형식·이름은 `docs/v2/DESIGN.md` 가 정한다. 거기 없는 것을 새로 만들지 않는다.
 - `Npc.Core` · `Npc.Contracts` 에 NuGet 패키지를 추가하지 않는다. `[MemoryPackable]` 은 `Npc.Wire` 의 DTO 에만 붙인다.
 - `Npc.Narrative` 는 잎이다. `Npc.Host` · 런타임이 참조하지 않는다. `Npc.Studio` 도 Host · Runtime 을 참조하지 않는다.
 - `Npc.MasterData/Authoring/` 은 편집 도구다. 로더가 의존하지 않는다 (예외: `DerivedArtifacts`).

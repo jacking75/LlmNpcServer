@@ -1,0 +1,27 @@
+{
+  "schema": "npc.v2.baseline/1",
+  "note": "v2 작업 전 기준. 새 회차는 이 파일을 고치지 않고 docs/measurements/v2/ 에 따로 남긴다. docs/measurements/ 의 기존 CSV 는 2026년 7~9월 회차이며 이 파일과 조건이 다르다.",
+  "commit": "23bd837",
+  "releasedVersion": "1.0.0",
+  "hardware": { "cpu": "13th Gen Intel Core i7-13700H", "logicalProcessors": 20, "memoryGb": 32, "os": "Windows 11 Pro 10.0.26200", "sdk": "11.0.100", "runtime": ".NET 10 (net10.0)" },
+  "masterdata": {
+    "contentHash": "a78156a66e978f625fc5a1454a106f67d10c33b4ef1b5b1a4e5f0147cb8b783d",
+    "structuralHash": "5d0b20b843f0d3b29e0f872b1cd16da97d70c9dc917bc328e4ba515558b778a6",
+    "prefixSha8": "75a41c7f",
+    "npcs5000RosterHash": "87ee30d8c17aeba4a76b1bef3dd531055e760b27f5d4c2a342d88cf0b73f8bb0"
+  },
+  "commonArgs": "--no-llm --max-speed --no-dashboard --snapshot-interval-s 0 --restore none --seed 42 --time-scale 600 --days 1",
+  "replay": [
+    { "id": "day", "args": "--link record --trace <file> --npcs 500", "linkJsonlSha256": "7891230c0b48828f663ad22d1c7b5c09b05bda8b50ea00dfebb38af0fe6ab65c", "runs": 2 },
+    { "id": "siege", "args": "--link record --trace <file> --npcs 500 --scenario scenarios/siege.jsonl", "linkJsonlSha256": "3e9a45933000fbfc418430bd45a197256040ec3de01b7da4b10cb58642072c47", "runs": 1 }
+  ],
+  "tick5000": {
+    "args": "--loopback --npcs 5000",
+    "caveat": "--max-speed 회차라 10Hz 페이싱 회차(README 의 0.291ms)와 같은 척도가 아니다. v2 와의 비교는 같은 인자로 번갈아 돌린 값끼리만 한다.",
+    "p99Ms": [0.823, 0.883, 1.281, 0.894, 1.044],
+    "maxMs": [14.453, 13.402, 23.348, 15.904, 16.378],
+    "overruns": [0, 0, 1, 0, 0],
+    "bytesPerTick": [0, 0, 0, 0, 0]
+  },
+  "ciDefaultTests": { "passed": 1810, "failed": 0 }
+}
