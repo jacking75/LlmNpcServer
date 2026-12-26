@@ -107,7 +107,7 @@
 <tbody>
 <tr><td><b><code>uniquePrefixHashes</code></b></td><td><b>1이 아니면 즉시 경보.</b> 프롬프트 캐시가 깨졌다는 뜻이다</td></tr>
 <tr><td><code>promptCacheHitRate</code> + <code>promptCacheReported</code></td><td><b>두 값을 같이 본다.</b> 로컬 엔진은 <code>cached_tokens</code>를 항상 0으로 보고하므로 0 %가 아니라 <b>"미보고"</b>로 그려야 한다</td></tr>
-<tr><td><code>tokenCapUsage</code> / <code>costCapUsage</code></td><td>0~1. 1에 닿으면 강등이 시작된다</td></tr>
+<tr><td><code>tokenCapUsage</code> / <code>costCapUsage</code></td><td>0~1. 1에 닿으면 강등이 시작된다. 로컬 엔진이 없으면 거절이다</td></tr>
 <tr><td><code>downgrades</code> / <code>rejections</code></td><td>거절이 크면 그만큼의 NPC가 기존 플랜을 쓴다 — <b>실패가 아니다</b></td></tr>
 <tr><td><code>spillovers</code></td><td>T2 호출의 상당 부분이면 <b>T1 워커가 모자란다</b></td></tr>
 <tr><td><code>breakerState</code></td><td>열려 있으면 외부 엔진 장애 중</td></tr>

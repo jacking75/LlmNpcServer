@@ -133,19 +133,17 @@ public sealed class TieredPlanCompiler : IPlanCompiler
     public KillSwitchState Switches { get; init; } = KillSwitchState.None;
 
     /// <summary>
-    /// T1 자리에 <b>진짜 로컬 컴파일러</b>가 들어 있는가 (T5-21).
+    /// T1 자리에 <b>제 엔진</b>이 들어 있는가 (T5-21).
     ///
-    /// 조립부(<c>TierWiring</c>)는 한쪽 티어의 엔진이 없으면 없는 쪽을 있는 쪽으로 메꾼다 —
-    /// 강등·페일오버가 같은 엔진으로 가게 하려는 의도다. 그러면 <c>--tier t2</c> 에서
-    /// T1 자리에 T2 엔진이 앉는데, <b>메꾼 티어는 실제 티어의 차단을 물려받아야 한다.</b>
-    /// 그러지 않으면 T2 를 끊어도 같은 외부 엔진이 T1 이름으로 계속 불려
-    /// <see cref="KillSwitchTarget"/> 의 주석이 금지한 "안 끊긴 채로 통과" 가 된다.
+    /// 조립부(<c>TierWiring</c>)는 한쪽 티어의 엔진이 없으면 그 자리를 있는 쪽으로 메꾼다.
+    /// <b>메꾼 자리는 없는 티어다. 그리로는 부르지 않는다.</b> <c>--tier t2</c> 에서 부르면 캡 · 초당 상한 · 킬스위치에
+    /// 막힌 요청이 T1 이름으로 같은 외부 엔진에 나가고, 로컬로 적혀 캡이 세지 못한다.
     ///
     /// 기본값 <c>true</c> 는 "두 자리가 서로 다른 엔진이다" 는 뜻이다.
     /// </summary>
     public bool HasT1 { get; init; } = true;
 
-    /// <summary>T2 자리에 <b>진짜 외부 컴파일러</b>가 들어 있는가. <see cref="HasT1"/> 참조.</summary>
+    /// <summary>T2 자리에 <b>제 엔진</b>이 들어 있는가. <see cref="HasT1"/> 참조.</summary>
     public bool HasT2 { get; init; } = true;
 
     /// <summary>
@@ -175,16 +173,11 @@ public sealed class TieredPlanCompiler : IPlanCompiler
     /// 이 티어를 지금 쓸 수 있는가. <b>킬스위치만 본다</b> —
     /// 브레이커는 일시적 차단이라 선택 시점이 아니라 호출 직전에 보고(<see cref="CircuitBreaker.TryEnter"/>)
     /// 단락 횟수를 센다. 여기서 같이 보면 그 계수가 사라진다.
-    ///
-    /// <b>메꾼 자리는 원 티어의 차단도 같이 본다</b> (T5-21 · docs/15 §E) —
-    /// 자기 자리가 안 끊겼더라도, 그 자리에 앉은 것이 남의 엔진이면 그쪽 차단이 그대로 걸린다.
     /// </summary>
     public bool Available(Tier tier) => tier switch
     {
-        Tier.T2 => !Switches.IsDisabled(KillSwitchTarget.T2)
-            && (HasT2 || !Switches.IsDisabled(KillSwitchTarget.T1)),
-        Tier.T1 => !Switches.IsDisabled(KillSwitchTarget.T1)
-            && (HasT1 || !Switches.IsDisabled(KillSwitchTarget.T2)),
+        Tier.T2 => HasT2 && !Switches.IsDisabled(KillSwitchTarget.T2),
+        Tier.T1 => HasT1 && !Switches.IsDisabled(KillSwitchTarget.T1),
         _ => false,
     };
 
@@ -240,7 +233,7 @@ public sealed class TieredPlanCompiler : IPlanCompiler
         Tick now = _now();
         Tier wanted = SelectTier(in request);
 
-        // 킬스위치가 T1·T2 를 다 끊었다. 예산을 보기 전에 거절한다 —
+        // 쓸 티어가 하나도 없다. 예산을 보기 전에 거절한다 —
         // 끊긴 티어에 요청을 내는 경로를 남기지 않는다 (docs/15 §4).
         if (wanted == Tier.None)
         {
@@ -275,7 +268,7 @@ public sealed class TieredPlanCompiler : IPlanCompiler
         // (docs/14 §10). 예산도 여기서 아껴진다 — 죽은 엔드포인트에 T2 예산을 쓰지 않는다.
         if (wanted == Tier.T2 && Breaker is { } breaker && !breaker.TryEnter(now))
         {
-            // T1 이 끊겨 있으면 내려갈 곳이 없다.
+            // T1 이 끊겨 있거나 없으면 내려갈 곳이 없다.
             if (!Available(Tier.T1))
             {
                 Interlocked.Increment(ref _rejected);
@@ -285,7 +278,9 @@ public sealed class TieredPlanCompiler : IPlanCompiler
             wanted = Tier.T1;
         }
 
-        Tier granted = _budget.Acquire(wanted, Estimate(in request), now);
+        // 내려갈 T1 이 없으면 강등도 없다. 예산은 T1 이 살아 있는지 모르므로 여기서 알려 준다.
+        Tier granted = _budget.Acquire(
+            wanted, Estimate(in request), now, lowest: Available(Tier.T1) ? Tier.T1 : Tier.T2);
 
         if (granted == Tier.None)
         {
@@ -295,13 +290,13 @@ public sealed class TieredPlanCompiler : IPlanCompiler
 
         if (granted == Tier.T1)
         {
-            return await RunAsync(Tier.T1, request, cancellationToken).ConfigureAwait(false);
+            return await RunAsync(Tier.T1, request, now, cancellationToken).ConfigureAwait(false);
         }
 
         try
         {
             PlanCompileResult result =
-                await RunAsync(Tier.T2, request, cancellationToken).ConfigureAwait(false);
+                await RunAsync(Tier.T2, request, now, cancellationToken).ConfigureAwait(false);
 
             // 호출이 서버에 닿았으면 그대로 돌려준다.
             // 검증 실패는 외부 장애가 아니라 모델 품질 문제라 페일오버 대상이 아니다.
@@ -337,7 +332,7 @@ public sealed class TieredPlanCompiler : IPlanCompiler
     private async ValueTask<PlanCompileResult> FailoverAsync(
         PlanRequest request, CancellationToken cancellationToken)
     {
-        // T1 이 끊겨 있으면 페일오버할 곳이 없다 (docs/15 §4). 페일오버로 세지도 않는다 —
+        // T1 이 끊겨 있거나 없으면 페일오버할 곳이 없다 (docs/15 §4). 페일오버로 세지도 않는다 —
         // 넘긴 적이 없기 때문이다.
         if (!Available(Tier.T1))
         {
@@ -347,17 +342,19 @@ public sealed class TieredPlanCompiler : IPlanCompiler
 
         Interlocked.Increment(ref _failovers);
 
-        if (_budget.Acquire(Tier.T1, Estimate(in request), _now()) == Tier.None)
+        Tick now = _now();
+
+        if (_budget.Acquire(Tier.T1, Estimate(in request), now) == Tier.None)
         {
             Interlocked.Increment(ref _rejected);
             return RejectedResult(Tier.T1);
         }
 
-        return await RunAsync(Tier.T1, request, cancellationToken).ConfigureAwait(false);
+        return await RunAsync(Tier.T1, request, now, cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<PlanCompileResult> RunAsync(
-        Tier tier, PlanRequest request, CancellationToken cancellationToken)
+        Tier tier, PlanRequest request, Tick acquired, CancellationToken cancellationToken)
     {
         IPlanCompiler compiler;
 
@@ -374,9 +371,19 @@ public sealed class TieredPlanCompiler : IPlanCompiler
 
         int estimated = Estimate(in request);
 
-        PlanCompileResult result = await compiler
-            .CompileAsync(request, cancellationToken)
-            .ConfigureAwait(false);
+        PlanCompileResult result;
+
+        try
+        {
+            result = await compiler.CompileAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ExternalCallRefusedException)
+        {
+            // T1 자리의 외부 엔진을 캡이나 T2 킬스위치가 막았다. 거절이다 — NPC 는 기존 플랜을 계속 쓴다.
+            _budget.Settle(tier, -estimated, -_budget.EstimateCost(tier, estimated), acquired);
+            Interlocked.Increment(ref _rejected);
+            return Switches.IsDisabled(KillSwitchTarget.T2) ? NoTierResult() : RejectedResult(tier);
+        }
 
         // 추정과 실측의 차이를 정산한다. 정산을 빠뜨리면 캡이 실제 사용량과 어긋난다.
         int actual = result.Stats.PromptTokens + result.Stats.CompletionTokens;
@@ -384,7 +391,8 @@ public sealed class TieredPlanCompiler : IPlanCompiler
         _budget.Settle(
             tier,
             actual - estimated,
-            result.Stats.CostUsd - _budget.EstimateCost(tier, estimated));
+            result.Stats.CostUsd - _budget.EstimateCost(tier, estimated),
+            acquired);
 
         return result;
     }
@@ -404,7 +412,7 @@ public sealed class TieredPlanCompiler : IPlanCompiler
         string.Empty);
 
     /// <summary>
-    /// 킬스위치가 쓸 티어를 다 끊었다 (T5-08). <c>V0.CALL_FAILED</c> 와 같은 자리에 둔다 —
+    /// 쓸 티어가 없다 (T5-08). <c>V0.CALL_FAILED</c> 와 같은 자리에 둔다 —
     /// 스키마 단계 실패로 세어야 통과율 분모가 줄지 않는다 (docs/12 §2).
     /// </summary>
     private static PlanCompileResult NoTierResult() => new(
@@ -413,7 +421,7 @@ public sealed class TieredPlanCompiler : IPlanCompiler
             ValidationStage.Schema,
             "V0.NO_TIER",
             -1,
-            "쓸 수 있는 티어가 없다 — 킬스위치가 T1·T2 를 끊었다 (docs/15 §4)."),
+            "쓸 수 있는 티어가 없다 — 킬스위치나 브레이커가 끊었고 내려갈 T1 이 없다 (docs/15 §4)."),
         CompileStats.None with { Error = "no_tier" },
         string.Empty);
 }

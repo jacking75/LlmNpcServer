@@ -242,11 +242,11 @@ public sealed class ReplanBudgetTests
         Assert.Equal(20_000, budget.TokensToday);
 
         // 실제로는 재시도가 붙어 5,000 토큰 더 썼다.
-        budget.Settle(Tier.T2, 5_000, budget.EstimateCost(Tier.T2, 5_000));
+        budget.Settle(Tier.T2, 5_000, budget.EstimateCost(Tier.T2, 5_000), new Tick(0));
         Assert.Equal(25_000, budget.TokensToday);
 
         // 추정보다 적게 썼으면 되돌려 준다.
-        budget.Settle(Tier.T2, -3_000, -budget.EstimateCost(Tier.T2, 3_000));
+        budget.Settle(Tier.T2, -3_000, -budget.EstimateCost(Tier.T2, 3_000), new Tick(0));
         Assert.Equal(22_000, budget.TokensToday);
     }
 

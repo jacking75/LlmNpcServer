@@ -393,7 +393,7 @@ public sealed class LinkFaultTests
     /// <summary>예산을 무한으로 열어 둔 판정기. 여기서 볼 것은 브레이커이지 예산이 아니다.</summary>
     private sealed class OpenBudget : IReplanBudget
     {
-        public Tier Acquire(Tier requested, int estimatedTokens, Tick now) => requested;
+        public Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1) => requested;
 
         public bool TryAcquire(Tier tier, int estimatedTokens, Tick now) => tier != Tier.None;
 
@@ -401,7 +401,7 @@ public sealed class LinkFaultTests
 
         public double EstimateCost(Tier tier, int tokens) => 0;
 
-        public void Settle(Tier tier, int actualTokens, double actualCostUsd)
+        public void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired)
         {
         }
     }

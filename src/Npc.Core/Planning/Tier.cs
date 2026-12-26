@@ -42,8 +42,15 @@ public interface IReplanBudget
     /// <summary>
     /// 요청한 티어로 못 내면 한 칸 내려서라도 낸다. docs/14 §3 · §4 의 "T2 → T1 강등 → 거절".
     /// </summary>
+    /// <param name="requested">쓰려는 티어.</param>
+    /// <param name="estimatedTokens">이 요청의 예상 토큰.</param>
+    /// <param name="now">현재 틱.</param>
+    /// <param name="lowest">
+    /// 여기까지만 내린다. 진짜 로컬이 없으면 <see cref="Tier.T2"/> 를 준다 — 내려갈 곳이 없는데 T1 을 주면
+    /// 그 요청이 캡 밖에서 나간다.
+    /// </param>
     /// <returns>실제로 확보한 티어. <see cref="Tier.None"/> 이면 거절이다.</returns>
-    Tier Acquire(Tier requested, int estimatedTokens, Tick now);
+    Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1);
 
     /// <summary>소비하지 않고 확인만 한다.</summary>
     bool Peek(Tier tier, int estimatedTokens, Tick now);
@@ -55,5 +62,9 @@ public interface IReplanBudget
     /// 호출이 끝난 뒤 실제 사용량을 반영한다. 추정과 실측의 차이를 여기서 정산한다 —
     /// 추정만으로 캡을 세면 실제 비용이 캡을 넘길 수 있다.
     /// </summary>
-    void Settle(Tier tier, int actualTokens, double actualCostUsd);
+    /// <param name="tier">확보했던 티어.</param>
+    /// <param name="actualTokens">실측 − 추정 토큰.</param>
+    /// <param name="actualCostUsd">실측 − 추정 비용(USD).</param>
+    /// <param name="acquired">확보한 틱. 그 사이에 날이 바뀌었으면 오늘 몫을 건드리지 않는다.</param>
+    void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired);
 }

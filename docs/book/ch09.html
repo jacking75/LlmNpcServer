@@ -87,6 +87,9 @@
   T1 차단은 <b>"재계획 전면 중단, 캐시 플랜만 남는다"</b>는 뜻이다.
   개별 재계획을 T2로 올려 보내면 <b>시나리오 C 2단계가 측정하려던 것이 사라진다</b>.
   킬스위치는 "무엇이 끊겼을 때 무엇이 남는가"를 재는 장치이지, 우회로가 아니다.
+  <br><br>
+  <b>로컬 엔진이 없으면 T1도 없다.</b> <code>--tier t2</code>에서 T2가 막히면 강등 없이 거절이다 —
+  내려가 봐야 같은 외부 엔진이고, 로컬로 적혀 캡이 세지 못한다.
 </div>
 
 <h2 id="budget">2. 예산 — 상한 네 개</h2>
@@ -120,6 +123,7 @@
   <code>docs/14 §3</code>이 "T1(로컬)은 GPU 용량, T2(외부)는 rate limit + 비용이 상한"이라 했고,
   <b>토큰 캡은 비용의 대리 지표이지 GPU 시간의 지표가 아니다</b>.
   T1 토큰까지 세면 캡 초과 시 T1도 같이 막혀 <b>"T2 → T1 강등"이 성립하지 않는다</b>.
+  단, <b>T1 자리에 적은 외부 엔진은 센다</b>. 어느 엔진이 답할지는 부르는 순간에야 정해지므로 호출마다 캡에서 산다(<code>MeteredChatClient</code>).
 </div>
 
 <h3>2.1 추정으로 선차감하고 실측으로 정산한다</h3>
@@ -130,7 +134,8 @@
 
 <span class="k">int</span> actual = result.Stats.PromptTokens + result.Stats.CompletionTokens;
 _budget.Settle(tier, actual - estimated,                     <span class="c">// ★ 정산을 빠뜨리면</span>
-    result.Stats.CostUsd - _budget.EstimateCost(tier, estimated));   <span class="c">//   캡이 실사용과 어긋난다</span></code></pre>
+    result.Stats.CostUsd - _budget.EstimateCost(tier, estimated),    <span class="c">//   캡이 실사용과 어긋난다</span>
+    acquired);                                               <span class="c">// 부른 날의 몫이다. 자정을 넘긴 답이 새 날을 깎지 않는다</span></code></pre>
 
 <h3>2.2 강등과 거절이 실제로 어떻게 보이나</h3>
 
@@ -139,9 +144,9 @@ _budget.Settle(tier, actual - estimated,                     <span class="c">// 
 <thead><tr><th>경보</th><th>뜻</th><th>NPC에게 일어나는 일</th></tr></thead>
 <tbody>
 <tr><td><code>RateLimited</code></td><td>초당 요청 상한. <b>일시적이라 로그에 안 남긴다</b></td><td>이번 틱에는 못 나간다. 다음에 다시</td></tr>
-<tr><td><code>TokenCapExceeded</code> / <code>CostCapExceeded</code></td><td>일일 캡 초과</td><td>T2 요청이 T1로 강등된다</td></tr>
+<tr><td><code>TokenCapExceeded</code> / <code>CostCapExceeded</code></td><td>일일 캡 초과</td><td>T2 요청이 T1로 강등된다. 로컬이 없으면 거절</td></tr>
 <tr><td><code>TierDowngraded</code></td><td>강등 발생</td><td>품질이 떨어지지만 <b>동작은 계속된다</b></td></tr>
-<tr><td><code>Rejected</code></td><td>T1마저 소진</td><td><b>기존 플랜을 계속 쓴다.</b> 다음 스캔에서 다시 큐에</td></tr>
+<tr><td><code>Rejected</code></td><td>T1마저 소진됐거나 T1이 없다</td><td><b>기존 플랜을 계속 쓴다.</b> 다음 스캔에서 다시 큐에</td></tr>
 </tbody>
 </table>
 </div>

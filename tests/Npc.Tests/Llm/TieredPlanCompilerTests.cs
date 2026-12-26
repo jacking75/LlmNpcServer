@@ -44,7 +44,7 @@ public sealed class TieredPlanCompilerTests
     {
         public List<Tier> Acquired { get; } = [];
 
-        public Tier Acquire(Tier requested, int estimatedTokens, Tick now)
+        public Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1)
         {
             Acquired.Add(requested);
             return requested;
@@ -56,7 +56,7 @@ public sealed class TieredPlanCompilerTests
 
         public double EstimateCost(Tier tier, int tokens) => 0;
 
-        public void Settle(Tier tier, int actualTokens, double actualCostUsd)
+        public void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired)
         {
         }
     }
@@ -64,7 +64,7 @@ public sealed class TieredPlanCompilerTests
     /// <summary>요청한 티어를 정해진 티어로 바꿔주는 판정기. 강등·거절을 흉내낸다.</summary>
     private sealed class FixedBudget(Tier granted) : IReplanBudget
     {
-        public Tier Acquire(Tier requested, int estimatedTokens, Tick now) => granted;
+        public Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1) => granted;
 
         public bool TryAcquire(Tier tier, int estimatedTokens, Tick now) => tier == granted;
 
@@ -72,7 +72,7 @@ public sealed class TieredPlanCompilerTests
 
         public double EstimateCost(Tier tier, int tokens) => 0;
 
-        public void Settle(Tier tier, int actualTokens, double actualCostUsd)
+        public void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired)
         {
         }
     }
@@ -545,11 +545,11 @@ public sealed class TieredPlanCompilerTests
 
     /// <summary>
     /// <c>--tier t2</c> — T1 엔진이 없어 그 자리를 T2 컴파일러로 메꾼 구성이다.
-    /// <b>T2 를 끊으면 전면 거절이어야 한다.</b> 강등해 봐야 같은 외부 엔진이라
+    /// <b>메꾼 자리는 없는 티어다.</b> T2 를 끊으면 전면 거절이어야 한다 — 강등해 봐야 같은 외부 엔진이라
     /// 한 건이라도 나가면 시나리오 C 1단계가 "끊었는데 불린 회차" 를 통과로 기록한다.
     /// </summary>
     [Fact]
-    public async Task KillSwitch_FilledT1_InheritsTheT2Cut()
+    public async Task KillSwitch_FilledT1_IsNotATier()
     {
         var external = new StubCompiler("external");
         var switches = new KillSwitchState();
@@ -562,11 +562,11 @@ public sealed class TieredPlanCompilerTests
             HasT2 = true,
         };
 
-        Assert.True(router.Available(Tier.T1));
+        // 끊기 전에도 T1 은 없다. 있다고 하면 캡에 막힌 요청이 그리로 나간다.
+        Assert.True(router.Available(Tier.T2));
+        Assert.False(router.Available(Tier.T1));
 
         switches.Fire(KillSwitchTarget.T2);
-
-        // T1 자리에 앉은 것이 끊긴 T2 엔진이므로 그 자리도 같이 닫힌다.
         Assert.False(router.Available(Tier.T2));
         Assert.False(router.Available(Tier.T1));
         Assert.Equal(Tier.None, router.SelectTier(Archetype()));

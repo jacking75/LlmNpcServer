@@ -1515,7 +1515,8 @@ internal sealed class NpcHost : IAsyncDisposable
                 return;
             }
 
-            Billing.Observe(_tiers.Stats?.CostUsd ?? 0);
+            // 예산의 누계를 본다. 컴파일러의 계측은 체인 첫 엔진의 단가로 셈해서, 로컬이 죽어 외부로 넘어간 값을 0 으로 안다.
+            Billing.Observe(_tiers.Budget?.CostTotal ?? 0);
         }
     }
 

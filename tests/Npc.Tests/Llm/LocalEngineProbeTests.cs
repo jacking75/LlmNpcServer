@@ -239,13 +239,13 @@ public sealed class LocalEngineProbeTests
     {
         public bool TryAcquire(Tier tier, int estimatedTokens, Tick now) => true;
 
-        public Tier Acquire(Tier requested, int estimatedTokens, Tick now) => requested;
+        public Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1) => requested;
 
         public bool Peek(Tier tier, int estimatedTokens, Tick now) => true;
 
         public double EstimateCost(Tier tier, int tokens) => 0;
 
-        public void Settle(Tier tier, int actualTokens, double actualCostUsd)
+        public void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired)
         {
             // 정산하지 않는다.
         }

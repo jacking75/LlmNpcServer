@@ -41,7 +41,7 @@
 | `--t2-engine <id>` | 외부 엔진 ID |
 | `--t1-workers N` | 로컬 워커 수 (기본 2) |
 | `--t2-workers N` | 외부 워커 수 (기본 8) |
-| `--billing-cap-usd <n>` | 하루 외부 비용 상한 USD. 0은 끔 |
+| `--billing-cap-usd <n>` | 하루 외부 비용 상한 USD (기본 0 = 끔) |
 | `--billing-reset-hour N` | UTC 청구일 경계 시각 (기본 0) |
 | `--budget-individual-share <0~1>` | 개체 재계획의 T2 예산 몫 |
 

@@ -100,6 +100,8 @@ internal sealed class TierWiring : IAsyncDisposable
     /// <b>엔진이 설정되지 않았으면(키가 없으면) 경고만 하고 그 티어를 끈다</b> —
     /// 기동을 막으면 부하 매트릭스의 다른 셀도 같이 죽는다. 무엇이 꺼졌는지는 로그에 남는다.
     /// </summary>
+    /// <param name="engines">엔진 설정. null 이면 설정 파일을 찾아 읽는다.</param>
+    /// <param name="connect">엔진에 붙는 클라이언트. null 이면 진짜로 붙는다. 시험이 가짜를 넣는다.</param>
     public static TierWiring Build(
         HostOptions options,
         MasterDataSet data,
@@ -118,7 +120,9 @@ internal sealed class TierWiring : IAsyncDisposable
         IAlarmSink? alarms = null,
         Npc.Memory.IMemoryReader? memory = null,
         Action<ReplanJob, PlanCompileResult, Tick>? onResult = null,
-        DecisionReplanSource? decisions = null)
+        DecisionReplanSource? decisions = null,
+        LlmOptions? engines = null,
+        Func<LlmEngineOptions, IChatClient>? connect = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(log);
@@ -131,28 +135,14 @@ internal sealed class TierWiring : IAsyncDisposable
             return new TierWiring(TierMode.None);
         }
 
-        // 탐색 기준은 ConfigPaths 한 곳이다 (A-04). 예전에는 작업 폴더 기준이라
-        // 같은 빌드가 실행 방식에 따라 다른 파일을 읽었고, 로그에는 무엇을 읽었는지 없었다.
-        string? llmPath = ConfigPaths.Resolve(LlmOptions.FileName);
-
-        if (llmPath is null)
+        if ((engines ?? LoadEngines(log)) is not { } llm)
         {
             log.WriteLine($"warn: {LlmOptions.FileName} 을 찾지 못해 --tier {options.Tier} 를 끈다.");
             return new TierWiring(TierMode.None);
         }
 
-        LlmOptions llm;
-        try
-        {
-            llm = LlmOptions.Load(llmPath);
-        }
-        catch (FileNotFoundException)
-        {
-            log.WriteLine($"warn: {LlmOptions.FileName} 을 찾지 못해 --tier {options.Tier} 를 끈다.");
-            return new TierWiring(TierMode.None);
-        }
-
-        log.WriteLine($"llm-config: {llmPath}");
+        connect ??= ChatClientFactory.Create;
+        switches ??= new KillSwitchState();
 
         var stats = new CompileStatsCollector();
         ReplanBudgetLimits limits = ReplanBudgetLimits.Measured.ForWorkers(options.T1Workers);
@@ -188,14 +178,26 @@ internal sealed class TierWiring : IAsyncDisposable
 
         IPlanCompiler? local = TryBuildCompiler(
             llm, options.T1Engine ?? FirstLocalEngineId(llm), data, prefix, stats, dryRun, reuse,
-            log, "T1", () => clock.Current, sink, moderator);
+            log, "T1", () => clock.Current, sink, moderator, ConnectT1);
 
         IPlanCompiler? external = TryBuildCompiler(
             llm, options.T2Engine, data, prefix, stats, dryRun, reuse,
-            log, "T2", () => clock.Current, sink, moderator);
+            log, "T2", () => clock.Current, sink, moderator, connect);
+
+        // T1 은 캡 밖이다. 그 자리에 적힌 외부 엔진은 호출마다 캡에서 사 오게 한다.
+        IChatClient ConnectT1(LlmEngineOptions engine)
+        {
+            if (engine.IsLocal)
+            {
+                return connect(engine);
+            }
+
+            log.WriteLine($"budget: T1 의 {engine.Id} 은 외부 엔진이다. 일일 캡과 T2 킬스위치를 따른다.");
+            return new MeteredChatClient(connect(engine), engine, budget, switches, () => clock.Current);
+        }
 
         // 요청한 티어의 엔진이 없으면 그 티어는 꺼진다. 라우터는 둘 다 필요하므로
-        // 없는 쪽을 있는 쪽으로 대신 채운다 — 그러면 강등·페일오버가 같은 엔진으로 간다.
+        // 없는 쪽을 있는 쪽으로 메꾸고, 메꾼 자리로는 부르지 않는다 (HasT1 · HasT2).
         IPlanCompiler? t1 = options.UsesT1 ? local : null;
         IPlanCompiler? t2 = options.UsesT2 ? external : null;
 
@@ -205,8 +207,6 @@ internal sealed class TierWiring : IAsyncDisposable
             return new TierWiring(TierMode.None);
         }
 
-        // 메꾼 자리는 반드시 알려 준다 (T5-21). 이게 없으면 --tier t2 에서 T2 를 끊어도
-        // T1 자리에 앉은 같은 외부 컴파일러가 계속 불려 킬스위치가 아무것도 끊지 못한다.
         // 개체 스필오버 서브 쿼터 (C-07). 버킷 미스 보충이 굶지 않게 개체 몫을 제한한다.
         var quota = new SpilloverQuota(options.BudgetIndividualShare, limits.DailyTokenCap);
 
@@ -225,7 +225,10 @@ internal sealed class TierWiring : IAsyncDisposable
             LocalQueueDepth = () => queue.Count,
             Quota = quota,
             Breaker = breaker,
-            Switches = switches ?? KillSwitchState.None,
+            Switches = switches,
+
+            // 메꾼 자리는 반드시 알려 준다 (T5-21). 이게 없으면 --tier t2 에서 캡이나 킬스위치에 막힌 요청이
+            // T1 자리에 앉은 같은 외부 엔진으로 나간다.
             HasT1 = t1 is not null,
             HasT2 = t2 is not null,
 
@@ -276,8 +279,8 @@ internal sealed class TierWiring : IAsyncDisposable
 
         if (decisions is not null && t1 is not null)
         {
-            // 진짜 T1 이 있을 때만 켠다. 개체 요청은 T1 로 가는데, 그 자리를 외부 엔진이 메꾸고 있으면
-            // 일일 캡이 세지 않는 외부 호출이 된다. 워커는 하나다 — 한꺼번에 기다리는 요청이 많아야 여덟이다.
+            // 개체 요청은 T1 로 간다. T1 이 없으면 물어볼 곳이 없다.
+            // 워커는 하나다 — 한꺼번에 기다리는 요청이 많아야 여덟이다.
             wiring.Decisions = decisions;
             wiring._workers.Add(
                 new ReplanWorker(decisions, router, () => clock.Current, 1)
@@ -437,6 +440,31 @@ internal sealed class TierWiring : IAsyncDisposable
             + $"오늘 {alarm.TokensToday} tok · ${alarm.CostToday:0.####} · tick {alarm.At.Value}");
     }
 
+    /// <summary>
+    /// 엔진 설정을 찾아 읽는다. 없으면 null 이다.
+    ///
+    /// 탐색 기준은 ConfigPaths 한 곳이다 (A-04). 예전에는 작업 폴더 기준이라
+    /// 같은 빌드가 실행 방식에 따라 다른 파일을 읽었고, 로그에는 무엇을 읽었는지 없었다.
+    /// </summary>
+    private static LlmOptions? LoadEngines(TextWriter log)
+    {
+        if (ConfigPaths.Resolve(LlmOptions.FileName) is not { } path)
+        {
+            return null;
+        }
+
+        try
+        {
+            LlmOptions llm = LlmOptions.Load(path);
+            log.WriteLine($"llm-config: {path}");
+            return llm;
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+    }
+
     private static string? FirstLocalEngineId(LlmOptions llm)
     {
         foreach (LlmEngineOptions engine in llm.Engines)
@@ -468,7 +496,8 @@ internal sealed class TierWiring : IAsyncDisposable
         string label,
         Func<Tick> now,
         IAlarmSink alarms,
-        IContentModerator moderator)
+        IContentModerator moderator,
+        Func<LlmEngineOptions, IChatClient> connect)
     {
         // --t1-engine·--t2-engine 은 체인의 첫 자리를 덮어쓰는 것으로 의미를 유지한다.
         ImmutableArray<LlmEngineOptions> chain = llm.Chain(label.ToLowerInvariant(), engineId);
@@ -498,7 +527,7 @@ internal sealed class TierWiring : IAsyncDisposable
             log.WriteLine($"{label}: {head.Id}");
 
             return new LlmPlanCompiler(
-                data, prefix, head, ChatClientFactory.Create(head), stats, dryRun, reuse)
+                data, prefix, head, connect(head), stats, dryRun, reuse)
             {
                 Moderator = moderator,
             };
@@ -509,7 +538,7 @@ internal sealed class TierWiring : IAsyncDisposable
         foreach (LlmEngineOptions engine in chain)
         {
             engines.Add(new FailoverEngine(
-                engine.Id, ChatClientFactory.Create(engine), new CircuitBreaker()));
+                engine.Id, connect(engine), new CircuitBreaker()));
         }
 
         var failover = new FailoverChatClient(

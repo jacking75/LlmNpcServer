@@ -101,6 +101,7 @@ public sealed class FailoverChatClient : IChatClient
         var prompt = messages as IList<ChatMessage> ?? [.. messages];
 
         Exception? last = null;
+        ExternalCallRefusedException? refused = null;
 
         for (int index = 0; index < _chain.Count; index++)
         {
@@ -132,6 +133,12 @@ public sealed class FailoverChatClient : IChatClient
                 {
                     throw;   // 우리가 취소했다. 페일오버할 일이 아니다.
                 }
+                catch (ExternalCallRefusedException e)
+                {
+                    // 부르지 않았다. 엔진 탓이 아니므로 브레이커에 세지 않고 다음 엔진으로 간다.
+                    refused = e;
+                    break;
+                }
                 catch (Exception e)
                 {
                     last = e;
@@ -159,7 +166,12 @@ public sealed class FailoverChatClient : IChatClient
                 }
             }
 
-            Report(engine.Id, index, last?.Message ?? "전송 실패");
+            Report(engine.Id, index, (last ?? refused)?.Message ?? "전송 실패");
+        }
+
+        if (refused is not null)
+        {
+            throw refused;   // 돈이 막혀서 못 부른 엔진이 있다. 체인이 죽은 것이 아니라 거절이다.
         }
 
         throw new InvalidOperationException(

@@ -515,7 +515,7 @@ public sealed class Phase4GateTests(Xunit.Abstractions.ITestOutputHelper output)
     /// <summary>언제나 요청한 티어를 주는 예산. 페일오버만 보고 싶을 때 쓴다.</summary>
     private sealed class AlwaysGrant : IReplanBudget
     {
-        public Tier Acquire(Tier requested, int estimatedTokens, Tick now) => requested;
+        public Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1) => requested;
 
         public bool TryAcquire(Tier tier, int estimatedTokens, Tick now) => tier != Tier.None;
 
@@ -523,7 +523,7 @@ public sealed class Phase4GateTests(Xunit.Abstractions.ITestOutputHelper output)
 
         public double EstimateCost(Tier tier, int tokens) => 0;
 
-        public void Settle(Tier tier, int actualTokens, double actualCostUsd)
+        public void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired)
         {
         }
     }

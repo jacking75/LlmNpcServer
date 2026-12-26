@@ -113,10 +113,20 @@ public sealed class LlmPlanCompiler : IPlanCompiler
 
         // 시도 2 — 실패 코드를 <b>서픽스에만</b> 피드백한다. 프리픽스는 건드리지 않는다 (캐시 유지).
         // temperature 는 0.4 → 0.6 으로 올린다. 같은 실수를 그대로 반복하지 않게.
-        PlanCompileResult second = await GenerateAndValidateAsync(
-            request with { PreviousFailure = first.Validation },
-            attempt: 2,
-            cancellationToken).ConfigureAwait(false);
+        PlanCompileResult second;
+
+        try
+        {
+            second = await GenerateAndValidateAsync(
+                request with { PreviousFailure = first.Validation },
+                attempt: 2,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (ExternalCallRefusedException)
+        {
+            // 고쳐 물을 예산이 없다. 첫 답의 실패와 그 비용을 그대로 돌려준다.
+            return first;
+        }
 
         // 비용 보고는 "이 버킷 하나에 얼마 들었나"여야 한다 — 마지막 호출값이 아니다.
         CompileStats total = first.Stats.Accumulate(second.Stats);
@@ -325,7 +335,10 @@ public sealed class LlmPlanCompiler : IPlanCompiler
         }
     }
 
-    /// <summary>LLM 호출 한 번. 예외를 밖으로 던지지 않고 <see cref="CompileStats.Error"/> 로 돌려준다.</summary>
+    /// <summary>
+    /// LLM 호출 한 번. 예외를 밖으로 던지지 않고 <see cref="CompileStats.Error"/> 로 돌려준다.
+    /// 부르기 전에 막힌 것(<see cref="ExternalCallRefusedException"/>)만 그대로 올린다 — 실패한 호출이 아니다.
+    /// </summary>
     private async ValueTask<(string Text, CompileStats Stats)> GenerateAsync(
         PlanRequest request, int attempt, CancellationToken cancellationToken)
     {
@@ -342,7 +355,7 @@ public sealed class LlmPlanCompiler : IPlanCompiler
                 .ConfigureAwait(false);
 
             double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            (long prompt, long cached, long completion) = ChatClientFactory.ReadUsage(response);
+            (long prompt, long cached, long completion) = ChatClientFactory.ReadUsage(response, messages);
 
             return (
                 StripFences(response.Text),
@@ -358,7 +371,7 @@ public sealed class LlmPlanCompiler : IPlanCompiler
                     _engine.ForceJsonSchema,
                     null));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not (OperationCanceledException or ExternalCallRefusedException))
         {
             double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 

@@ -478,6 +478,23 @@ public static class ChatClientFactory
         return (prompt, cached, completion);
     }
 
+    /// <summary>
+    /// 사용량을 읽는다. <b>제공사가 적어 주지 않았으면 우리가 센다</b> — 0 으로 두면 캡이 영영 차지 않는다.
+    /// 캐시 할인은 없다고 본다.
+    /// </summary>
+    /// <param name="response">받은 답.</param>
+    /// <param name="asked">보낸 메시지.</param>
+    public static (long Prompt, long Cached, long Completion) ReadUsage(ChatResponse response, IEnumerable<ChatMessage> asked)
+    {
+        ArgumentNullException.ThrowIfNull(asked);
+
+        (long prompt, long cached, long completion) = ReadUsage(response);
+
+        return prompt + completion > 0
+            ? (prompt, cached, completion)
+            : (asked.Sum(m => (long)PromptPrefix.CountTokens(m.Text)), 0, PromptPrefix.CountTokens(response.Text));
+    }
+
     private static long ScrapeCachedTokens(object? raw)
     {
         string? json = raw switch

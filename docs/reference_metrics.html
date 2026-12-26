@@ -206,6 +206,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <thead><tr><th>주입</th><th>관측</th><th>판정</th></tr></thead>
         <tbody>
           <tr><td>일일 토큰 캡 30,000 초과</td><td>T2 → T1 자동 강등 1회. T2 누계는 25,000에서 멈춤. 경보 2건</td><td><span class="badge ok">통과</span></td></tr>
+          <tr><td>로컬 엔진 없이(<code>--tier t2</code>) 일일 캡 도달</td><td>가짜 모델을 붙인 서버를 60초 돌렸다. 캡 뒤 외부 호출 <strong>0건</strong>(16건에서 멈춤), 거절 32건. 고치기 전에는 T1 자리를 메꾼 같은 외부 엔진으로 새어 34건까지 나갔고 늘어난 몫이 로컬로 적혔다(<code>DailyCapTests</code>)</td><td><span class="badge ok">통과</span></td></tr>
           <tr><td>T2 강제 실패 8건</td><td>브레이커 임계 5회에서 차단. <strong>T1이 8건 전부 처리 · 손실 0</strong></td><td><span class="badge ok">통과</span></td></tr>
           <tr><td>재계획 큐 거절 28,943건</td><td><strong>플랜 없는 NPC 0/5,000.</strong> 기존 플랜으로 계속 동작</td><td><span class="badge ok">통과</span></td></tr>
           <tr><td>결정론 리플레이</td><td>기록 2회 바이트 동일 · 재생 명령 열 동일</td><td><span class="badge ok">통과</span></td></tr>
@@ -567,7 +568,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>품질</td><td>골든 50건</td><td><span class="badge ok">통과</span></td><td>93.6 %</td></tr>
           <tr><td>품질</td><td>리플레이 결정론</td><td><span class="badge ok">통과</span></td><td>바이트 동일</td></tr>
           <tr><td>비용</td><td>프롬프트 캐시 ≥ 95 %</td><td><span class="badge bad">미달</span></td><td>42.6 %. 암시적 캐싱에서는 도달 불가</td></tr>
-          <tr><td>비용</td><td>일일 캡 초과 시 자동 강등</td><td><span class="badge warn">부분</span></td><td>프리베이크 캡 동작 · 런타임 강등은 별도 회차</td></tr>
+          <tr><td>비용</td><td>일일 캡 초과 시 자동 강등</td><td><span class="badge warn">부분</span></td><td>프리베이크 캡 동작 · 런타임은 가짜 모델로 강등과 거절을 확인. 진짜 모델의 청구서와는 맞춰 보지 않았다</td></tr>
           <tr><td>비용</td><td>T1/T2 차단에서 시나리오 A</td><td><span class="badge ok">통과</span></td><td>시나리오 C 3단계</td></tr>
           <tr><td>보고</td><td>블라인드 정량 결과</td><td><span class="badge bad">미달</span></td><td>참가자 0명</td></tr>
         </tbody>

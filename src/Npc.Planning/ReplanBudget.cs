@@ -281,7 +281,7 @@ public sealed class ReplanBudget : IReplanBudget
     /// 그 NPC 는 기존 플랜을 계속 쓰고, 다음 인지 스캔에서 다시 큐에 들어온다.
     /// </summary>
     /// <returns>실제로 확보한 티어. <see cref="Tier.None"/> 이면 거절이다.</returns>
-    public Tier Acquire(Tier requested, int estimatedTokens, Tick now)
+    public Tier Acquire(Tier requested, int estimatedTokens, Tick now, Tier lowest = Tier.T1)
     {
         if (requested == Tier.None)
         {
@@ -295,7 +295,7 @@ public sealed class ReplanBudget : IReplanBudget
 
         RaiseDeny(reason, requested, Tier.None, now);
 
-        for (Tier next = Downgrade(requested); next != Tier.None; next = Downgrade(next))
+        for (Tier next = Downgrade(requested); next != Tier.None && next >= lowest; next = Downgrade(next))
         {
             if (TryAcquireCore(next, estimatedTokens, now, out Deny lower))
             {
@@ -313,8 +313,8 @@ public sealed class ReplanBudget : IReplanBudget
     }
 
     /// <inheritdoc />
-    public void Settle(Tier tier, int actualTokens, double actualCostUsd) =>
-        Charge(tier, actualTokens, actualCostUsd);
+    public void Settle(Tier tier, int actualTokens, double actualCostUsd, Tick acquired) =>
+        Charge(tier, actualTokens, actualCostUsd, acquired);
 
     /// <inheritdoc />
     /// <remarks>T1(로컬)은 항상 0 이다 — 전기값은 이 캡의 관심사가 아니다.</remarks>
@@ -356,33 +356,37 @@ public sealed class ReplanBudget : IReplanBudget
             return false;
         }
 
-        RollDay(now);
-
-        reason = DenyReasonFor(tier, estimatedTokens);
-
-        if (reason == Deny.TokenCap)
+        // 보고 깎는 것까지 한 번에 한다. 나눠 두면 워커 여럿이 같은 잔량을 보고 같이 넘어간다.
+        lock (_dayGate)
         {
-            Interlocked.Increment(ref _tokenCapHits);
-            return false;
-        }
+            RollDay(now);
 
-        if (reason == Deny.CostCap)
-        {
-            Interlocked.Increment(ref _costCapHits);
-            return false;
-        }
+            reason = DenyReasonFor(tier, estimatedTokens);
 
-        if (!Limiter(tier).TryTake(now))
-        {
-            reason = Deny.RateLimit;
-            return false;
-        }
+            if (reason == Deny.TokenCap)
+            {
+                Interlocked.Increment(ref _tokenCapHits);
+                return false;
+            }
 
-        // 추정분을 미리 깎는다. 실측은 Settle 이 정산한다 — 추정만 하고 정산을 안 하면
-        // 캡이 실제 사용량과 어긋난다.
-        Charge(tier, estimatedTokens, EstimateCost(tier, estimatedTokens));
-        reason = Deny.None;
-        return true;
+            if (reason == Deny.CostCap)
+            {
+                Interlocked.Increment(ref _costCapHits);
+                return false;
+            }
+
+            if (!Limiter(tier).TryTake(now))
+            {
+                reason = Deny.RateLimit;
+                return false;
+            }
+
+            // 추정분을 미리 깎는다. 실측은 Settle 이 정산한다 — 추정만 하고 정산을 안 하면
+            // 캡이 실제 사용량과 어긋난다.
+            Charge(tier, estimatedTokens, EstimateCost(tier, estimatedTokens), now);
+            reason = Deny.None;
+            return true;
+        }
     }
 
     /// <summary>
@@ -411,19 +415,22 @@ public sealed class ReplanBudget : IReplanBudget
         }
     }
 
-    private void Charge(Tier tier, long tokens, double costUsd)
+    private void Charge(Tier tier, long tokens, double costUsd, Tick acquired)
     {
-        if (tier != Tier.T2)
-        {
-            Interlocked.Add(ref _localTokensToday, tokens);
-            Interlocked.Add(ref _localTokensTotal, tokens);
-            return;
-        }
-
         lock (_dayGate)
         {
-            _tokensToday += tokens;
-            _costToday += costUsd;
+            // 어제 부른 것의 정산은 어제 몫이다. 오늘에서 빼면 오늘 캡이 그만큼 늘어난다.
+            bool today = acquired.Value / TicksPerDay == _day;
+
+            if (tier != Tier.T2)
+            {
+                _localTokensToday += today ? tokens : 0;
+                _localTokensTotal += tokens;
+                return;
+            }
+
+            _tokensToday += today ? tokens : 0;
+            _costToday += today ? costUsd : 0;
             _tokensTotal += tokens;
             _costTotal += costUsd;
         }
