@@ -127,6 +127,45 @@ public sealed class WorldHostTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// 10Hz 로 도는 서버가 종료 신호에 멈추고, 두 스냅숏의 틱이 맞아 그 자리에서 이어 한다.
+    ///
+    /// 펌프가 틱 사이에 쉬다가 취소를 예외로 받아 채널을 닫지 않고 나간 적이 있다. 세계를 켠 틱 루프는 채널이 닫혀야
+    /// 끝나므로 서버가 영영 멈추지 않았다. 최대 속도 회차에는 쉬는 자리가 없어 드러나지 않았다.
+    /// </summary>
+    [Fact]
+    public async Task PacedServer_StopsOnTheSignalAndResumes()
+    {
+        string[] args = [.. Args(days: 0, _dir, Town.SimPath).Where(a => a != "--max-speed")];
+        Assert.True(HostOptions.TryParse(args, out HostOptions options, out string? error), error);
+        Assert.True(options.TryResolvePaths(out options, out error), error);
+        var log = new StringWriter();
+        long stopped;
+
+        async Task RunForASecond(NpcHost host)
+        {
+            using var signal = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+            await host.RunAsync(signal.Token, stopWeb: null, log).WaitAsync(TimeSpan.FromSeconds(20));
+            AssertPocketsMatch(host);
+        }
+
+        await using (NpcHost host = NpcHost.Create(options, log))
+        {
+            await RunForASecond(host);
+            stopped = host.Snapshot().Tick;
+        }
+
+        await using NpcHost again = NpcHost.Create(options, log);
+        Assert.True(again.World!.Start == WorldStart.Paired, log.ToString());
+        Assert.Equal(stopped, again.World.StartTick);
+        AssertPocketsMatch(again);
+
+        // 멈추는 틱에 확정만 되고 알리지 못한 몫이 이어 한 첫 틱에 런타임에 닿는다.
+        await RunForASecond(again);
+        Assert.True(again.Snapshot().Tick > stopped);
+        Assert.Equal(0, again.Metrics.Snapshot().Link.EventGaps);
+    }
+
     /// <summary>실제 프로세스를 도중에 죽인다. 확정된 것은 남고, 다시 뜨면 이어 간다.</summary>
     [Fact]
     public async Task KilledProcess_LosesNothingCommitted()

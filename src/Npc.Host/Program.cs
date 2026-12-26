@@ -1720,7 +1720,9 @@ internal sealed class NpcHost : IAsyncDisposable
 
             if (wait > 0)
             {
-                await Task.Delay((int)wait, ct).ConfigureAwait(false);
+                // 취소를 예외로 내보내지 않는다. 아래에서 채널을 닫지 않고 나가면, 채널이 닫힐 때만 끝나는
+                // 세계 회차의 틱 루프가 종료 신호 뒤에도 영영 기다린다.
+                await Task.Delay((int)wait, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
 

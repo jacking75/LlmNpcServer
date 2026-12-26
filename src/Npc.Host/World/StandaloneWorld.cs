@@ -104,7 +104,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     public int ToldOf(int resident, int good) => _told[(resident * State.GoodCount) + good];
 
     /// <summary>원장에는 올랐지만 아직 알리지 않은 재고 변화. 결과는 한 틱 늦게 나간다.</summary>
-    public int UntoldOf(int resident, int good) => _unreleased.SelectMany(r => r.Outbox)
+    public int UntoldOf(int resident, int good) => _unreleased.SelectMany(r => r.Outbox).Concat(_carried)
         .Where(o => o.Kind == OutcomeKind.Inventory && o.Resident == resident && o.Good == good).Sum(o => o.Amount);
 
     /// <summary>정의를 읽고 저장소를 연다. <c>--world</c> 가 없으면 null.</summary>
