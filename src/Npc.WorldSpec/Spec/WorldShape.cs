@@ -204,8 +204,8 @@ internal static partial class WorldShape
     private static ObjectShape Simulation() => new(
         "독립 세계의 기능.",
         new("economy", new FlagShape("생산·거래·재고. 켜면 규칙을 `economy` 에 적는다. `npc world run` · `preview` · `test` 가 그 규칙으로 돈다.")),
-        new("social", new FlagShape("관계와 평판.")),
-        new("history", new FlagShape("세계의 역사.")),
+        new("social", new FlagShape("주민 사이의 관계와 기억, 세력의 평판. `economy` 를 켜야 켤 수 있다. 세부는 `economy.social` 이고 비워 두면 기본값이다.")),
+        new("history", new FlagShape("일어난 일의 연표. `economy` 를 켜야 켤 수 있다.")),
         new("mode", new TextShape("누가 세계를 소유하는가. `embedded` · `sidecar` 는 연결한 게임이고, 그때는 경제를 켤 수 없다.") { Allowed = ["embedded", "sidecar", "standalone"] }));
 
     private static ObjectShape Llm() => new(

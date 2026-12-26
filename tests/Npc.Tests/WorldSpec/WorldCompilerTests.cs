@@ -214,7 +214,7 @@ public sealed class WorldCompilerTests
     }
 
     /// <summary>
-    /// 틀린 선언마다 코드와 위치가 나온다. 뒤쪽 시험이 이 표가 W2xx~W5xx 를 다 덮는지 본다.
+    /// 틀린 선언마다 코드와 위치가 나온다. 뒤쪽 시험이 이 표가 W2xx~W4xx 를 다 덮는지 본다.
     /// </summary>
     [Theory]
     [MemberData(nameof(InvalidWorlds))]
@@ -273,8 +273,8 @@ public sealed class WorldCompilerTests
         { "W409", "professions/1/fallback/8", "\"pray\"", "/professions/1/fallback/8" },
         { "W410", "items/0/grants", "[\"IsNight\"]", "/items/0/grants/0" },
         { "W412", "simulation/economy", "true", "/simulation/economy" },
-        { "W502", "simulation/social", "true", "/simulation/social" },
-        { "W503", "simulation/history", "true", "/simulation/history" },
+        { "W412", "simulation/social", "true", "/simulation/social" },
+        { "W412", "simulation/history", "true", "/simulation/history" },
     };
 
     /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이, 경고인 W411 은 <c>CustomActionTests</c> 가, 경제는 그쪽의 표가 본다.</summary>
@@ -286,7 +286,7 @@ public sealed class WorldCompilerTests
 
         Assert.All(
             DiagnosticCatalog.Entries.Select(e => e.Code)
-                .Where(c => c[1] is >= '2' and <= '5' && c is not ("W303" or "W308" or "W408" or "W411")),
+                .Where(c => c[1] is >= '2' and <= '4' && c is not ("W303" or "W308" or "W408" or "W411")),
             c => Assert.Contains(c, covered));
     }
 

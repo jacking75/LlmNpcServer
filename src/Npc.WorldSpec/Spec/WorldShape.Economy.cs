@@ -32,6 +32,18 @@ internal static partial class WorldShape
             new("rationUrgency", new NumberShape("급하다고 보는 배고픔(0~100). 기본 50.", 0, 100)),
             new("panicPercent", new NumberShape("값이 기준가의 이 퍼센트를 넘으면 굶지 않는 사람은 사지 않는다. 기본 1000.", 1, 100_000)),
             new("relationWeight", new NumberShape("사이가 좋은 장사꾼에게 얹는 점수. 기본 5.", 0, 1_000)))),
+        new("social", new ObjectShape(
+            "관계와 기억. `simulation.social` 을 켜야 쓰인다.",
+            new("maxRelations", new NumberShape("한 사람이 갖는 관계의 수. 넘으면 가장 옅은 사이가 밀려난다. 기본 12.", 1, 1_000)),
+            new("relationTtlDays", new NumberShape("이만큼 다시 만나지 않으면 잊는다(게임 일). 기본 14.", 1, 10_000)),
+            new("memoryCapacity", new NumberShape("한 사람이 갖는 기억의 수. 기본 8.", 1, 1_000)),
+            new("memoryTtlDays", new NumberShape("기억이 남는 날(게임 일). 기본 7.", 1, 10_000)),
+            new("tradeDelta", new NumberShape("거래할 때마다 가까워지는 정도. 기본 3.", 0, 100)),
+            new("refusedDelta", new NumberShape("거절당할 때의 변화. 0 이나 음수. 기본 -2.", -100, 0)),
+            new("talkDelta", new NumberShape("이야기할 때마다 가까워지는 정도. 기본 2.", 0, 100)),
+            new("helpDelta", new NumberShape("먹을 것을 나눴을 때 가까워지는 정도. 기본 20.", 0, 100)),
+            new("helpThreshold", new NumberShape("주는 쪽의 호감이 이만큼이면 굶는 사람에게 나눈다. 기본 10.", 1, 100)),
+            new("talkCooldownHours", new NumberShape("같은 사람과의 이야기를 다시 세기까지(게임 시간). 기본 6.", 1, 240)))),
         new("fidelity", new ObjectShape(
             "주민이 많은 세계에서 관심 구역 가까이만 한 사람씩 돌리고 먼 곳은 셈만 한다. 적지 않으면 전원을 한 사람씩 돌린다.",
             new("focusZones", new ListShape("관심 구역. 여기서 몇 구역 떨어졌는지로 나눈다.", new TextShape("구역의 이름."), Min: 1), Required: true),

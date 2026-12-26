@@ -724,11 +724,11 @@
         },
         "social": {
           "type": "boolean",
-          "description": "관계와 평판."
+          "description": "주민 사이의 관계와 기억, 세력의 평판. `economy` 를 켜야 켤 수 있다. 세부는 `economy.social` 이고 비워 두면 기본값이다."
         },
         "history": {
           "type": "boolean",
-          "description": "세계의 역사."
+          "description": "일어난 일의 연표. `economy` 를 켜야 켤 수 있다."
         },
         "mode": {
           "type": "string",
@@ -1209,6 +1209,76 @@
           },
           "additionalProperties": false,
           "description": "사고팔 때의 판단."
+        },
+        "social": {
+          "type": "object",
+          "properties": {
+            "_comment": {
+              "description": "메모. 읽지 않는다."
+            },
+            "maxRelations": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "한 사람이 갖는 관계의 수. 넘으면 가장 옅은 사이가 밀려난다. 기본 12."
+            },
+            "relationTtlDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "이만큼 다시 만나지 않으면 잊는다(게임 일). 기본 14."
+            },
+            "memoryCapacity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "한 사람이 갖는 기억의 수. 기본 8."
+            },
+            "memoryTtlDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "기억이 남는 날(게임 일). 기본 7."
+            },
+            "tradeDelta": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "거래할 때마다 가까워지는 정도. 기본 3."
+            },
+            "refusedDelta": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 0,
+              "description": "거절당할 때의 변화. 0 이나 음수. 기본 -2."
+            },
+            "talkDelta": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "이야기할 때마다 가까워지는 정도. 기본 2."
+            },
+            "helpDelta": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "먹을 것을 나눴을 때 가까워지는 정도. 기본 20."
+            },
+            "helpThreshold": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "주는 쪽의 호감이 이만큼이면 굶는 사람에게 나눈다. 기본 10."
+            },
+            "talkCooldownHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 240,
+              "description": "같은 사람과의 이야기를 다시 세기까지(게임 시간). 기본 6."
+            }
+          },
+          "additionalProperties": false,
+          "description": "관계와 기억. `simulation.social` 을 켜야 쓰인다."
         },
         "fidelity": {
           "type": "object",

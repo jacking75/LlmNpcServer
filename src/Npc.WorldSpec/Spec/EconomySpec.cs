@@ -33,7 +33,33 @@ public sealed record EconomySpec
 
     public TradeDecisionSpec? Decisions { get; init; }
 
+    public SocialSpec? Social { get; init; }
+
     public FidelitySpec? Fidelity { get; init; }
+}
+
+/// <summary>관계와 기억의 상한과 변화량. <c>simulation.social</c> 을 켜야 쓰인다.</summary>
+public sealed record SocialSpec
+{
+    public int? MaxRelations { get; init; }
+
+    public int? RelationTtlDays { get; init; }
+
+    public int? MemoryCapacity { get; init; }
+
+    public int? MemoryTtlDays { get; init; }
+
+    public int? TradeDelta { get; init; }
+
+    public int? RefusedDelta { get; init; }
+
+    public int? TalkDelta { get; init; }
+
+    public int? HelpDelta { get; init; }
+
+    public int? HelpThreshold { get; init; }
+
+    public int? TalkCooldownHours { get; init; }
 }
 
 /// <summary>세계를 얼마나 잘게 돌릴지. 적지 않으면 전원을 한 사람씩 돌린다.</summary>

@@ -48,7 +48,15 @@ public static class ImportedWorld
             return null;
         }
 
-        WorldResolver.CheckUnsupported(source, bag);
+        foreach ((bool on, string name) in new[] { (source.Document.Simulation.Social, "social"), (source.Document.Simulation.History, "history") })
+        {
+            if (on)
+            {
+                bag.Error("W412", $"/simulation/{name}", $"들여온 세계의 `{name}` 은 여기서 켜지지 않는다.",
+                    $"`{WorldFolder.SimulationFile}` 의 `features.{name}` 을 `true` 로 하고 이 줄은 지운다. 들여온 세계의 규칙은 그 파일이 원천이다.",
+                    source.LineOf($"/simulation/{name}"));
+            }
+        }
 
         string simulation = Path.Combine(worldDirectory, WorldFolder.SimulationFile);
 

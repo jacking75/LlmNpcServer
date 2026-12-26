@@ -63,6 +63,14 @@ public sealed partial class EconomyDeclarationTests
             economy.Set("decisions", """{ "rationBelow": 1, "rationUrgency": 40, "panicPercent": 300, "relationWeight": 1 }""");
             economy.Set("traders/1/outputPerDay", "0");
             economy.Set("traders/2/outputPerDay", "2");
+            root.Set("simulation/social", "true");
+            root.Set("simulation/history", "true");
+            economy.Set(
+                "social",
+                """
+                { "maxRelations": 3, "relationTtlDays": 5, "memoryCapacity": 2, "memoryTtlDays": 4, "tradeDelta": 6, "refusedDelta": -7,
+                  "talkDelta": 1, "helpDelta": 9, "helpThreshold": 11, "talkCooldownHours": 8 }
+                """);
             economy.Set(
                 "fidelity",
                 """{ "focusZones": ["village"], "localHops": 0, "remoteHops": 0, "remoteStepMinutes": 120, "aggregateStepMinutes": 30 }""");
@@ -77,6 +85,8 @@ public sealed partial class EconomyDeclarationTests
         WorldDefinition definition = Read(world.Compile());
         Assert.Equal(48, definition.DayTicks / definition.PeriodTicks);
         Assert.Equal(new DecisionDef(1, 40, 300, 1), definition.Decisions);
+        Assert.Equal((true, true), (definition.Social, definition.History));
+        Assert.Equal(new SocialDef(3, 5, 2, 4, 6, -7, 1, 9, 11, 8), definition.SocialRules);
         Assert.Equal(
             (1, 0, 0, definition.PeriodTicks * 4, definition.PeriodTicks),
             (definition.Fidelity!.Focus.Length, definition.Fidelity.LocalHops, definition.Fidelity.RemoteHops,
@@ -119,6 +129,16 @@ public sealed partial class EconomyDeclarationTests
         Says("/decisions/rationUrgency", definition.Decisions.RationUrgency);
         Says("/decisions/panicPercent", definition.Decisions.PanicPercent);
         Says("/decisions/relationWeight", definition.Decisions.RelationWeight);
+        Says("/social/maxRelations", definition.SocialRules.MaxRelations);
+        Says("/social/relationTtlDays", definition.SocialRules.RelationTtlDays);
+        Says("/social/memoryCapacity", definition.SocialRules.MemoryCapacity);
+        Says("/social/memoryTtlDays", definition.SocialRules.MemoryTtlDays);
+        Says("/social/tradeDelta", definition.SocialRules.TradeDelta);
+        Says("/social/refusedDelta", definition.SocialRules.RefusedDelta);
+        Says("/social/talkDelta", definition.SocialRules.TalkDelta);
+        Says("/social/helpDelta", definition.SocialRules.HelpDelta);
+        Says("/social/helpThreshold", definition.SocialRules.HelpThreshold);
+        Says("/social/talkCooldownHours", definition.SocialRules.TalkCooldownHours);
         Says("/fidelity/localHops", definition.Fidelity!.LocalHops);
         Says("/fidelity/remoteHops", definition.Fidelity.RemoteHops);
         Says("/fidelity/remoteStepMinutes", definition.Fidelity.RemoteStepTicks / minute);
@@ -188,6 +208,7 @@ public sealed partial class EconomyDeclarationTests
             """{ "id": "silver", "category": "currency" } && "silver" && 0 && 0""", "/economy/currency"
         },
         { "W414", "economy/recipes", "", "/recipes/0/inputs/wheat" },
+        { "W412", "simulation/economy && simulation/social", "false && true", "/simulation/social" },
 
         // 서로 어긋나는 규칙
         { "W414", "economy/accounts/1/places", "[\"market\"]", "/economy/accounts/1/places/0" },
@@ -375,6 +396,6 @@ public sealed partial class EconomyDeclarationTests
         }
     }
 
-    [GeneratedRegex("기본 (\\d+)")]
+    [GeneratedRegex("기본 (-?\\d+)")]
     private static partial Regex DefaultValue();
 }

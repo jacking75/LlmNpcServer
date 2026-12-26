@@ -20,16 +20,6 @@ internal sealed class WorldResolver
     /// <summary>행동의 상한. 넘으면 v1 의 프롬프트와 카탈로그가 받지 않는다.</summary>
     public const int MaxActions = 40;
 
-    /// <summary>
-    /// 아직 만들지 않은 기능. <b>켜져 있으면 실패한다</b> — 무시하면 적은 것이 듣지 않는 이유를 알 수 없다.
-    /// 기능을 만든 사람이 여기서 한 줄을 지운다.
-    /// </summary>
-    private static readonly (string Code, string Name, Func<SimulationSpec, bool> Enabled)[] s_unsupported =
-    [
-        ("W502", "social", s => s.Social),
-        ("W503", "history", s => s.History),
-    ];
-
     private static readonly ImmutableDictionary<string, string> s_categoryGrants = new Dictionary<string, string>
     {
         ["raw"] = "HasRawMaterial",
@@ -71,7 +61,6 @@ internal sealed class WorldResolver
 
     private ResolvedWorld Run(WorldLock @lock)
     {
-        CheckUnsupported(_source, _bag);
         CheckRegions();
         CheckStates();
         CheckPlaces();
@@ -90,19 +79,6 @@ internal sealed class WorldResolver
     }
 
     // ---------------------------------------------------------------- 구역 · 상태 · 장소
-
-    /// <summary>아직 없는 기능을 켰는가. 들여온 v1 세계도 같은 목록을 본다.</summary>
-    internal static void CheckUnsupported(WorldSource source, DiagnosticBag bag)
-    {
-        foreach ((string code, string name, Func<SimulationSpec, bool> enabled) in s_unsupported)
-        {
-            if (enabled(source.Document.Simulation))
-            {
-                string pointer = $"/simulation/{name}";
-                bag.Error(code, pointer, $"`simulation.{name}` 은 아직 없다.", line: source.LineOf(pointer));
-            }
-        }
-    }
 
     private void CheckRegions()
     {

@@ -124,7 +124,7 @@ NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --dec
 
 진단 한 건은 `code` · `severity` · `pointer` · `message` · `hint` · `related` 다. `--json` 이면 표준출력에 봉투 하나만 낸다: `{ "schema": "npc.world.<명령>/1", "ok": bool, "diagnostics": [], … }`. 사람용 문장은 표준오류로 간다. 종료 코드는 0(성공) · 1(검사 실패) · 2(인자 오류)다.
 
-코드 구간은 `W1xx` 구문 · `W2xx` 참조 · `W3xx` v1 의 선 · `W4xx` 의미 · `W5xx` 미지원 · `W6xx` 실행·산출물(서버를 못 찾음, 낡은 생성물, 회차 실패) · `W9xx` 컴파일러 결함이다. 사전의 원천은 `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` 이고 문서 `docs/v2/DIAGNOSTICS.md` 는 `npc world codes --out` 이 만드는 생성물이다. `npc world` 의 하위 명령은 `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄로 더한다.
+코드 구간은 `W1xx` 구문 · `W2xx` 참조 · `W3xx` v1 의 선 · `W4xx` 의미 · `W5xx` 선언은 받지만 아직 없는 기능(지금은 없다) · `W6xx` 실행·산출물(서버를 못 찾음, 낡은 생성물, 회차 실패) · `W9xx` 컴파일러 결함이다. 사전의 원천은 `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` 이고 문서 `docs/v2/DIAGNOSTICS.md` 는 `npc world codes --out` 이 만드는 생성물이다. `npc world` 의 하위 명령은 `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄로 더한다.
 
 ### 6.1 Studio 와 MCP
 
@@ -434,7 +434,7 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 
 `mode` 가 `standalone` 일 때만 켤 수 있다. 게임이 붙은 세계에서는 거래의 결과를 게임이 정한다. 게임서버에 붙이는 `export-link` 는 규칙 파일을 넘기지 않는다.
 v1 에서 들여온 세계는 `economy` 를 적지 않고 `world.json` 옆의 `world.sim.json` 을 원천으로 쓴다.
-`simulation.social` · `history` 는 아직 선언에서 켜지 못한다(`W502` · `W503`).
+`simulation.social` · `history` 는 경제와 같이만 켠다. 사이는 거래·나눔·대화에서 생기고 역사는 원장의 색인이라 원장이 없으면 쌓일 곳이 없다(`W412`). 세부는 `economy.social` 이고 비워 두면 엔진의 기본값이다.
 
 ### 10.12 시계를 잡기
 

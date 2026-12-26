@@ -59,6 +59,20 @@ internal sealed class EconomyCompiler
                     "`simulation.economy` 를 `true` 로 한다. 잠시 꺼 둔 것이면 그대로 둔다.", source.LineOf("/economy"));
             }
 
+            foreach ((bool on, string name, string what) in new[]
+            {
+                (simulation.Social, "social", "사이는 거래와 나눔과 대화에서 생긴다"),
+                (simulation.History, "history", "역사는 원장에 남은 일의 색인이다"),
+            })
+            {
+                if (on)
+                {
+                    bag.Error("W412", $"/simulation/{name}", $"`simulation.{name}` 만 켤 수 없다. {what}.",
+                        $"`simulation.economy` 를 켜고 `economy` 에 규칙을 적거나, `simulation.{name}` 에 `false` 를 적는다. {Example}",
+                        source.LineOf($"/simulation/{name}"));
+                }
+            }
+
             return null;
         }
 
@@ -101,6 +115,12 @@ internal sealed class EconomyCompiler
         CheckRoutes();
         CheckTransfers();
         CheckFidelity();
+
+        if (_economy.Social is not null && !_doc.Simulation.Social)
+        {
+            _bag.Warn("W412", "/economy/social", "관계가 꺼져 있어 이 규칙은 쓰이지 않는다.",
+                "`simulation.social` 을 `true` 로 한다. 잠시 꺼 둔 것이면 그대로 둔다.", _source.LineOf("/economy/social"));
+        }
 
         for (int s = 0; s < _economy.Substitutes.Length; s++)
         {
