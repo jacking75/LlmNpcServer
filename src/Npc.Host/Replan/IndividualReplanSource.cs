@@ -110,7 +110,7 @@ internal sealed class IndividualReplanSource : IReplanSource
 
             job = new ReplanJob(
                 npc,
-                BucketOf(npc, flags),
+                BucketOf(_store, _data, ZoneStates, npc, flags, _timeOfDay()),
                 flags,
                 PlanQuality.Individual,
                 score,
@@ -132,17 +132,17 @@ internal sealed class IndividualReplanSource : IReplanSource
     /// 이 NPC 의 버킷 키. 아키타입과 시간대는 밖에서 오고, 지역상태·기후는 존 상태 표가 있으면
     /// 그쪽이 정확하다 — 플래그만으로는 <c>Alert</c>·<c>Disaster</c>·<c>Cold</c> 를 가를 수 없다.
     /// </summary>
-    private BucketKey BucketOf(int npc, WorldFlags flags)
+    internal static BucketKey BucketOf(
+        NpcStore store, MasterDataSet data, ZoneStateTable? zones, int npc, WorldFlags flags, TimeOfDay time)
     {
-        var archetype = new ArchetypeId(_store.ArchetypeCode[npc]);
-        TimeOfDay time = _timeOfDay();
+        var archetype = new ArchetypeId(store.ArchetypeCode[npc]);
 
-        if (ZoneStates is not { } states)
+        if (zones is not { } states)
         {
-            return _data.Buckets.KeyOf(archetype, time, flags);
+            return data.Buckets.KeyOf(archetype, time, flags);
         }
 
-        var zone = new ZoneId(_store.ZoneCode[npc]);
+        var zone = new ZoneId(store.ZoneCode[npc]);
 
         return new BucketKey(archetype, time, states.RegionOf(zone), states.ClimateOf(zone));
     }

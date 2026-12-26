@@ -180,6 +180,11 @@ public sealed partial class WorldEngine
             {
                 args.AddRange(i, (int)goal, urgency);
                 changed++;
+
+                if (AsksForProposals && goal != Goal.Routine && _state.TierOf(i) == Fidelity.Active)
+                {
+                    _wanting.Add((urgency, i));
+                }
             }
         }
 

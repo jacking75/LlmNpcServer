@@ -412,6 +412,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
         if (Fault is null)
         {
+            TakeAnswers(now);
             _engine.Step(now.Value);
             Store(_engine.Drain());
 
@@ -522,6 +523,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
             }
 
             Publish(record);
+            OnDecision(record, now);
             EmitAll(record.Outbox.AsSpan(), now);
 
             if (record.Kind == RecordKind.TierChanged)

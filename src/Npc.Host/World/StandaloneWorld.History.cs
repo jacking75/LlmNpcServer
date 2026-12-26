@@ -5,7 +5,7 @@ namespace Npc.Host.World;
 
 /// <summary>역사 한 줄. 저널에 있는 사실만 적는다. 만들어 낸 문장은 없다.</summary>
 /// <param name="Cause">근거가 된 저널 순번.</param>
-/// <param name="What">무엇의 일인가. 종류마다 다르다 — 시장이면 <c>market/bread</c>, 길이면 <c>route:farm_road</c>.</param>
+/// <param name="What">무엇의 일인가. 종류마다 다르다 — 시장이면 <c>market/bread</c>, 길이면 <c>route:farm_road</c>, 거절한 제안이면 <c>request:12/Stale</c>.</param>
 public sealed record HistoryView(
     long Id, long Tick, int Day, string Kind, long Cause, int? Npc, int? Other, string? Place, string What, int Before,
     int After);
@@ -213,6 +213,7 @@ internal sealed partial class StandaloneWorld
             HistoryKind.Befriended => "affinity",
             HistoryKind.DayPassed => $"day:{entry.Target}",
             HistoryKind.TierChanged => $"zone:{_def.Data.Zones[new Contracts.ZoneId((ushort)entry.Target)].Id}",
+            HistoryKind.DecisionRejected => $"request:{entry.Target}/{(DecisionWhy)entry.After}",
             _ => $"request:{entry.Target}",
         },
         entry.Before, entry.After);

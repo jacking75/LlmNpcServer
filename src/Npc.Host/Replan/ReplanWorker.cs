@@ -26,6 +26,11 @@ namespace Npc.Host.Replan;
 /// 이 NPC 가 가장 최근에 상대한 플레이어 (D-03). 0 = 없음.
 /// 관계 밴드를 어느 쌍에서 읽을지 정한다.
 /// </param>
+/// <param name="Request">독립 세계가 청한 결정의 번호 (V2-505). 0 이면 세계가 청한 것이 아니다.</param>
+/// <param name="Situation">
+/// 청한 쪽이 베껴 둔 개체의 형편. <b>워커가 상태 배열에서 읽은 값이 아니다</b> — 그러면 틱 루프가
+/// 쓰는 중에 찢어진 값을 본다.
+/// </param>
 internal readonly record struct ReplanJob(
     int Npc,
     BucketKey Bucket,
@@ -34,7 +39,9 @@ internal readonly record struct ReplanJob(
     float Score,
     long QueuedTick = -1,
     int GlobalNpc = 0,
-    int Subject = 0);
+    int Subject = 0,
+    int Request = 0,
+    NpcSnapshot? Situation = null);
 
 /// <summary>
 /// 워커의 일감 공급원. docs/14 §4.
@@ -265,6 +272,11 @@ internal sealed class ReplanWorker : BackgroundService
     /// </summary>
     private async ValueTask<PlanRequest> BuildRequestAsync(ReplanJob job, CancellationToken ct)
     {
+        if (job.Situation is { } situation)
+        {
+            return new PlanRequest(job.Bucket, job.Flags, job.Quality, situation);
+        }
+
         if (Memory is not { } memory
             || job.Quality != PlanQuality.Individual
             || job.GlobalNpc == 0

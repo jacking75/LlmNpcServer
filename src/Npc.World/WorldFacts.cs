@@ -165,6 +165,34 @@ public sealed record OpenOp(
     RecordKind Kind, uint Correlation, long Seq, long Tick, int Place, int Subject,
     ImmutableArray<int> Args, ImmutableArray<Posting> Holds);
 
+/// <summary>제안을 거절한 까닭. 번호는 저널에 남으므로 바꾸지 않는다.</summary>
+public enum DecisionWhy : byte
+{
+    /// <summary>거절하지 않았다. 채택이다.</summary>
+    None = 0,
+
+    /// <summary>쓸 모델이 없다. 킬스위치나 브레이커가 끊었다.</summary>
+    Blocked,
+
+    /// <summary>예산이 없다.</summary>
+    OverBudget,
+
+    /// <summary>모델에 닿지 못했다.</summary>
+    Unreachable,
+
+    /// <summary>답이 검증을 통과하지 못했다.</summary>
+    Invalid,
+
+    /// <summary>기한 안에 답이 없었다.</summary>
+    Late,
+
+    /// <summary>기다리는 사이에 목표가 바뀌었다.</summary>
+    Stale,
+
+    /// <summary>그 주민이 관심 밖으로 나갔다.</summary>
+    Gone,
+}
+
 /// <summary>답을 기다리는 고중요도 결정.</summary>
 public readonly record struct OpenDecision(int RequestId, int Resident, int GoalVersion, long Seq, long Tick, long Deadline);
 

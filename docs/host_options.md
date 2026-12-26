@@ -35,7 +35,7 @@
 
 | 옵션 | 설명 |
 |---|---|
-| `--tier none|t1|t2|all` | 사용할 LLM 티어 (기본 none) |
+| `--tier none|t1|t2|all` | 사용할 LLM 티어 (기본 none). t1 · all 을 --world 와 같이 켜면 세계의 급한 결정도 묻는다 |
 | `--no-llm` | LLM을 호출하지 않는다 |
 | `--t1-engine <id>` | 로컬 엔진 ID |
 | `--t2-engine <id>` | 외부 엔진 ID |

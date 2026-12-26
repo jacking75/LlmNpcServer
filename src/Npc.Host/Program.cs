@@ -641,6 +641,7 @@ internal sealed class NpcHost : IAsyncDisposable
         _options = options;
         _link = link;
         _loop = loop;
+        Core = core;
         _clock = core.Clock;
         _executor = core.Executor;
         _cognition = core.Cognition;
@@ -823,6 +824,9 @@ internal sealed class NpcHost : IAsyncDisposable
 
     /// <summary>독립 세계. <c>--world</c> 를 안 주면 null 이고 대역의 규칙 그대로다.</summary>
     public StandaloneWorld? World { get; init; }
+
+    /// <summary>조립된 런타임. 테스트가 가짜 모델을 물릴 때 쓴다.</summary>
+    internal NpcRuntimeCore Core { get; }
 
     /// <summary>처리한 틱 수. 다른 스레드에서 읽어도 된다 — 조금 늦은 값일 뿐이다.</summary>
     public long TicksProcessed => _loop.TicksProcessed;
@@ -1186,7 +1190,13 @@ internal sealed class NpcHost : IAsyncDisposable
         TierWiring tiers = TierWiring.Build(
             options, data, masterDataDir, store, plans, core.ReplanQueue, core.Handoff, core.ReplanSnapshots,
             core.IndividualPlans, core.Swapper, zoneStates, clock, log, switches, alarms, memory,
-            decisions is null ? null : decisions.OnReplanResult);
+            decisions is null ? null : decisions.OnReplanResult,
+            world is null ? null : new DecisionReplanSource(core));
+
+        if (world is not null)
+        {
+            world.Proposals = tiers.Decisions;
+        }
 
         var meter = new NpcMeter(
             store, core.Bands, plans, core.ReplanQueue, core.Cognition, core.Interrupts, link, loop, clock, data,

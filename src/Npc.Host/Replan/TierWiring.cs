@@ -5,6 +5,7 @@ using Npc.Core;
 using Npc.Core.Plan;
 using Npc.Host.Config;
 using Npc.Host.Observability;
+using Npc.Host.World;
 using Npc.Llm;
 using Npc.MasterData;
 using Npc.Planning;
@@ -60,6 +61,9 @@ internal sealed class TierWiring : IAsyncDisposable
     /// <summary>아키타입 버킷 미스 공급원 (T2).</summary>
     public BucketReplanSource? Buckets { get; private set; }
 
+    /// <summary>독립 세계가 청하는 고중요도 결정 (V2-505). 세계나 티어가 꺼져 있으면 null 이다.</summary>
+    public DecisionReplanSource? Decisions { get; private set; }
+
     /// <summary>돌고 있는 워커 풀. <c>--tier none</c> 이면 비어 있다.</summary>
     public IReadOnlyList<ReplanWorker> Workers => _workers;
 
@@ -113,7 +117,8 @@ internal sealed class TierWiring : IAsyncDisposable
         KillSwitchState? switches = null,
         IAlarmSink? alarms = null,
         Npc.Memory.IMemoryReader? memory = null,
-        Action<ReplanJob, PlanCompileResult, Tick>? onResult = null)
+        Action<ReplanJob, PlanCompileResult, Tick>? onResult = null,
+        DecisionReplanSource? decisions = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(log);
@@ -269,6 +274,18 @@ internal sealed class TierWiring : IAsyncDisposable
                 });
         }
 
+        if (decisions is not null && t1 is not null)
+        {
+            // 진짜 T1 이 있을 때만 켠다. 개체 요청은 T1 로 가는데, 그 자리를 외부 엔진이 메꾸고 있으면
+            // 일일 캡이 세지 않는 외부 호출이 된다. 워커는 하나다 — 한꺼번에 기다리는 요청이 많아야 여덟이다.
+            wiring.Decisions = decisions;
+            wiring._workers.Add(
+                new ReplanWorker(decisions, router, () => clock.Current, 1)
+                {
+                    OnResult = (job, result, _) => decisions.Note(job, result),
+                });
+        }
+
         wiring.EngineIds = string.Join(
             " + ",
             new[]
@@ -314,16 +331,23 @@ internal sealed class TierWiring : IAsyncDisposable
 
         if (Individual is not null)
         {
-            parts.Add($"T1 워커 {_workers[0].Workers}");
+            parts.Add($"T1 워커 {WorkersOf(Individual)}");
         }
 
         if (Buckets is not null)
         {
-            parts.Add($"T2 워커 {_workers[^1].Workers}");
+            parts.Add($"T2 워커 {WorkersOf(Buckets)}");
+        }
+
+        if (Decisions is not null)
+        {
+            parts.Add($"세계 결정 워커 {WorkersOf(Decisions)}");
         }
 
         return $"tier {Mode} · {string.Join(" · ", parts)}";
     }
+
+    private int WorkersOf(IReplanSource source) => _workers.First(w => w.Name == source.Name).Workers;
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

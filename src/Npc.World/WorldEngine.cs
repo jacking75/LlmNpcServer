@@ -111,6 +111,7 @@ public sealed partial class WorldEngine
     /// </summary>
     public void Step(long tick)
     {
+        ExpireDecisions(tick);
         SettleTrades(tick);
         ReceiveShipments(tick);
 
@@ -119,6 +120,7 @@ public sealed partial class WorldEngine
             RunTransfers(tick);
             StepCoarse(tick);
             ClosePeriod(tick);
+            OpenDecisions(tick);
             SendShipments(tick);
             ReviewTiers(tick, promoteOnly: false);
         }

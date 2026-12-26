@@ -37,7 +37,7 @@ public static class HostOptionCatalog
         new(Group.Link, "--dynamic-roster", "", "실행 중 NPC 스폰·디스폰 허용"),
         new(Group.Link, "--npc-capacity", "N", "동적 로스터 슬롯 상한"),
 
-        new(Group.Llm, "--tier", "none|t1|t2|all", "사용할 LLM 티어 (기본 none)"),
+        new(Group.Llm, "--tier", "none|t1|t2|all", "사용할 LLM 티어 (기본 none). t1 · all 을 --world 와 같이 켜면 세계의 급한 결정도 묻는다"),
         new(Group.Llm, "--no-llm", "", "LLM을 호출하지 않는다"),
         new(Group.Llm, "--t1-engine", "<id>", "로컬 엔진 ID"),
         new(Group.Llm, "--t2-engine", "<id>", "외부 엔진 ID"),
