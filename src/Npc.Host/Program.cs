@@ -1301,19 +1301,38 @@ internal sealed class NpcHost : IAsyncDisposable
             ? Task.CompletedTask
             : Task.Run(() => _tcp.RunAsync(workers.Token), CancellationToken.None);
 
-        Task pump = Task.Run(() => PumpAsync(ct), CancellationToken.None);
+        // 한쪽이 죽으면 다른 쪽은 오지 않을 것을 영영 기다린다. 그러면 서버가 아무 말 없이 멎은 채 살아 있다.
+        using var fault = new CancellationTokenSource();
+        using var pumpStop = CancellationTokenSource.CreateLinkedTokenSource(ct, fault.Token);
+
+        Task pump = Task.Run(() => PumpAsync(pumpStop.Token), CancellationToken.None);
 
         // 독립 세계는 드라이버가 낸 마지막 틱까지 런타임이 처리하고 멈춰야 두 스냅숏의 틱이 맞는다.
         // 취소는 드라이버만 받고, 틱 루프는 드라이버가 채널을 닫을 때 끝난다.
-        Task loop = _loop.RunAsync(World is null ? ct : CancellationToken.None);
+        using var loopStop = CancellationTokenSource.CreateLinkedTokenSource(
+            World is null ? ct : CancellationToken.None, fault.Token);
+        Task loop = _loop.RunAsync(loopStop.Token);
 
         try
         {
-            await Task.WhenAll(pump, loop).ConfigureAwait(false);
+            await Task.WhenAll(StopOtherOnFault(pump), StopOtherOnFault(loop)).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             // 신호로 끝났다. 정상 종료 경로다.
+        }
+
+        async Task StopOtherOnFault(Task side)
+        {
+            try
+            {
+                await side.ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                await fault.CancelAsync().ConfigureAwait(false);
+                throw;
+            }
         }
 
         // ── 정상 종료 시퀀스 (A-02) ─────────────────────────────

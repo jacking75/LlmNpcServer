@@ -274,7 +274,7 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 
 ### 10.6 시나리오의 세계 지시
 
-기존 시나리오 jsonl 에 줄로 적는다. `until_tick` 이 있으면 그 틱에 되돌린다. `--world` 없이 쓰면 회차가 실패한다.
+기존 시나리오 jsonl 에 줄로 적는다. `until_tick` 이 있으면 그 틱에 되돌린다. `--world` 없이 쓰면 기동 오류(종료 코드 2)다.
 
 ```json
 {"at_tick": 2880, "world": "CloseRoute", "target": "farm_road", "until_tick": 5760}

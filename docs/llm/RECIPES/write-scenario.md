@@ -13,7 +13,8 @@
 3. 기존 것을 본다 — `siege.jsonl`(지역 상태 전환) · `blackout.jsonl`(LLM 차단) ·
    `normal-day.jsonl`(평범한 하루) · `market-closed.jsonl`(시장 폐쇄) · `route-blocked.jsonl`(길 차단).
 4. 장소를 닫거나 길을 막는 것은 `sim` 줄이다. NPC 서버에는 알리지 않고 명령의 실패로만 드러난다.
-   실제 게임서버에 붙일 때는 쓸 수 없다.
+   실제 게임서버에 붙일 때는 쓸 수 없다. 독립 세계의 지시(`world` 줄)는 `--world` 로 띄운 서버에서만 되고
+   `npc world test` · `preview` 로는 돌리지 못한다.
 5. 기대를 `expect` · `expect_not` 으로 적는다. 0건이면 `npc world test` 가 실패로 친다.
    줄의 형식은 [`docs/v2/DESIGN.md`](../../v2/DESIGN.md) §11 이다.
 6. 같은 기대를 조건만 바꿔 깨뜨리는 짝(`"control": "negative"`)을 같이 둔다.

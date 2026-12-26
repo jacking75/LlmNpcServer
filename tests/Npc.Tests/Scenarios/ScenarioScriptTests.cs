@@ -156,6 +156,67 @@ public sealed class ScenarioScriptTests
         }
     }
 
+    /// <summary>독립 세계의 지시는 받을 세계가 있어야 한다. 없으면 기동하지 않는다.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("world.sim.json", true)]
+    public void Guard_WorldLinesNeedTheStandaloneWorld(string? world, bool allowed)
+    {
+        string path = WriteDirective();
+
+        try
+        {
+            var options = new HostOptions { Scenario = path, TimeScale = 600, World = world };
+
+            Assert.Equal(allowed, ScenarioGuard.TryCheck(options, out _, out _));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>
+    /// 틱을 미는 쪽이 죽으면 회차가 끝난다. 틱 루프가 오지 않을 틱을 기다리며 멎어 있던 적이 있다 —
+    /// 서버는 살아 있는데 아무 일도 하지 않고, 그것을 기다리는 <c>world test</c> 도 끝나지 않았다.
+    /// </summary>
+    [Fact]
+    public async Task Host_EndsWhenTheTickPumpFails()
+    {
+        string path = WriteDirective();
+
+        try
+        {
+            // 기동 검사를 거치지 않고 만들어 회차 도중에 던지게 한다.
+            await using NpcHost host = NpcHost.Create(
+                new HostOptions
+                {
+                    MasterData = TestPaths.MasterData,
+                    Scenario = path,
+                    Npcs = 20,
+                    TimeScale = 600,
+                    Days = 1,
+                    MaxSpeed = true,
+                },
+                TextWriter.Null);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => host.RunAsync(CancellationToken.None).WaitAsync(TimeSpan.FromMinutes(1)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static string WriteDirective()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"npc-directive-{Guid.NewGuid():N}.jsonl");
+        File.WriteAllText(path, """{"at_tick": 10, "world": "CloseRoute", "target": "farm_road"}""");
+
+        return path;
+    }
+
     private static NpcCommand Command(NpcCommandKind kind, PoiId target, long issuedAt) => new()
     {
         Kind = kind,

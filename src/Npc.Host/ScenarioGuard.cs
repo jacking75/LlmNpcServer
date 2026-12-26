@@ -7,6 +7,7 @@ namespace Npc.Host;
 ///
 /// <c>sim</c> 줄은 우리 쪽 게임서버 대역에게 거는 조건이다. 실제 게임서버에 붙인 회차에서는
 /// 걸 상대가 없어 <b>아무 일도 일어나지 않고 조용히 지나간다</b> — 그래서 경고가 아니라 거절이다.
+/// <c>world</c> 줄은 독립 세계(<c>--world</c>)에게 하는 지시라 그것 없이는 받을 상대가 없다.
 /// </summary>
 internal static class ScenarioGuard
 {
@@ -62,6 +63,13 @@ internal static class ScenarioGuard
             {
                 error = $"시나리오 {number}번째 줄의 sim 은 내장 게임 대역에게만 걸 수 있다. "
                     + $"--link {options.Link.ToString().ToLowerInvariant()} 에서는 그 조건을 게임서버가 만들어야 한다: {path}";
+                return false;
+            }
+
+            if (options.World is null && options.Link != LinkKind.Replay && root.TryGetProperty("world", out _))
+            {
+                error = $"시나리오 {number}번째 줄의 world 는 독립 세계에게 하는 지시다. "
+                    + $"--world <정의 파일> 을 주거나 그 줄을 뺀다: {path}";
                 return false;
             }
 
