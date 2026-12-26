@@ -711,7 +711,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge ok">구현됨</span></td><td>가짜 모델로만 봤다. 킬스위치 차단·예산 소진·호출 실패·엉터리 답에서 게임 3일을 끝까지 돌고, 주민 100명의 소지품이 모델을 아예 안 쓴 회차와 같다. 기한보다 늦은 답은 버리고 틱은 기다리지 않는다. 차단과 예산 소진에서는 모델을 한 번도 부르지 않는다(<code>WorldProposalTests</code>). <strong>진짜 모델의 품질·지연·비용은 잰 적이 없다</strong></td></tr>
           <tr><td>P05 · 재생 해시</td><td><span class="badge ok">구현됨</span></td><td>같은 시드로 돌린 두 회차의 <code>resultHash</code>(<code>link.jsonl</code> 의 SHA-256)가 같고, 조건을 바꾸면 달라진다. <code>npc world replay</code> 는 기록을 다시 흘려 명령이 같은지 보고, 다르면 처음 갈라진 명령을 짚는다. 독립 세계는 저널을 다시 재생하면 원장·관계·기억·역사의 해시가 같고, 다른 하루를 재생하면 다르다</td></tr>
           <tr><td>P06 · 공급 중단의 인과</td><td><span class="badge ok">구현됨</span></td><td>주민 100명·게임 6일. 농장 길을 이틀 막으면 빵의 재고가 줄고 값이 오르고 덜 먹고, 주민이 장에 덜 가고 들에 더 나간다. 열면 돌아온다. 대조군은 막지 않은 회차와 끝까지 막은 회차다. <strong>방향만 판정한다</strong> — 표본 마을의 수치이지 일반화할 값이 아니다</td></tr>
-          <tr><td>P08 · 소유권 이전</td><td><span class="badge warn">예정</span></td><td>중복·순서 역전·중단·재시도</td></tr>
+          <tr><td>P08 · 소유권 이전</td><td><span class="badge ok">같은 기계</span> / <span class="badge warn">다른 기계는 미실시</span></td><td><strong>같은 기계의 프로세스 둘</strong> — 편지를 늦추고·겹치고·뒤집고·잃는 망 위에서 존을 넘기는 도중에 양쪽을 번갈아 강제 종료하고, 멈춘 순간의 저널과 다 나은 뒤의 저널을 센다. 존·주민·통화·재고의 중복과 유실이 없다. 같은 폴더의 사본 둘은 하나만 남는다(<code>ShardFaultTests</code>). 한 프로세스 안에서 샤드 2·3개를 임의의 때에 죽이는 시험과 규칙을 하나씩 뺀 대조군은 <code>WorldShardTests</code> 다. <strong>다른 기계 사이의 망 분단·시계 차이·디스크는 시험하지 않았다</strong> (V2-908)</td></tr>
           <tr><td>U01~U10 · 사용성</td><td><span class="badge warn">예정</span></td><td>표본이 작아 방향만 본다</td></tr>
         </tbody>
       </table></div>
