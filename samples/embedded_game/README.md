@@ -38,7 +38,7 @@ dotnet run -c Release --project samples/embedded_game -- --headless # 요약만.
 
 1. `sdk/` 폴더
 2. 이 폴더의 `NuGet.config` — `sdk/` 를 가리키는 경로를 자기 자리에 맞게 고칩니다
-3. `<PackageReference Include="Npc.Sdk" Version="1.0.0" />`
+3. `<PackageReference Include="Npc.Sdk" Version="2.0.0-rc.1" />`
 
 .NET 10 SDK 면 인터넷 없이 빌드됩니다. 취약성 자료를 못 받았다는 경고(NU1900)는 나옵니다. 더 새 SDK 는 .NET 10 참조 팩을 nuget.org 에서 한 번 받습니다.
 

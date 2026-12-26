@@ -3,7 +3,8 @@
 `Npc.Sdk.Sidecar` 를 쓰는 예제다. `MiniGame.cs` 가 게임이고 `Program.cs` 는 그것을 0.1초마다 부른다.
 게임 코드에는 와이어·해시·시퀀스가 나오지 않는다.
 
-저장소 루트에서, 터미널 두 개로 돌린다.
+저장소 루트에서, 터미널 두 개로 돌린다. 배포 zip 이라면 `dotnet run --project tools/Npc.Cli --` 대신 `bin/cli/npc`,
+`dotnet run -c Release --project src/Npc.Host --` 대신 `bin/host/npc-server` 를 쓴다. SDK 는 zip 의 `sdk/` 에서 가져온다.
 
 ```powershell
 dotnet run --project tools/Npc.Cli -- export link-bundle --npcs 100 --out bundle.json

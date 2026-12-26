@@ -31,7 +31,7 @@ while ($queue.Count -gt 0) {
 }
 
 foreach ($project in $projects) {
-    dotnet pack $project -c Release -o $feed --nologo -v q -m:4
+    dotnet pack $project -c Release -o $feed --nologo -v q -m:1
     if ($LASTEXITCODE -ne 0) { throw "dotnet pack 실패: $project" }
 }
 

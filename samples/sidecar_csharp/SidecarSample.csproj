@@ -3,6 +3,7 @@
   <!--
     C# 게임서버를 Sidecar SDK 로 npc-server 에 잇는 예제. NpcServer.sln 에 넣지 않는다.
     게임 부분(MiniGame.cs)은 Npc.Tests 가 같은 파일을 컴파일해 적합성을 시험한다.
+    저장소 안에서는 소스를, 저장소 밖(배포 zip)에서는 Npc.Sdk.Sidecar 패키지를 참조한다.
   -->
 
   <PropertyGroup>
@@ -12,10 +13,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SidecarSample</AssemblyName>
     <RootNamespace>SidecarSample</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NpcSdkSource>$(MSBuildThisFileDirectory)..\..\src\Npc.Sdk.Sidecar\Npc.Sdk.Sidecar.csproj</NpcSdkSource>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\Npc.Sdk.Sidecar\Npc.Sdk.Sidecar.csproj" />
+  <ItemGroup Condition="Exists('$(NpcSdkSource)')">
+    <ProjectReference Include="$(NpcSdkSource)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="!Exists('$(NpcSdkSource)')">
+    <PackageReference Include="Npc.Sdk.Sidecar" />
   </ItemGroup>
 
 </Project>

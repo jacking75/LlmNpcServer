@@ -1,7 +1,5 @@
 # 게임에 붙이기
 
-> 상태: **초안.** SDK 를 구현하는 중이다. 코드는 실제로 빌드되는 샘플에서 옮긴 뒤 초안 표시를 뗀다.
-
 | 내 게임 | 쓰는 것 | 권한 |
 |---|---|---|
 | C#(.NET 10) 게임이고 NPC 가 같은 프로세스에서 돌아도 된다 | `Npc.Sdk` | 게임이 시각과 결과를 갖는다 |
@@ -13,6 +11,47 @@
 1. 명령을 받으면 **게임이 판정하고** 결과를 사건으로 돌려준다. 돌려주지 않으면 시간 초과로 실패 처리된다.
 2. 사건을 먼저 넣고 틱을 나중에 알린다.
 3. 명령은 사라질 수 있다고 가정한다. 엔진이 알아서 다음 행동으로 넘어간다.
+
+## 같은 프로세스에서 — C#
+
+별도 서버도 네트워크도 없다. 게임 루프가 틱을 밀고, 그 틱의 명령을 받아 게임 규칙으로 판정한다.
+
+```csharp
+await using NpcWorld world = await NpcWorld.OpenAsync("MyVillage", new WorldOptions { TimeScale = 60, InitialHour = 6 });
+var commands = new NpcCommand[64];
+
+// 게임 루프에서 0.1초마다
+world.PublishTick(new Tick(++tick));                       // 돌아오면 이 틱의 명령이 나와 있다
+
+while (world.TryReadCommands(commands, out int count))
+{
+    for (int i = 0; i < count; i++)
+    {
+        if (game.TryApply(in commands[i], out ActionFailReason reason))   // 되는지는 게임이 정한다
+            world.ReportDone(in commands[i]);
+        else
+            world.ReportFailed(in commands[i], reason);
+    }
+}
+```
+
+`MyVillage` 는 `npc world build` 를 마친 세계 폴더다. `world.json` 을 고치고 빌드하지 않았으면 열리지 않고, 무엇을 할지 알려 준다.
+
+| 할 일 | 부르는 것 |
+|---|---|
+| 걷기처럼 시간이 드는 일 | 바로 답하지 않는다. 진행 중으로 들고 있다가 끝난 틱에 `ReportDone` |
+| 도중에 막힘 | `ReportPosition` 으로 지금 자리를 알린 다음 `ReportFailed` |
+| 물건이 늘거나 줄어듦 | `ReportInventory`. 명령이 `InventoryChange` 면 `ReportDone(command, 실제로 바뀐 개수)` |
+| 이름으로 번호 찾기 | `world.Catalog.Item("wheat")` · `Place` · `Npc`. 번호를 코드에 적지 않는다 |
+| NPC 하나가 무엇을 하는지 | `world.Inspect(id)` |
+| 잘 붙었는지 | `world.Diagnostics` 의 `Timeouts` 와 `CommandsLost` 가 0 |
+
+- 기본은 **잠금 보조**(`TickMode.Lockstep`)다. `PublishTick` 이 그 틱의 결정을 기다리므로 같은 입력이면 같은 결과가 나온다.
+- 프레임을 기다리게 할 수 없으면 `TickMode.FreeRun` 을 쓴다. 답이 한 틱 늦으므로 배속을 60 이하로 둔다. 600배속에서는 시간 초과가 게임 하루에 약 5만 건 났고 60배속에서는 0건이었다.
+- 5,000 NPC 에서 SDK 가 게임 스레드에 쓰는 시간은 p99 0.219ms(잠금 보조, 600배속) · 0.030ms(자유 주행, 60배속)였다. [측정 조건](../reference_metrics.html)
+
+그대로 돌아가는 예제는 [samples/embedded_game](../../samples/embedded_game/README.md) 이다. 옮길 때 볼 파일은 `NpcBridge.cs` 하나다.
+배포 zip 의 `sdk/` 가 로컬 NuGet 피드이므로 저장소 없이 참조할 수 있다.
 
 ## 게임서버가 따로 있을 때 — C#
 

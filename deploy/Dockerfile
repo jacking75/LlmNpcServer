@@ -13,7 +13,7 @@ ARG DOTNET_VERSION=10.0
 
 # ── 빌드 ────────────────────────────────────────────────────────
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS build
-ARG VERSION=1.0.0
+ARG VERSION=2.0.0
 ARG REVISION=unknown
 WORKDIR /src
 

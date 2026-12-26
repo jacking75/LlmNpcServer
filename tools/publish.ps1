@@ -8,9 +8,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $distRoot = Join-Path $repoRoot 'dist'
-$version = ([xml](Get-Content (Join-Path $repoRoot 'src/Directory.Build.props') -Raw)).Project.PropertyGroup.VersionPrefix |
-    Where-Object { $_ } | Select-Object -Last 1
+$versionProperties = ([xml](Get-Content (Join-Path $repoRoot 'src/Directory.Build.props') -Raw)).Project.PropertyGroup
+$version = $versionProperties.VersionPrefix | Where-Object { $_ } | Select-Object -Last 1
 if (-not $version) { throw 'src/Directory.Build.props에 VersionPrefix가 없다.' }
+$suffix = $versionProperties.VersionSuffix | Where-Object { $_ } | Select-Object -Last 1
+if ($suffix) { $version = "$version-$suffix" }
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'LICENSE') -PathType Leaf)) {
     throw 'LICENSE가 없다. 배포 zip의 사용 조건을 먼저 확정해야 한다.'
 }
@@ -36,7 +38,8 @@ try {
     $extension = if ($Rid.StartsWith('win-')) { '.exe' } else { '' }
     foreach ($app in $apps) {
         $output = Join-Path $package (Join-Path 'bin' $app.Folder)
-        dotnet publish (Join-Path $repoRoot $app.Project) -c Release -r $Rid --self-contained true `
+        # -m:1 — .NET SDK 11.0.100 은 병렬로 지으면 앞 프로젝트의 산출물을 놓칠 때가 있다 (CS0006 · MSB3030).
+        dotnet publish (Join-Path $repoRoot $app.Project) -c Release -r $Rid --self-contained true -m:1 `
             -p:PublishSingleFile=true -p:PublishTrimmed=false -o $output
         if ($LASTEXITCODE -ne 0) { throw "dotnet publish 실패: $($app.Project) $Rid" }
         $sourceExe = Join-Path $output ($app.Source + $extension)
@@ -77,12 +80,19 @@ try {
     $sampleTarget = Join-Path $package 'samples'
     New-Item -ItemType Directory -Path $sampleTarget -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $repoRoot 'samples/worlds') -Destination $sampleTarget -Recurse
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'samples/python_gs') -Destination $sampleTarget -Recurse
+    foreach ($name in @('python_gs', 'sidecar_python')) {
+        Copy-Item -LiteralPath (Join-Path $repoRoot "samples/$name") -Destination $sampleTarget -Recurse
+    }
     # 게임에 붙이는 SDK 와 그것으로 빌드되는 샘플 게임. SDK 와 그 의존은 sdk/ 에서만 가져온다.
     # nuget.org 는 .NET 10 보다 새 SDK 가 .NET 10 참조 팩을 받을 때만 쓰인다. .NET 10 SDK 면 인터넷이 필요 없다.
     & (Join-Path $PSScriptRoot 'pack-sdk.ps1') -Output (Join-Path $package 'sdk')
-    $gameSource = Join-Path $repoRoot 'samples/embedded_game'
-    $gameTarget = Join-Path $sampleTarget 'embedded_game'
+    # 언어별 SDK 는 소스로 넣는다. 예제가 저장소와 같은 상대 경로(sdk/python)로 찾는다.
+    foreach ($name in @('python', 'cpp')) {
+        Copy-Item -LiteralPath (Join-Path $repoRoot "sdk/$name") -Destination (Join-Path $package 'sdk') -Recurse
+    }
+    foreach ($game in @('embedded_game', 'sidecar_csharp')) {
+    $gameSource = Join-Path $repoRoot "samples/$game"
+    $gameTarget = Join-Path $sampleTarget $game
     New-Item -ItemType Directory -Path $gameTarget -Force | Out-Null
     Get-ChildItem -LiteralPath $gameSource | Where-Object { $_.Name -notin 'bin', 'obj' } |
         Copy-Item -Destination $gameTarget -Recurse
@@ -112,15 +122,44 @@ try {
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Npc.Sdk" Version="$version" />
+    <PackageVersion Include="Npc.Sdk.Sidecar" Version="$version" />
   </ItemGroup>
 </Project>
 "@
+    }
     Copy-Item -LiteralPath (Join-Path $repoRoot 'QUICKSTART.md') -Destination $package
-    $securityTarget = Join-Path $package 'docs/security'
-    New-Item -ItemType Directory -Path $securityTarget -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/security/secrets.md') -Destination $securityTarget
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/host_options.md') -Destination (Join-Path $package 'docs')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/ADOPTION.md') -Destination (Join-Path $package 'docs')
+    # 문서끼리 서로 가리키므로 골라 담지 않는다. 용량이 큰 인포그래픽만 뺀다 (다른 문서가 가리키지 않는다).
+    $docsTarget = Join-Path $package 'docs'
+    New-Item -ItemType Directory -Path $docsTarget -Force | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs') | Where-Object { $_.Name -ne 'infographics' } |
+        Copy-Item -Destination $docsTarget -Recurse
+
+    # 실행 흔적은 배포물에 넣지 않는다.
+    Get-ChildItem -LiteralPath $package -Recurse -Force -Directory -Filter '__pycache__' |
+        Remove-Item -Recurse -Force
+
+    # 만든 것을 zip 을 푼 자리에서 띄워 본다. 화면의 스타일과 스크립트가 빈 채로 나간 적이 있다 - 빌드는 성공했다.
+    if ($Rid -eq 'win-x64') {
+        $port = 25957
+        $studio = Start-Process -FilePath (Join-Path $package 'bin/studio/npc-studio.exe') -WorkingDirectory $package `
+            -ArgumentList '--port', $port, '--read-only' -WindowStyle Hidden -PassThru
+        try {
+            foreach ($asset in @('app.css', '_framework/blazor.web.js')) {
+                $size = 0
+                for ($try = 0; $try -lt 60 -and -not $studio.HasExited; $try++) {
+                    try {
+                        $size = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "http://127.0.0.1:$port/$asset").RawContentLength
+                        break
+                    }
+                    catch { Start-Sleep -Milliseconds 500 }
+                }
+                if ($size -le 0) { throw "배포한 Studio 가 $asset 을 주지 않는다." }
+            }
+        }
+        finally {
+            if (-not $studio.HasExited) { $studio.Kill(); $studio.WaitForExit() }
+        }
+    }
 
     $zip = Join-Path $distRoot "npc-server-$version-$Rid.zip"
     if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }

@@ -37,7 +37,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        VERSION: ${NPC_VERSION:-1.0.0}
+        VERSION: ${NPC_VERSION:-2.0.0}
         REVISION: ${NPC_REVISION:-dev}
     depends_on: [gameserver]
     environment:

@@ -5,8 +5,8 @@
 ## 무엇을 할 수 있는가
 
 **이 서버를 쓰는 사람 입장에서** 무엇이 되는지를 적는다. 구현 방식이 궁금하면
-[`docs/book/`](docs/book/index.html), 수치 근거가 궁금하면
-[`docs/reference_metrics.html`](docs/reference_metrics.html) 을 본다. 아래에는 **지금
+[`docs/book/`](book/index.html), 수치 근거가 궁금하면
+[`docs/reference_metrics.html`](reference_metrics.html) 을 본다. 아래에는 **지금
 동작하고 테스트로 확인된 것만** 적는다.
 
 ### NPC 가 알아서 행동한다
