@@ -261,6 +261,7 @@
         ("/map", "지도", "지역 전체"),
         ("/npcs", "NPC", string.Empty),
         ("/live", "플레이", "돌리고 지켜본다"),
+        ("/runs", "견주기", "조건을 바꿔 본다"),
         ("/issues", "진단", "문제와 주의"),
     ];
 
@@ -276,6 +277,7 @@
 
     private static readonly (string Url, string Label, string Hint)[] Advanced =
     [
+        ("/concepts", "개념 지도", "무엇이 어디로 흐르나"),
         ("/interrupts", "돌발 반응", "위험할 때"),
         ("/actions", "행동 카탈로그", "NPC 가 할 수 있는 것"),
         ("/files", "JSON 원문", "폼이 없는 파일"),
@@ -286,7 +288,7 @@
 
     /// <summary>생성물이 없어도 열리는 화면인가. 세계를 만들고 고치는 자리는 열려 있어야 한다.</summary>
     private bool WorksWithoutData =>
-        "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0] is "/" or "/world" or "/issues";
+        "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0] is "/" or "/world" or "/issues" or "/concepts" or "/runs" or "/runs/view" or "/runs/compare";
 
     protected override void OnInitialized()
     {

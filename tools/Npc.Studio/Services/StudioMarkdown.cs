@@ -27,6 +27,17 @@ internal static class StudioMarkdown
                 continue;
             }
 
+            if (line.StartsWith("```", StringComparison.Ordinal))
+            {
+                int close = Array.FindIndex(lines, i + 1, l => l.StartsWith("```", StringComparison.Ordinal));
+                int end = close < 0 ? lines.Length : close;
+                html.Append("<pre class=\"md-code\">")
+                    .Append(WebUtility.HtmlEncode(string.Join('\n', lines[(i + 1)..end])))
+                    .Append("</pre>");
+                i = end + 1;
+                continue;
+            }
+
             int heading = HeadingLevel(line);
             if (heading > 0)
             {
@@ -158,9 +169,23 @@ internal static class StudioMarkdown
                 }
             }
 
+            if (value[i] == '[')
+            {
+                int middle = value.IndexOf("](", i, StringComparison.Ordinal);
+                int close = middle < 0 ? -1 : value.IndexOf(')', middle);
+                if (close > 0)
+                {
+                    // 문서끼리의 상대 링크는 Studio 의 주소가 아니다. 글자만 남긴다.
+                    html.Append(Inline(value[(i + 1)..middle]));
+                    i = close + 1;
+                    continue;
+                }
+            }
+
             int nextCode = value.IndexOf('`', i);
             int nextStrong = value.IndexOf("**", i, StringComparison.Ordinal);
-            int next = new[] { nextCode, nextStrong }.Where(x => x >= 0).DefaultIfEmpty(value.Length).Min();
+            int nextLink = value.IndexOf('[', i);
+            int next = new[] { nextCode, nextStrong, nextLink }.Where(x => x >= 0).DefaultIfEmpty(value.Length).Min();
             if (next == i) next++;
             html.Append(WebUtility.HtmlEncode(value[i..next]));
             i = next;

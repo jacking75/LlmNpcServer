@@ -62,12 +62,13 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
   <li><span class="ui">저장하고 만들기</span> 를 누르면 전부 검사한 뒤에만 쓰고, 만들기까지 실패 없이 끝나지 않으면 선언도 되돌린다. 읽은 뒤에 파일이 밖에서 바뀌었으면 거절한다.</li>
   <li><span class="ui">지도</span> · <span class="ui">NPC</span> · <span class="ui">직업</span> 은 만든 결과를 보여 준다. 여기서는 읽기만 하고, <span class="ui">선언에서 고치기</span> 가 그 줄로 데려간다.</li>
   <li><span class="ui">플레이</span> 에서 서버를 띄워 지켜본다. <a href="#play">9.2</a>.</li>
+  <li><span class="ui">견주기</span> 에서 조건 하나를 바꿔 돌려 보고 무엇이 달라졌는지 읽는다. <a href="#runs">9.2.1</a>.</li>
 </ol>
 <div class="note"><b>2장부터 8장의 폼 편집은 <code>--masterdata</code> 로 연 폴더의 것이다.</b> 세계 폴더에서는 같은 화면이 읽기 전용으로 열린다 — 만든 것을 고치면 다음에 만들 때 사라진다.</div>
 
 <h3>1.4 화면 지도</h3>
 <div class="grid">
-  <div class="card"><strong>왼쪽 · 메뉴</strong><p>위의 다섯이 기본 흐름이다 — 시작 → 지도 → NPC → 플레이 → 진단. 그 아래 <b>정의</b> 에 세계 선언·직업·지역이, 접혀 있는 <b>고급</b> 에 돌발 반응·행동 카탈로그·JSON 원문이 있다.</p></div>
+  <div class="card"><strong>왼쪽 · 메뉴</strong><p>위의 여섯이 기본 흐름이다 — 시작 → 지도 → NPC → 플레이 → 견주기 → 진단. 그 아래 <b>정의</b> 에 세계 선언·직업·지역이, 접혀 있는 <b>고급</b> 에 개념 지도·돌발 반응·행동 카탈로그·JSON 원문이 있다.</p></div>
   <div class="card"><strong>가운데 · 작업</strong><p>고른 것의 개요·예측·편집이 나온다. 주소창에 URL 이 남으므로 링크로 공유할 수 있다.</p></div>
   <div class="card"><strong>오른쪽 · 검증 결과</strong><p>언제나 여기 있다. <b>0 이면 이 마스터데이터로 서버가 뜬다.</b></p></div>
 </div>
@@ -310,6 +311,25 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 <pre><code>dotnet run -c Release --project tools/Npc.Studio -- --server http://127.0.0.1:25055 --token &lt;대시보드 토큰&gt;</code></pre>
 <p>주소로 붙은 서버에는 HTTP 질의만 한다 — 멈추거나 바꾸지 않는다.</p>
 
+<h3 id="runs">9.2.1 견주기 — 조건을 바꿔 돌려 본다</h3>
+<div class="goal"><b>목표.</b> "시장이 닫히면 누가 무엇을 못 하게 되지?" 를 <b>돌려 보고</b> 답한다. 원본 세계와 돌고 있는 서버에는 쓰지 않고, LLM 을 부르지 않아 비용이 없다.</div>
+<ol class="walk">
+  <li><span class="ui">기준</span> 은 평소의 하루로, <span class="ui">바꾼 쪽</span> 은 <code>market-closed</code> 로 두고 <span class="ui">둘 다 돌리고 견준다</span> 를 누른다. 시드와 세계는 두 번 다 같다.</li>
+  <li><b>처음 갈라진 곳</b> 이 언제·누구·어디인지와 그 원인이 나온다. 원인은 시나리오의 줄까지 가리킨다. 기록에서 못 찾으면 <b>불명</b> 이라고 한다.</li>
+  <li>아래에 NPC 한 명의 두 하루가 나란히 놓인다. 이름을 눌러 다른 NPC 로 바꾼다.</li>
+  <li><span class="ui">왜 그렇게 했나</span> 를 누르면 그 NPC 의 결정마다 <b>왜 · 무엇을 골랐나 · 결과 · 무엇을 알고 있었나</b> 를 읽는다. NPC 화면에서도 같은 자리로 간다.</li>
+</ol>
+<table>
+<thead><tr><th>표시</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><b>기록에서 확인</b></td><td>회차 기록에 그대로 있다.</td></tr>
+<tr><td><b>가정 기반</b></td><td>게임서버 대신 <b>대역</b>이 답했거나 정의에서 셈한 것이다. 실제 게임은 다르게 답할 수 있다. 하루 미리보기도 여기에 든다.</td></tr>
+<tr><td><b>불명</b></td><td>기록에 원인이 없다. 지어내지 않는다.</td></tr>
+</tbody>
+</table>
+<p><b>내 게임의 기록</b>도 연다. NPC 서버를 게임서버에 붙여 <code>--link record --trace</code> · <code>--decisions</code> · <code>--report</code> 로 돌린 폴더를 주면 된다 — 그 결과는 게임이 정한 것이라 가정이 아니다.</p>
+<div class="note"><b>시나리오 말고 다른 것도 다르면</b>(세계를 고쳤거나 시드가 다르면) 화면이 먼저 그렇다고 말하고 원인을 단정하지 않는다. 세계를 고친 뒤에는 옛 회차를 열 수 없다. 다시 돌린다.</div>
+
 <h3>9.3 실행 옵션</h3>
 <table>
 <thead><tr><th>옵션</th><th>기본값</th><th>의미</th></tr></thead>
@@ -346,6 +366,11 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 <tr><td>세계 선언 → 검사 · 달라지는 것</td><td><code>npc world validate &lt;폴더&gt;</code> · <code>npc world diff &lt;폴더&gt;</code></td></tr>
 <tr><td>세계 선언 → 저장하고 만들기</td><td><code>npc world build &lt;폴더&gt;</code></td></tr>
 <tr><td>플레이</td><td><code>npc world run &lt;폴더&gt;</code> · 상태만 보려면 <code>npc world inspect &lt;폴더&gt;</code></td></tr>
+<tr><td>견주기 → 돌린다</td><td><code>npc world preview &lt;폴더&gt; --scenario market-closed</code></td></tr>
+<tr><td>견주기 → 견준다</td><td><code>npc world compare &lt;회차&gt; &lt;회차&gt;</code></td></tr>
+<tr><td>회차 → 왜 그렇게 했나</td><td><code>npc world explain &lt;회차&gt; --npc &lt;이름&gt; [--decision &lt;번호&gt;]</code></td></tr>
+<tr><td>견주기 → 내 게임의 기록</td><td><code>npc world import-run &lt;기록 폴더&gt; &lt;세계 폴더&gt;</code></td></tr>
+<tr><td>개념 지도</td><td><code>docs/v2/CONCEPTS.md</code> 와 같은 글</td></tr>
 <tr><td>상황별 격자</td><td><code>npc buckets --archetype acolyte</code> · 고정은 <code>npc pin &lt;버킷&gt;</code></td></tr>
 <tr><td>새 장소의 다음 번호</td><td><code>npc next-code pois</code></td></tr>
 <tr><td>새 직업(비대화)</td><td><code>npc scaffold archetype beekeeper --from shepherd --weight 0.004 --apply</code></td></tr>

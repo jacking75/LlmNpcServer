@@ -13,7 +13,10 @@
                     {
                         <a class="issue-go" href="@($"/world?line={item.Line}")">@item.Line 번째 줄로</a>
                     }
-                    <span class="file-chip">@WorldFolder.SpecFile@(item.Pointer.Length > 0 ? " " + item.Pointer : string.Empty)</span>
+                    @if (item.Line > 0 || item.Pointer.Length > 0)
+                    {
+                        <span class="file-chip">@WorldFolder.SpecFile @item.Pointer</span>
+                    }
                 </div>
                 @if (item.Hint.Length > 0)
                 {

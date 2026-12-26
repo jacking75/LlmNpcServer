@@ -97,7 +97,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 행동·장소의 별칭 | `src/Npc.WorldSpec/Compile/AliasRegistry.cs` |
 | 세계 선언의 오류 | `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` (**힌트도 여기에**) |
 | `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 → 그 줄의 `*Verb.cs`. 서버 띄우기는 `src/Npc.WorldSpec/Runs/ServerProcess.cs`, 회차 읽기 · 비교 · 설명은 같은 폴더의 `RunFolder.cs` · `RunComparison.cs` · `DecisionExplainer.cs` |
-| 세계 선언을 다루는 화면·툴 | Studio 는 `tools/Npc.Studio/Services/StudioWorld.cs`(저장) · `StudioServer.cs`(플레이), MCP 는 `tools/Npc.Mcp/Tools/WorldTools.cs`. 답이 CLI 와 같은지는 `tests/Npc.Tests/WorldSpec/WorldSurfacesTests.cs` |
+| 세계 선언을 다루는 화면·툴 | Studio 는 `tools/Npc.Studio/Services/StudioWorld.cs`(저장) · `StudioServer.cs`(플레이) · `StudioRuns.cs`(회차·견주기), MCP 는 `tools/Npc.Mcp/Tools/WorldTools.cs`. 답이 CLI 와 같은지는 `tests/Npc.Tests/WorldSpec/WorldSurfacesTests.cs` · `RunComparisonTests.cs` |
 | 게임서버에 넘길 파일·규약 확인 | `tools/Npc.Cli/World/LinkVerbs.cs` → 번들은 `Npc.MasterData/Authoring/LinkBundle.cs`, 판정은 `tools/Npc.Conformance/Checks/` |
 | 게임서버 쪽 SDK | C# `src/Npc.Sdk.Sidecar/` · Python `sdk/python/` · C++ `sdk/cpp/`. **셋의 동작을 같이 고친다.** 예제는 `samples/sidecar_*` |
 | 독립 세계의 규칙(생산 · 거래 · 관계) | `docs/v2/DESIGN.md` §10 → `src/Npc.World/WorldEngine*.cs`. 상태는 `WorldState.Apply` 로만 바꾼다 |

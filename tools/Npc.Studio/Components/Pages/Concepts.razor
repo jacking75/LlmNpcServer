@@ -1,0 +1,16 @@
+@page "/concepts"
+
+<PageTitle>개념 지도 · NPC Studio</PageTitle>
+
+<Breadcrumb Trail="Crumbs" />
+
+<section class="panel">
+    <div style="padding:16px 20px">
+        @* `npc world explain --overview` · docs/v2/CONCEPTS.md 와 같은 원문이다. 여기서 다시 쓰지 않는다. *@
+        <MarkdownView Content="@ConceptMap.Markdown" />
+    </div>
+</section>
+
+@code {
+    private static readonly (string Label, string Url)[] Crumbs = [("시작", "/"), ("개념 지도", "")];
+}

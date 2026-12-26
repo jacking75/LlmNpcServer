@@ -1,0 +1,35 @@
+@* 회차 기록에서 뽑은 한 NPC 의 하루. 예상이 아니라 그 회차에서 실제로 낸 명령과 돌아온 결과다. *@
+
+@if (Steps.IsDefaultOrEmpty)
+{
+    <p class="related">이 회차에서 낸 명령이 없다.</p>
+}
+else
+{
+    <ol class="day-log">
+        @foreach (TimelineStep step in Steps)
+        {
+            <li class="@(step.Failure is null ? null : "failed") @(From is { } from && (step.EndTick ?? step.Tick) >= from ? "after" : null)">
+                <time title="@(step.Tick)틱">@RunWords.Clock(Manifest, step.Tick)</time>
+                <span>
+                    @RunWords.Command(step.Command)@(step.Place is null ? null : " → " + step.Place)&nbsp;
+                    @if (step.Failure is { } failure)
+                    {
+                        <strong class="bad-mark">✗ @RunWords.Failure(failure)</strong>
+                    }
+                </span>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    /// <summary>회차의 조건. 틱을 시각으로 바꾼다.</summary>
+    [Parameter, EditorRequired] public RunManifest Manifest { get; set; } = null!;
+
+    /// <summary>하루.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<TimelineStep> Steps { get; set; }
+
+    /// <summary>다른 회차와 갈라진 틱. 그 뒤를 표시한다.</summary>
+    [Parameter] public long? From { get; set; }
+}

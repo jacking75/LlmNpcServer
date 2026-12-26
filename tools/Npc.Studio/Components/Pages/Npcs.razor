@@ -5,6 +5,7 @@
 @inject StudioWorkspace Workspace
 @inject StudioForecastService Forecasts
 @inject LiveClient Client
+@inject StudioRuns Runs
 
 <PageTitle>NPC · NPC Studio</PageTitle>
 
@@ -161,6 +162,34 @@ else
             <p style="padding:0 18px 18px" class="related">하루를 그릴 수 없다 — @(_forecastError.Length > 0 ? _forecastError : "하루 일과를 찾지 못했다 (V7).")</p>
         </section>
     }
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <small>WHY</small>
+                <h2>실제로 돌려 보면</h2>
+                <p class="page-lead">
+                    위의 하루는 정의에서 셈한 예상이다. 회차 기록을 열면 이 NPC 가 정말 무엇을 했고 왜 그랬는지 나온다.
+                    @if (_forecast is { } expected)
+                    {
+                        <text>예상은 @StudioView.Clock(expected.Forecast.StartClockSeconds) 에 하루를 시작한다고 치고 그렸다 — 회차는 세계가 정한 시각에 시작하므로 그만큼 밀려 보인다.</text>
+                    }
+                </p>
+            </div>
+            @if (_lastRun is { } last)
+            {
+                <a class="primary" href="@RunView.UrlOf(last, _name)">왜 그렇게 했나</a>
+            }
+            else
+            {
+                <a class="primary" href="/runs">돌려 본다</a>
+            }
+        </div>
+        @if (_lastRun is not null)
+        {
+            <p class="related" style="padding:0 16px 16px">가장 최근 회차 <code>@_lastRun</code> 를 연다. 다른 회차는 <a href="/runs">견주기</a>에 있다.</p>
+        }
+    </section>
 
     @if (Workspace.Source.Generated)
     {
@@ -322,6 +351,9 @@ else
     private string _name = string.Empty;
     private System.Text.Json.Nodes.JsonNode? _now;
 
+    /// <summary>가장 최근 회차. 없으면 null.</summary>
+    private string? _lastRun;
+
     private (string Label, string Url)[] DetailCrumbs =>
         [("시작", "/"), ("NPC", "/npcs"), (_name, "")];
 
@@ -424,6 +456,8 @@ else
             _error = StudioErrors.Humanize(ex, "NPC 읽기");
             return;
         }
+
+        _lastRun = Runs.Latest();
 
         // 예측은 따로 잡는다 — 하루를 못 그려도 개별 설정은 고칠 수 있어야 한다.
         try

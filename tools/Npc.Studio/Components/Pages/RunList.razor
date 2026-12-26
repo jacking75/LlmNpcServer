@@ -1,0 +1,247 @@
+@page "/runs"
+@implements IDisposable
+@inject StudioSession Session
+@inject StudioRuns Runs
+@inject NavigationManager Nav
+
+@* 조건을 바꿔 돌려 보고 견준다. 실행과 비교는 `npc world preview · compare` 와 같은 코드다. *@
+
+<PageTitle>돌려 보고 견주기 · NPC Studio</PageTitle>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <small>WHAT-IF</small>
+            <h1>조건을 바꿔 돌려 본다</h1>
+            <p class="page-lead">
+                같은 세계를 같은 시드로 두 번 돌리고 <strong>시나리오 하나만</strong> 바꾼다. 그래야 달라진 것을 그 시나리오 탓이라고 할 수 있다.
+                원본 세계와 돌고 있는 서버에는 쓰지 않고, LLM 을 부르지 않아 비용이 0 이다.
+            </p>
+        </div>
+    </div>
+    <div class="form-grid" style="padding:0 16px 16px">
+        <label>기준
+            <select @bind="_left" disabled="@Busy">
+                <option value="">평소의 하루 (사건 없음)</option>
+                @foreach (string id in _scenarios)
+                {
+                    <option value="@id">@id</option>
+                }
+            </select>
+        </label>
+        <label>바꾼 쪽
+            <select @bind="_right" disabled="@Busy">
+                <option value="">평소의 하루 (사건 없음)</option>
+                @foreach (string id in _scenarios)
+                {
+                    <option value="@id">@id</option>
+                }
+            </select>
+        </label>
+        <label>시드
+            <input type="number" min="0" @bind="_seed" placeholder="세계의 시드" disabled="@Busy" />
+        </label>
+        <div class="button-row compact">
+            <button class="primary" @onclick="RunBoth" disabled="@(Busy || _left == _right)">둘 다 돌리고 견준다</button>
+            <button class="secondary" @onclick="RunOne" disabled="@Busy">기준만 돌린다</button>
+            @if (Busy)
+            {
+                <button class="secondary" @onclick="() => _stop?.Cancel()">그만두기</button>
+            }
+        </div>
+    </div>
+    @if (Busy)
+    {
+        <p class="related" style="padding:0 16px 16px">@_step</p>
+    }
+    <WorldIssues Items="_problems" />
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <small>RUNS</small>
+            <h2>기록된 회차 @_runs.Length</h2>
+            <p class="page-lead">하나를 열면 NPC 마다 무엇을 했고 왜 그랬는지 읽는다. 둘을 고르면 견준다. 기록은 <code>@Runs.Home</code> 에 있다.</p>
+        </div>
+        <button class="primary" @onclick="ComparePicked" disabled="@(_picked.Count != 2)">고른 둘을 견준다</button>
+    </div>
+    @if (_runs.IsEmpty)
+    {
+        <p class="related" style="padding:0 16px 16px">아직 없다. 위에서 돌리거나 <code>npc world preview</code> · <code>npc world test</code> 를 쓰면 여기에 쌓인다.</p>
+    }
+    else
+    {
+        <div class="md-table-wrap" style="padding:0 16px 16px">
+            <table class="run-table">
+                <thead><tr><th></th><th>이름</th><th>시나리오</th><th>시드</th><th>NPC</th><th>끝난 시각</th><th>결과를 정한 쪽</th><th>때</th></tr></thead>
+                <tbody>
+                    @foreach (StudioRun run in _runs)
+                    {
+                        StudioRun row = run;
+                        <tr>
+                            <td><input type="checkbox" aria-label="@($"{row.Name} 고르기")" checked="@_picked.Contains(row.Name)" @onchange="() => Pick(row.Name)" /></td>
+                            <td><a href="@RunView.UrlOf(row.Name)">@row.Name</a></td>
+                            <td>@(row.Manifest.Scenario?.Id ?? "평소의 하루")</td>
+                            <td>@row.Manifest.Seed</td>
+                            <td>@row.Manifest.Npcs</td>
+                            <td>@RunWords.Clock(row.Manifest, row.Manifest.Ticks)</td>
+                            <td>@RunWords.JudgeOf(row.Manifest) <CertaintyMark Value="row.Manifest.ResultCertainty" /></td>
+                            <td>@row.Written.ToString("MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <small>GAME</small>
+            <h2>내 게임의 기록을 연다</h2>
+            <p class="page-lead">
+                NPC 서버를 게임서버에 붙여 <code>--link record --trace · --decisions · --report</code> 로 돌린 폴더를 준다.
+                <code>npc world import-run</code> 과 같다. 기록은 그대로 두고 <code>run.json</code> 만 더한다.
+            </p>
+        </div>
+    </div>
+    <div class="form-grid" style="padding:0 16px 16px">
+        <label>기록 폴더
+            <input @bind="_folder" placeholder="C:\my-game\records\2026-12-26" />
+        </label>
+        <div class="button-row compact"><button class="secondary" @onclick="Import" disabled="@(Busy || string.IsNullOrWhiteSpace(_folder))">연다</button></div>
+    </div>
+</section>
+
+@code {
+    [CascadingParameter] public StudioLayout? Layout { get; set; }
+
+    private ImmutableArray<StudioRun> _runs = [];
+    private ImmutableArray<string> _scenarios = [];
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private readonly List<string> _picked = [];
+    private CancellationTokenSource? _stop;
+    private string _left = string.Empty;
+    private string _right = "market-closed";
+    private string _folder = string.Empty;
+    private string _step = string.Empty;
+    private int? _seed;
+
+    private bool Busy => _stop is not null;
+
+    protected override void OnInitialized()
+    {
+        Layout?.SetHelp(Help);
+        _scenarios = Runs.Scenarios();
+        _runs = Runs.List();
+
+        if (!_scenarios.Contains(_right))
+        {
+            _right = _scenarios.FirstOrDefault() ?? string.Empty;
+        }
+    }
+
+    private async Task RunBoth()
+    {
+        if (await RunAll(_left, _right) is [string left, string right])
+        {
+            Nav.NavigateTo(CompareRuns.UrlOf(left, right));
+        }
+    }
+
+    private async Task RunOne()
+    {
+        if (await RunAll(_left) is [string name])
+        {
+            Nav.NavigateTo(RunView.UrlOf(name));
+        }
+    }
+
+    /// <summary>차례로 돌린다. 하나라도 끝나지 않으면 이유를 보이고 빈 목록을 준다.</summary>
+    private async Task<IReadOnlyList<string>> RunAll(params string[] scenarios)
+    {
+        if (Busy)
+        {
+            return [];
+        }
+
+        using var stop = new CancellationTokenSource();
+        _stop = stop;
+        _problems = [];
+        int? seed = _seed;
+        var names = new List<string>();
+        var bag = new DiagnosticBag();
+
+        try
+        {
+            int? timeScale = Runs.TimeScaleOf(scenarios);
+
+            foreach (string scenario in scenarios)
+            {
+                _step = $"{(scenario.Length == 0 ? "평소의 하루" : scenario)} 를 돌리는 중이다 ({names.Count + 1}/{scenarios.Length})…";
+                StateHasChanged();
+                names.Add(await Task.Run(() => Runs.RunAsync(scenario, seed, timeScale, onLine: null, stop.Token)));
+            }
+
+            return names;
+        }
+        catch (OperationCanceledException)
+        {
+            return [];
+        }
+        catch (Exception ex) when (bag.TryAdd(ex))
+        {
+            _problems = stop.IsCancellationRequested ? [] : bag.Items;
+            return [];
+        }
+        finally
+        {
+            _stop = null;
+            _runs = Runs.List();
+        }
+    }
+
+    private void Pick(string name)
+    {
+        if (!_picked.Remove(name))
+        {
+            _picked.Add(name);
+
+            if (_picked.Count > 2)
+            {
+                _picked.RemoveAt(0);
+            }
+        }
+    }
+
+    private void ComparePicked()
+    {
+        // 목록에서 아래에 있는 것이 먼저 돌린 것이다. 그쪽을 기준으로 놓는다.
+        string[] order = [.. _picked.OrderByDescending(name => _runs.IndexOf(_runs.First(r => r.Name == name)))];
+        Nav.NavigateTo(CompareRuns.UrlOf(order[0], order[1]));
+    }
+
+    private void Import()
+    {
+        var bag = new DiagnosticBag();
+        _problems = [];
+
+        try
+        {
+            Nav.NavigateTo(RunView.UrlOf(Runs.Import(_folder).Folder));
+        }
+        catch (Exception ex) when (bag.TryAdd(ex))
+        {
+            _problems = bag.Items;
+        }
+    }
+
+    public void Dispose() => _stop?.Cancel();
+
+    private static readonly RenderFragment Help = @<div>
+        <p>두 회차의 차이를 <strong>시나리오 탓</strong>이라고 하려면 나머지가 전부 같아야 한다. 다르면 화면이 먼저 그렇다고 말하고 원인을 단정하지 않는다.</p>
+        <p>격리 회차에서 이동과 행동의 결과는 게임서버 대신 <strong>대역</strong>이 정한다. 그래서 <em>가정 기반</em>이라고 적힌다 — 실제 게임의 기록을 열면 <em>기록에서 확인</em>이 된다.</p>
+    </div>;
+}

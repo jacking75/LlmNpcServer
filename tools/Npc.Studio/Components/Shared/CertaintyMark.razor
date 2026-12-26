@@ -1,0 +1,8 @@
+@* 확실성 표시. 색만으로 가르지 않고 말을 같이 쓴다. 퍼센트는 쓰지 않는다. *@
+
+<span class="certainty certainty-@Value.ToString().ToLowerInvariant()">@RunWords.Of(Value)</span>
+
+@code {
+    /// <summary>확실성.</summary>
+    [Parameter, EditorRequired] public Certainty Value { get; set; }
+}

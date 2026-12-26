@@ -1,0 +1,181 @@
+@page "/runs/compare"
+@inject StudioRuns Runs
+@inject NavigationManager Nav
+
+@* 두 회차를 나란히 놓는다. 판정은 `npc world compare` 와 같은 코드가 한다. *@
+
+<PageTitle>견주기 · NPC Studio</PageTitle>
+
+<Breadcrumb Trail="Crumbs" />
+
+@if (_comparison is not { } comparison || _left is not { } left || _right is not { } right)
+{
+    <section class="panel">
+        <div class="panel-head"><div><small>COMPARE</small><h1>견주지 못했다</h1></div></div>
+        <WorldIssues Items="_problems" />
+        <p class="related" style="padding:0 16px 16px"><a href="/runs">기록된 회차로 돌아간다</a></p>
+    </section>
+}
+else
+{
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <small>COMPARE</small>
+                <h1>@left.Name ↔ @right.Name</h1>
+                @if (comparison.Same)
+                {
+                    <p class="page-lead">두 회차의 기록이 같다. 같은 조건이면 언제나 같은 하루가 나온다.</p>
+                }
+                else
+                {
+                    <p class="page-lead">NPC @comparison.Impact.TotalNpcs 명 중 <strong>@comparison.Impact.AffectedNpcs 명</strong>의 하루가 달라졌다.</p>
+                }
+            </div>
+        </div>
+        @if (!comparison.Comparable)
+        {
+            <div class="banner warn" style="margin:0 16px"><span>시나리오 말고도 다른 조건이 있다. 아래의 차이를 시나리오 탓으로 돌릴 수 없다.</span></div>
+        }
+        <div class="facts">
+            <div class="fact">
+                <h3>다른 조건</h3>
+                @if (comparison.Conditions.IsEmpty)
+                {
+                    <p>없다.</p>
+                }
+                @foreach (ConditionDifference condition in comparison.Conditions)
+                {
+                    <div class="fact-row">
+                        <span>@RunWords.Condition(condition.Name)</span>
+                        <span>@ValueOf(condition, condition.Left) → @ValueOf(condition, condition.Right)</span>
+                    </div>
+                }
+                <div class="fact-row">
+                    <span>이동·행동의 결과</span>
+                    <span>@RunWords.JudgeOf(left.Manifest) <CertaintyMark Value="left.Manifest.ResultCertainty" /> · @RunWords.JudgeOf(right.Manifest) <CertaintyMark Value="right.Manifest.ResultCertainty" /></span>
+                </div>
+            </div>
+            @if (comparison.FirstDivergence is { } first)
+            {
+                <div class="fact">
+                    <h3>처음 갈라진 곳 <CertaintyMark Value="first.Cause.Certainty" /></h3>
+                    <div class="fact-row"><span>때</span><span>@RunWords.Clock(left.Manifest, first.Tick)@(first.Npc is null ? null : " · " + first.Npc)</span></div>
+                    <div class="fact-row"><span>@left.Name</span><span>@Text(first.Left)</span></div>
+                    <div class="fact-row"><span>@right.Name</span><span>@Text(first.Right)</span></div>
+                    <p>@first.Cause.Detail</p>
+                    @if (first.Cause.Scenario is { } line)
+                    {
+                        <pre class="md-code">@line</pre>
+                    }
+                </div>
+            }
+            <CountTable Title="도착" Items="comparison.Impact.Arrivals" Data="left.Data" Left="@left.Name" Right="@right.Name" />
+            <CountTable Title="실패" Items="comparison.Impact.Failures" Data="left.Data" Left="@left.Name" Right="@right.Name" Word="RunWords.Failure" />
+            <CountTable Title="세계의 사건" Items="comparison.Impact.Events" Data="left.Data" Left="@left.Name" Right="@right.Name" Word="RunWords.What" />
+        </div>
+    </section>
+
+    @if (!comparison.Impact.FirstAffected.IsEmpty)
+    {
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <small>SIDE BY SIDE</small>
+                    <h2>@_npc 의 두 하루</h2>
+                    <p class="page-lead">먼저 달라진 순서로 @comparison.Impact.FirstAffected.Length 명이다. 갈라진 뒤는 옅은 띠로 표시한다.</p>
+                </div>
+                <a class="primary" href="@RunView.UrlOf(Right!, _npc, against: Left)">왜 그렇게 했나</a>
+            </div>
+            <div class="button-row" style="padding:0 16px">
+                @foreach (RunDivergence item in comparison.Impact.FirstAffected.Where(d => d.Npc is not null))
+                {
+                    <a class="chip @(item.Npc == _npc ? "active" : null)" href="@UrlOf(Left!, Right!, item.Npc)">@item.Npc <small>@RunWords.Clock(left.Manifest, item.Tick)</small></a>
+                }
+            </div>
+            <div class="run-columns">
+                <div><h3>@left.Name</h3><DayLog Manifest="left.Manifest" Steps="_leftDay" From="@_divergedAt" /></div>
+                <div><h3>@right.Name</h3><DayLog Manifest="right.Manifest" Steps="_rightDay" From="@_divergedAt" /></div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    /// <summary>기준 회차의 이름이나 폴더.</summary>
+    [SupplyParameterFromQuery] public string? Left { get; set; }
+
+    /// <summary>견줄 회차의 이름이나 폴더.</summary>
+    [SupplyParameterFromQuery] public string? Right { get; set; }
+
+    /// <summary>나란히 볼 NPC.</summary>
+    [SupplyParameterFromQuery] public string? Npc { get; set; }
+
+    private static readonly (string Label, string Url)[] Crumbs = [("시작", "/"), ("돌려 보고 견주기", "/runs"), ("견주기", "")];
+
+    private RunRecord? _left;
+    private RunRecord? _right;
+    private RunComparison? _comparison;
+    private ImmutableArray<TimelineStep> _leftDay = [];
+    private ImmutableArray<TimelineStep> _rightDay = [];
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private string? _npc;
+    private long? _divergedAt;
+
+    /// <summary>이 화면의 주소.</summary>
+    internal static string UrlOf(string left, string right, string? npc = null) =>
+        $"/runs/compare?left={Uri.EscapeDataString(left)}&right={Uri.EscapeDataString(right)}"
+        + (npc is null ? null : "&npc=" + Uri.EscapeDataString(npc));
+
+    protected override void OnParametersSet()
+    {
+        var bag = new DiagnosticBag();
+
+        try
+        {
+            RunRecord left = Runs.Open(Left ?? string.Empty);
+            RunRecord right = Runs.Open(Right ?? string.Empty);
+
+            if (!ReferenceEquals(left, _left) || !ReferenceEquals(right, _right))
+            {
+                _comparison = null;
+                (_left, _right) = (left, right);
+                _comparison = RunComparison.Of(left, right);
+            }
+
+            RunDivergence? shown = _comparison!.Impact.FirstAffected
+                .FirstOrDefault(d => d.Npc is not null && (Npc is null || d.Npc == Npc));
+            _npc = Npc ?? shown?.Npc;
+
+            if (_npc is not null && left.Names.TryFind(_npc, out NpcInstanceDef instance))
+            {
+                _leftDay = RunTimeline.Of(left, instance.Id);
+                _rightDay = RunTimeline.Of(right, instance.Id);
+                _divergedAt = shown?.Tick ?? RunComparison.DivergenceOf(left, right, instance.Id)?.Tick;
+            }
+        }
+        catch (Exception ex) when (bag.TryAdd(ex))
+        {
+            _comparison = null;
+        }
+
+        _problems = bag.Items;
+    }
+
+    private static string ValueOf(ConditionDifference condition, string? value) => condition.Name switch
+    {
+        "gameServer" => value == "true" ? "게임서버" : "대역",
+        "scenario" => value ?? "평소의 하루",
+        _ => RunWords.Short(value),
+    };
+
+    private static string Text(RunRowView? row) => row is null
+        ? "대응하는 기록이 없다"
+        : string.Join(" · ", new[]
+        {
+            RunWords.What(row.What),
+            row.Place,
+            row.Reason is null ? null : RunWords.Failure(row.Reason),
+            $"{RunFiles.Link} {row.Line}번째 줄",
+        }.Where(s => s is not null));
+}

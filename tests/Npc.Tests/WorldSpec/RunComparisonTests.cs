@@ -1,7 +1,11 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
 using Npc.Contracts;
 using Npc.Core;
+using Npc.Studio;
+using Npc.Studio.Components.Pages;
 using Npc.WorldSpec.Diagnostics;
 using Npc.WorldSpec.Runs;
 
@@ -146,6 +150,43 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
             "--against", fixture.Normal.Folder,
             "--json");
         AssertShape("compare.json", "world", "compare", fixture.Normal.Folder, fixture.Closed.Folder, "--json");
+    }
+
+    /// <summary>
+    /// Studio 의 화면이 <c>npc world explain</c> 과 같은 까닭을 말한다. 실제로 띄워 HTTP 로 읽는다 —
+    /// 화면이 이유를 다시 쓰거나 대역의 답을 사실처럼 보이면 여기서 갈린다.
+    /// </summary>
+    [Fact]
+    public async Task Studio_SaysWhatExplainSays()
+    {
+        DecisionRow decision = FailPolicyAfterClosure();
+        string npc = fixture.Closed.Names.Of(decision.Npc);
+        string id = DecisionExplainer.IdOf(decision.Id);
+
+        (int code, string output, string error) = DiagnosticCatalogTests.Run(
+            ["world", "explain", fixture.Closed.Folder, "--npc", npc, "--decision", id, "--json"]);
+        Assert.True(code == 0, error);
+        JsonNode cli = JsonNode.Parse(output)!;
+
+        await using WebApplication studio = Npc.Studio.Program.Build(
+            new StudioOptions(fixture.Target.Masterdata, "127.0.0.1", 0, ReadOnly: true), []);
+        await studio.StartAsync();
+        using var http = new HttpClient { BaseAddress = new Uri(studio.Urls.First()) };
+
+        string page = WebUtility.HtmlDecode(await http.GetStringAsync(RunView.UrlOf(fixture.Closed.Folder, npc, id)));
+
+        Assert.Contains((string)cli["cause"]!["detail"]!, page, StringComparison.Ordinal);
+        Assert.Contains((string)cli["cause"]!["scenario"]!, page, StringComparison.Ordinal);
+        Assert.Contains((string)cli["decisionId"]!, page, StringComparison.Ordinal);
+        Assert.All(cli["facts"]!.AsArray(), f => Assert.Contains((string)f!["fact"]!, page, StringComparison.Ordinal));
+        Assert.Equal("assumed", (string?)cli["result"]!["certainty"]);
+        Assert.Contains("대역이 정한 결과다", page, StringComparison.Ordinal);
+
+        page = WebUtility.HtmlDecode(
+            await http.GetStringAsync(CompareRuns.UrlOf(fixture.Normal.Folder, fixture.Closed.Folder)));
+
+        Assert.Contains(
+            RunComparison.Of(fixture.Normal, fixture.Closed).FirstDivergence!.Cause.Detail, page, StringComparison.Ordinal);
     }
 
     /// <summary>

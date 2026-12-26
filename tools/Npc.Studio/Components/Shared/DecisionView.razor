@@ -1,0 +1,119 @@
+@* 결정 하나의 설명. `npc world explain` 이 내는 것을 그대로 보인다 — 여기서 이유를 만들지 않는다. *@
+
+<div class="facts">
+    <div class="fact">
+        <h3>왜 <CertaintyMark Value="Item.Cause.Certainty" /></h3>
+        <p>@Item.Cause.Detail</p>
+        @if (Item.Cause.Scenario is { } line)
+        {
+            <pre class="md-code">@line</pre>
+        }
+        @foreach (ExplainedLink link in Item.Chain)
+        {
+            <div class="fact-row">
+                <span>@RunWords.Clock(Run.Manifest, link.Tick)</span>
+                <button class="outline-item" @onclick="() => OnPick.InvokeAsync(link.DecisionId)">← @RunWords.Decision(link.Kind) <small>@link.DecisionId</small></button>
+            </div>
+        }
+    </div>
+
+    <div class="fact">
+        <h3>무엇을 골랐나</h3>
+        @if (Item.Chosen is { } chosen)
+        {
+            <div class="fact-row"><span>행동</span><span>@RunWords.Action(chosen.Action)@(chosen.Target is null ? null : " → " + chosen.Target)</span></div>
+            @if (chosen.Origin is { } origin)
+            {
+                <div class="fact-row"><span>어디서 왔나</span><span>@RunWords.Origin(origin)</span></div>
+            }
+            @if (chosen.Rule is { } rule)
+            {
+                <div class="fact-row"><span>돌발 반응 규칙</span><span><code>@rule</code></span></div>
+            }
+            @if (chosen.Policy is { } policy)
+            {
+                <div class="fact-row"><span>실패하면</span><span>@RunWords.Policy(policy)</span></div>
+            }
+        }
+        else
+        {
+            <p>고른 것이 없다 — 고른 것이 아니라 겪은 일이다.</p>
+        }
+        <div class="fact-row"><span>목표</span><span>@(Item.Goal ?? "없음")</span></div>
+    </div>
+
+    <div class="fact">
+        <h3>
+            결과
+            @if (Item.Result is { } known)
+            {
+                <CertaintyMark Value="known.Certainty" />
+            }
+        </h3>
+        @if (Item.Result is { } result)
+        {
+            <p>
+                @RunWords.Clock(Run.Manifest, result.Tick) @RunWords.What(result.Event)
+                @(result.Reason is null ? null : " — " + RunWords.Failure(result.Reason))
+            </p>
+            @if (result.Certainty == Certainty.Assumed)
+            {
+                <p class="related">게임서버 대신 대역이 정한 결과다. 실제 게임은 다르게 답할 수 있다.</p>
+            }
+        }
+        else
+        {
+            <p>회차 안에 돌아온 결과가 없다.</p>
+        }
+        @if (Item.Divergence is { } divergence)
+        {
+            <p class="related">@divergence.Against 와는 @RunWords.Clock(Run.Manifest, divergence.FirstTick) 에 처음 갈라졌다 (@RunWords.Cause(divergence.Cause)).</p>
+        }
+    </div>
+
+    <div class="fact">
+        <h3>무엇을 알고 있었나</h3>
+        @foreach (ExplainedFact fact in Item.Facts.Where(f => f.Source != "state"))
+        {
+            <div class="fact-row">
+                <span>@(fact.Source == "event" ? "게임이 알려 준 것" : "NPC 는 몰랐던 것")</span>
+                <span><code>@fact.Fact</code></span>
+            </div>
+        }
+        <div class="chips">
+            @foreach (ExplainedFact fact in Item.Facts.Where(f => f.Source == "state"))
+            {
+                <span class="chip">@fact.Fact</span>
+            }
+        </div>
+    </div>
+
+    <div class="fact">
+        <h3>할 수 있던 행동 <CertaintyMark Value="Certainty.Assumed" /></h3>
+        <p class="related">정의에서 셈한 것이다. NPC 가 그 순간에 하나씩 견준 것이 아니다.</p>
+        <div class="chips">
+            @foreach (ExplainedCandidate candidate in Item.Candidates.Where(c => c.Allowed))
+            {
+                <span class="chip">@RunWords.Action(candidate.Action)</span>
+            }
+        </div>
+        <details>
+            <summary>막힌 행동 @Item.Candidates.Count(c => !c.Allowed)</summary>
+            @foreach (ExplainedCandidate candidate in Item.Candidates.Where(c => !c.Allowed))
+            {
+                <div class="fact-row"><span>@RunWords.Action(candidate.Action)</span><span><code>@candidate.Reason</code></span></div>
+            }
+        </details>
+    </div>
+</div>
+
+@code {
+    /// <summary>회차.</summary>
+    [Parameter, EditorRequired] public RunRecord Run { get; set; } = null!;
+
+    /// <summary>설명.</summary>
+    [Parameter, EditorRequired] public DecisionExplanation Item { get; set; } = null!;
+
+    /// <summary>다른 결정을 고른다.</summary>
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+}

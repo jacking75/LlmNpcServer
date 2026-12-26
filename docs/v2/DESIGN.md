@@ -76,13 +76,15 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 | 파일 | 내용 | 쓰는 쪽 |
 |---|---|---|
-| `run.json` | `npc.world.run/1` — 세계·콘텐츠 해시, 프리픽스, seed, NPC 수, 틱 수, 배속, 시나리오, 종료 코드, `resultHash`(= `link.jsonl` 의 SHA-256) | `Npc.WorldSpec` |
+| `run.json` | `npc.world.run/1` — 세계·콘텐츠 해시, 프리픽스, seed, NPC 수, 틱 수, 배속, 시나리오, 종료 코드, `gameServer`(이동·행동의 결과를 게임서버가 정했는가. 없으면 false), `resultHash`(= `link.jsonl` 의 SHA-256) | `Npc.WorldSpec` |
 | `link.jsonl` | 이벤트와 명령 기록 (`--link record --trace`) | 호스트 |
 | `decisions.jsonl` | 결정 기록 (`--decisions <경로>`) | 호스트 |
 | `summary.json` | 회차 요약 수치 (`--report <경로>`) | 호스트 |
 | `server.log` | 호스트 표준출력 | `Npc.WorldSpec` |
 | `scenario.jsonl` | 쓴 시나리오의 사본. 원본을 고쳐도 이 회차가 무엇을 겪었는지 남는다 | `Npc.WorldSpec` |
 | `simulation.json` | 독립 세계의 보고서 (`--world-report <경로>`, §10.8). 규칙 파일이 있는 세계에만 있다 | 호스트 |
+
+NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --decisions decisions.jsonl --report summary.json` 으로 돌리면 `run.json` 만 없는 같은 폴더가 된다. `npc world import-run <기록 폴더> <세계 폴더>` 가 조건을 `summary.json` 에서 읽어 `run.json` 을 더한다. 나머지 파일은 고치지 않는다. 기록이 모자라거나 `contentHash` 가 그 세계의 것과 다르면 들이지 않는다(`W651`).
 
 ## 5. 실행 주체 (결정 D4)
 
@@ -109,6 +111,8 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | Studio 는 `world.json` 만 고친다. 생성물의 폼은 읽기 전용이다 | 다음 빌드가 덮어쓰므로 고친 것이 조용히 사라진다 |
 | Studio 의 저장은 초안 컴파일 → 백업 → 원자 교체 → 빌드다. 빌드가 안 되면 선언을 되돌린다. 읽은 뒤에 디스크가 바뀌었으면 거절한다 | 선언과 생성물이 어긋난 채로 남지 않는다 |
 | Studio 의 플레이는 `world run` 과 같은 `LiveRun` 이고 주소 파일(`state/server.json`)도 같다. 한 세계에 서버 하나다 | 터미널에서 띄운 서버를 Studio 가 보고, 그 반대도 된다 |
+| Studio 의 견주기(`/runs`)는 세계 폴더의 `reports/` 를 읽고 쓴다. 회차를 돌리고(`WorldRunner`) 견주고(`RunComparison`) 설명하는(`DecisionExplainer`) 것은 전부 `Npc.WorldSpec.Runs` 다. NPC 의 두 하루는 `RunTimeline` 이 `link.jsonl` 에서 뽑는다 | CLI 로 만든 회차를 Studio 가 열고 그 반대도 된다. 같은 결정에 두 답이 나오지 않는다 |
+| 예상과 가정은 화면에서 "가정 기반" 으로 표시한다. 하루 미리보기와, 대역이 답한 회차의 결과가 그렇다 | 실제 게임은 다르게 답할 수 있다 |
 | MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
 | MCP 는 서버 실행 파일과 출력 경로를 인자로 받지 않는다. `world_preview` 는 회차의 이름만 받는다 | 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓰는 길을 막는다 |
 
@@ -147,7 +151,7 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `chain` | 이 결정을 부른 결정들. 가까운 것부터다 |
 | `facts[].source` | `event`(통보로 알았다) · `state`(결정한 순간의 상태) · `scenario`(**NPC 서버는 모르고 있던 것**) |
 | `chosen` | `PlanSwap` · `FailPolicy` · `Interrupt` 만 있다. 실패와 버킷 변경은 고른 것이 아니라 겪은 것이라 null 이다. `target` 은 실제로 나간 명령의 장소다 |
-| `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null |
+| `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null. `certainty` 는 게임서버나 독립 세계가 답했으면 `confirmed`, 대역이 답했으면 `assumed` 다 |
 | `divergence` | `--against` 를 준 때만. 그 회차와 이 NPC 가 처음 갈라진 곳 |
 | `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 마지막 것을 설명한다 |
 
@@ -155,7 +159,8 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 
 | 필드 | 뜻 |
 |---|---|
-| `conditions` | 다른 조건. 세계 · 서버 · 시드 순으로 먼저 말한다 |
+| `left` · `right` | 두 회차의 조건. `resultCertainty` 는 그 회차의 이동·행동 결과를 얼마나 믿을 수 있는가다 |
+| `conditions` | 다른 조건. 세계 · 서버 · 시드 순으로 먼저 말한다. 한쪽만 게임서버에 붙였으면 `gameServer` 가 나온다 |
 | `comparable` | 시나리오만 다른가. 아니면 **원인을 말하지 않는다** — 어느 조건 때문인지 가를 수 없다 |
 | `firstDivergence` | `link.jsonl` 이 처음 달라진 틱의 두 줄과 `cause`. 상관 ID 와 시퀀스는 앞의 차이에 밀려 달라지므로 견주지 않는다 |
 | `impact` | 하루가 달라진 NPC 수, 먼저 달라진 NPC, 직업별 도착 · 행동 · 실패의 차, 구역 사건의 차 |

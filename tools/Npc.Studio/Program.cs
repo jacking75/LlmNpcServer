@@ -37,7 +37,37 @@ public static class Program
             return 2;
         }
 
-        WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+        WebApplication app = Build(options, args);
+
+        Console.WriteLine($"NPC Studio: http://{options.Bind}:{options.Port}");
+        Console.WriteLine(options.World.Length > 0 ? $"세계: {options.World}" : $"마스터데이터: {options.MasterData}");
+
+        if (options.FellBackFrom is { Length: > 0 } requested)
+        {
+            Console.WriteLine($"경고: 요청한 경로({requested})가 없어 저장소의 masterdata/ 를 열었다.");
+        }
+
+        Console.WriteLine(options.ReadOnly ? "읽기 전용 모드다." : "편집 모드다. 저장 전 전체 검증을 수행한다.");
+
+        if (options.IsPublic && !options.ReadOnly)
+        {
+            Console.WriteLine(
+                $"경고: --bind {options.Bind} 은 루프백이 아니다 — 같은 망의 누구나 이 마스터데이터를 고칠 수 있다.");
+        }
+
+        app.Run();
+
+        return 0;
+    }
+
+    /// <summary>웹 호스트를 조립한다. 아직 띄우지 않는다.</summary>
+    /// <param name="options">읽은 옵션.</param>
+    /// <param name="args">명령행 인자.</param>
+    internal static WebApplication Build(StudioOptions options, string[] args)
+    {
+        // 이름을 적어 둔다. 다른 프로세스(시험)가 띄워도 이 프로젝트의 정적 자산을 찾는다.
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(
+            new WebApplicationOptions { Args = args, ApplicationName = typeof(Program).Assembly.GetName().Name });
 
         // Windows Event Log는 제한된 개발 계정에서 쓰기 권한이 없을 수 있다.
         // Studio는 로컬 도구이므로 콘솔 로그만으로 충분하며 시작 실패도 피할 수 있다.
@@ -51,6 +81,7 @@ public static class Program
         builder.Services.AddSingleton<StudioWorkspace>();
         builder.Services.AddSingleton<StudioWorld>();
         builder.Services.AddSingleton<StudioServer>();
+        builder.Services.AddSingleton<StudioRuns>();
         builder.Services.AddSingleton<GeneratorRunner>();
         builder.Services.AddSingleton<StudioForecastService>();
         builder.Services.AddSingleton<PlanStoreReader>();
@@ -85,24 +116,6 @@ public static class Program
         workspace.Watch();
         workspace.DirectoryChanged += workspace.Watch;
 
-        Console.WriteLine($"NPC Studio: http://{options.Bind}:{options.Port}");
-        Console.WriteLine(options.World.Length > 0 ? $"세계: {options.World}" : $"마스터데이터: {options.MasterData}");
-
-        if (options.FellBackFrom is { Length: > 0 } requested)
-        {
-            Console.WriteLine($"경고: 요청한 경로({requested})가 없어 저장소의 masterdata/ 를 열었다.");
-        }
-
-        Console.WriteLine(options.ReadOnly ? "읽기 전용 모드다." : "편집 모드다. 저장 전 전체 검증을 수행한다.");
-
-        if (options.IsPublic && !options.ReadOnly)
-        {
-            Console.WriteLine(
-                $"경고: --bind {options.Bind} 은 루프백이 아니다 — 같은 망의 누구나 이 마스터데이터를 고칠 수 있다.");
-        }
-
-        app.Run();
-
-        return 0;
+        return app;
     }
 }

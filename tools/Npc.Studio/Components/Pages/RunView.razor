@@ -1,0 +1,189 @@
+@page "/runs/view"
+@inject StudioSession Session
+@inject StudioRuns Runs
+@inject NavigationManager Nav
+
+@* 회차 하나. NPC 의 하루와 결정의 까닭을 읽는다. 설명은 `npc world explain` 과 같은 코드가 낸다. *@
+
+<PageTitle>@(_run?.Name ?? "회차") · NPC Studio</PageTitle>
+
+<Breadcrumb Trail="Crumbs" />
+
+@if (_run is not { } run)
+{
+    <section class="panel">
+        <div class="panel-head"><div><small>RUN</small><h1>회차를 열지 못했다</h1></div></div>
+        <WorldIssues Items="_problems" />
+        <p class="related" style="padding:0 16px 16px"><a href="/runs">기록된 회차로 돌아간다</a></p>
+    </section>
+}
+else
+{
+    <section class="hero-card">
+        <div>
+            <small>RUN</small>
+            <h1>@run.Name</h1>
+            <p>
+                @(run.Manifest.Scenario?.Id ?? "평소의 하루") · NPC @run.Manifest.Npcs 명 · @RunWords.Clock(run.Manifest, run.Manifest.Ticks) 까지 · 시드 @run.Manifest.Seed · LLM 호출 @run.Manifest.LlmCalls 회
+            </p>
+            <p>이동과 행동의 결과는 <strong>@Lexicon.With(RunWords.JudgeOf(run.Manifest), "이", "가")</strong> 정했다 <CertaintyMark Value="run.Manifest.ResultCertainty" /></p>
+        </div>
+        <div class="stat-grid">
+            <div><strong>@_summary!.Completed.ToString("N0")</strong><span>끝낸 일</span></div>
+            <div><strong>@_summary.Failed.ToString("N0")</strong><span>실패</span></div>
+            <div><strong>@(_summary.Decisions?.ToString("N0") ?? "기록 없음")</strong><span>결정</span></div>
+        </div>
+    </section>
+
+    @if (!_intact)
+    {
+        <div class="banner warn"><span>기록이 끝난 뒤에 바뀌었다. 결과를 믿지 말고 다시 돌린다.</span></div>
+    }
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <small>WHY</small>
+                <h2>누가 왜 그렇게 했나</h2>
+            </div>
+            <label>NPC
+                <select value="@_npc" @onchange="PickNpc">
+                    @foreach (IGrouping<string, string> group in _npcs)
+                    {
+                        <optgroup label="@group.Key">
+                            @foreach (string name in group)
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </label>
+        </div>
+        <WorldIssues Items="_problems" />
+        <div class="run-columns">
+            <div>
+                <h3>이날 한 일</h3>
+                <DayLog Manifest="run.Manifest" Steps="_day" From="@_divergedAt" />
+            </div>
+            <div>
+                <h3>결정 @_decisions.Length</h3>
+                <div class="outline">
+                    @foreach (ExplainedLink link in _decisions)
+                    {
+                        ExplainedLink row = link;
+                        <button class="outline-item @(row.DecisionId == _item?.DecisionId ? "active" : null)" @onclick="() => PickDecision(row.DecisionId)">
+                            @RunWords.Clock(run.Manifest, row.Tick) @RunWords.Decision(row.Kind) <small>@row.DecisionId</small>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+        @if (_item is { } item)
+        {
+            <div class="panel-head">
+                <div>
+                    <small>@item.DecisionId</small>
+                    <h2>@RunWords.Clock(run.Manifest, item.Tick) — @RunWords.Decision(item.Kind)</h2>
+                </div>
+            </div>
+            <DecisionView Run="run" Item="item" OnPick="PickDecision" />
+            <p class="related" style="padding:0 16px 16px">터미널에서 같은 답: <code>npc world explain "@run.Folder" --npc @_npc --decision @item.DecisionId</code></p>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>회차의 이름이나 폴더.</summary>
+    [SupplyParameterFromQuery] public string? Run { get; set; }
+
+    /// <summary>NPC 이름.</summary>
+    [SupplyParameterFromQuery] public string? Npc { get; set; }
+
+    /// <summary>결정 번호. 없으면 마지막 결정이다.</summary>
+    [SupplyParameterFromQuery] public string? Decision { get; set; }
+
+    /// <summary>견줄 회차.</summary>
+    [SupplyParameterFromQuery] public string? Against { get; set; }
+
+    [CascadingParameter] public StudioLayout? Layout { get; set; }
+
+    private RunRecord? _run;
+    private RunSummary? _summary;
+    private DecisionExplanation? _item;
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private ImmutableArray<IGrouping<string, string>> _npcs = [];
+    private ImmutableArray<ExplainedLink> _decisions = [];
+    private ImmutableArray<TimelineStep> _day = [];
+    private string _npc = string.Empty;
+    private string? _opened;
+    private long? _divergedAt;
+    private bool _intact = true;
+
+    private (string Label, string Url)[] Crumbs => [("시작", "/"), ("돌려 보고 견주기", "/runs"), (_run?.Name ?? "회차", "")];
+
+    /// <summary>이 화면의 주소.</summary>
+    internal static string UrlOf(string run, string? npc = null, string? decision = null, string? against = null) =>
+        "/runs/view?run=" + Uri.EscapeDataString(run)
+        + (npc is null ? null : "&npc=" + Uri.EscapeDataString(npc))
+        + (decision is null ? null : "&decision=" + Uri.EscapeDataString(decision))
+        + (against is null ? null : "&against=" + Uri.EscapeDataString(against));
+
+    protected override void OnParametersSet()
+    {
+        Layout?.SetHelp(Help);
+        var bag = new DiagnosticBag();
+        _item = null;
+
+        try
+        {
+            if (_run is null || _opened != Run)
+            {
+                Open(Run ?? string.Empty);
+            }
+
+            Explain();
+        }
+        catch (Exception ex) when (bag.TryAdd(ex))
+        {
+            // 아래에서 보인다.
+        }
+
+        _problems = bag.Items;
+    }
+
+    private void Open(string name)
+    {
+        _run = null;
+        RunRecord run = Runs.Open(name);
+        _summary = RunSummary.Of(run);
+        _intact = run.IsIntact();
+
+        // 회차의 로스터에 든 NPC 만 보인다. 명단에는 있어도 돌지 않은 NPC 가 있다.
+        _npcs = [.. run.Link.Rows.Where(r => r.Npc != 0).Select(r => r.Npc).Distinct().Order()
+            .Select(npc => (Name: run.Names.Of(npc), Profession: run.ProfessionOf(npc)))
+            .GroupBy(x => Lexicon.ArchetypeName(run.Data, x.Profession), x => x.Name)];
+        _opened = Run;
+        _run = run;
+    }
+
+    private void Explain()
+    {
+        RunRecord run = _run!;
+        _npc = Npc ?? _npcs.FirstOrDefault()?.First() ?? string.Empty;
+        _divergedAt = null;
+        _day = run.Names.TryFind(_npc, out NpcInstanceDef instance) ? RunTimeline.Of(run, instance.Id) : [];
+        _decisions = DecisionExplainer.ListOf(run, _npc);
+        _item = DecisionExplainer.Explain(run, _npc, Decision, string.IsNullOrEmpty(Against) ? null : Runs.Open(Against));
+        _divergedAt = _item.Divergence?.FirstTick;
+    }
+
+    private void PickNpc(ChangeEventArgs args) => Nav.NavigateTo(UrlOf(Run!, args.Value?.ToString(), against: Against));
+
+    private void PickDecision(string id) => Nav.NavigateTo(UrlOf(Run!, _npc, id, Against));
+
+    private static readonly RenderFragment Help = @<div>
+        <p>이유는 전부 <strong>기록</strong>에서 온다. 기록에 없으면 <em>불명</em>이라고 하고 지어내지 않는다.</p>
+        <p><em>가정 기반</em>은 게임서버 대신 대역이 답했거나 정의에서 셈한 것이다.</p>
+    </div>;
+}

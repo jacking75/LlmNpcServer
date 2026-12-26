@@ -1,0 +1,50 @@
+@* 두 회차에서 센 것의 차이. *@
+
+@if (!Items.IsDefaultOrEmpty)
+{
+    <div class="fact">
+        <h3>@Title</h3>
+        <table class="run-table">
+            <thead><tr><th></th><th>@Left</th><th>@Right</th></tr></thead>
+            <tbody>
+                @foreach (CountDifference item in _all ? Items : [.. Items.Take(Shown)])
+                {
+                    <tr>
+                        <td>@(item.Profession is null ? null : Lexicon.ArchetypeName(Data, item.Profession) + " · ")@(Word?.Invoke(item.Name) ?? item.Name)</td>
+                        <td>@item.Left</td>
+                        <td>@item.Right</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Items.Length > Shown)
+        {
+            <button class="secondary" @onclick="() => _all = !_all">@(_all ? "접기" : $"그 밖 {Items.Length - Shown}줄")</button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>처음에 보이는 줄 수.</summary>
+    private const int Shown = 8;
+
+    private bool _all;
+
+    /// <summary>제목.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>차이.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<CountDifference> Items { get; set; }
+
+    /// <summary>직업의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>왼쪽 회차의 이름.</summary>
+    [Parameter, EditorRequired] public string Left { get; set; } = string.Empty;
+
+    /// <summary>오른쪽 회차의 이름.</summary>
+    [Parameter, EditorRequired] public string Right { get; set; } = string.Empty;
+
+    /// <summary>이름을 화면 말로 바꾸는 법. 없으면 그대로 쓴다.</summary>
+    [Parameter] public Func<string, string>? Word { get; set; }
+}
