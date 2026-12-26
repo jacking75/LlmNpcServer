@@ -1022,6 +1022,13 @@ internal sealed class NpcHost : IAsyncDisposable
         StandaloneWorld? world = StandaloneWorld.Open(options, data, roster, log);
         world?.JoinShards(options, data);
 
+        if (world is not null && options.WorldPeers.IsEmpty && (options.Shard != 0 || !options.Zones.IsEmpty))
+        {
+            log.WriteLine(
+                $"warn: --zone · --shard 로 고른 주민 {roster.Count}명만으로 닫힌 경제가 돈다. "
+                + "나머지 주민의 일과 소비는 없다. 세계 하나를 나눠 맡기려면 --world-peers 를 쓴다.");
+        }
+
         NpcRuntimeCore core = NpcRuntimeCore.Build(
             data,
             rosterPlan,

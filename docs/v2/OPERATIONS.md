@@ -64,6 +64,7 @@ npc world unpack MyVillage.npcworld D:\worlds\MyVillage   # 옮긴 기계에서
 
 독립 세계 하나를 존 단위로 나눠 맡긴다. 한 프로세스로 모자랄 때만 쓴다. 명령과 규칙은 [DESIGN §10.14](DESIGN.md)에 있다.
 
+- `--world-peers` 를 빼고 `--zone` 이나 `--shard` 만 주면 나뉘지 않는다. 고른 주민만으로 닫힌 경제가 돌고 서버가 `warn` 을 한 줄 낸다.
 - 모든 프로세스에 같은 세계 · 인구 · 배속을 준다. 상태 폴더는 저마다 따로 둔다.
 - 존은 `POST /admin/world/handoff?zone=&to=&reason=` 로 넘기고 `GET /world/shards` 로 본다.
 - **다른 기계에 두면 `NPC_ADMIN_TOKEN` 을 모두에게 같은 값으로 준다.** 프로세스끼리 이 토큰을 들고 말한다. 주소가 `http://` 면 토큰이 그대로 지나가므로 사설망이나 TLS 프록시 안에 둔다.
