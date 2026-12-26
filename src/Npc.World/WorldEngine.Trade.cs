@@ -388,6 +388,11 @@ public sealed partial class WorldEngine
 
         for (int m = 0; m < _def.Markets.Length; m++)
         {
+            if (!_state.Owns(_state.DeclaredAccount(_def.Markets[m].Account)))
+            {
+                continue;
+            }
+
             int next = NextPrice(m, out int effective);
 
             if (next != _state.Price(m))
@@ -429,8 +434,9 @@ public sealed partial class WorldEngine
             RouteDef route = _def.Routes[t];
             int from = _state.DeclaredAccount(route.From), to = _state.DeclaredAccount(route.To);
 
-            if (_state.IsRouteClosed(t) || _state.IsAccountClosed(route.From) || _state.ShipmentArrival(t) != 0
-                || _state.Balance(to, route.Good) >= route.ReorderBelow)
+            bool wanted = _state.HasOrder(t) || (_state.Owns(to) && _state.Balance(to, route.Good) < route.ReorderBelow);
+
+            if (_state.IsRouteClosed(t) || _state.IsAccountClosed(route.From) || _state.ShipmentArrival(t) != 0 || !wanted)
             {
                 continue;
             }
@@ -453,7 +459,8 @@ public sealed partial class WorldEngine
             long arrival = _state.ShipmentArrival(t);
             RouteDef route = _def.Routes[t];
 
-            if (arrival == 0 || tick < arrival || _state.IsRouteClosed(t) || _state.IsAccountClosed(route.To))
+            if (arrival == 0 || tick < arrival || _state.IsRouteClosed(t) || ShipAway(t, tick)
+                || _state.IsAccountClosed(route.To))
             {
                 continue;
             }
@@ -484,29 +491,51 @@ public sealed partial class WorldEngine
 
             var postings = ImmutableArray.CreateBuilder<Posting>();
             var outbox = ImmutableArray.CreateBuilder<Outcome>();
-            int total = transfer.FromAccount >= 0 && transfer.ToAccount >= 0 ? PayAccount(transfer, postings)
-                : transfer.FromAccount >= 0 ? PayOut(transfer, tick, postings, outbox)
+            var away = new SortedDictionary<int, List<int>>();
+            int total = transfer.FromAccount >= 0 && transfer.ToAccount >= 0 ? PayAccount(transfer, postings, away)
+                : transfer.FromAccount >= 0 ? PayOut(transfer, tick, postings, outbox, away)
                 : Collect(transfer, postings, outbox);
 
-            if (total > 0)
+            if (total > 0 && transfer.FromAccount < 0 && !_state.Owns(_state.DeclaredAccount(transfer.ToAccount)))
+            {
+                int to = _state.DeclaredAccount(transfer.ToAccount);
+                Send(
+                    _state.OwnerOf(to), ShardCargo.Goods, [-1, x, 1, to, WorldDefinition.Currency, total], tick,
+                    postings, outbox.ToImmutable());
+            }
+            else if (total > 0)
             {
                 Commit(tick, RecordKind.Transferred, [x, total], postings.ToImmutable(), outbox: outbox.ToImmutable());
+            }
+
+            if (away.Count > 0)
+            {
+                SendTransfers(x, _state.DeclaredAccount(transfer.FromAccount), away, tick);
             }
         }
     }
 
-    private int PayAccount(TransferDef transfer, ImmutableArray<Posting>.Builder postings)
+    private int PayAccount(
+        TransferDef transfer, ImmutableArray<Posting>.Builder postings, SortedDictionary<int, List<int>> away)
     {
+        int to = _state.DeclaredAccount(transfer.ToAccount);
         int from = _state.DeclaredAccount(transfer.FromAccount);
         int spare = Math.Max(0, _state.Available(from, WorldDefinition.Currency) - transfer.Keep);
         int coins = transfer.Coins == 0 ? spare : Math.Min(transfer.Coins, spare);
 
-        Move(postings, from, _state.DeclaredAccount(transfer.ToAccount), WorldDefinition.Currency, coins);
+        if (coins > 0 && !_state.Owns(to))
+        {
+            Bundle(away, _state.OwnerOf(to)).AddRange([to, WorldDefinition.Currency, coins]);
+            return 0;
+        }
+
+        Move(postings, from, to, WorldDefinition.Currency, coins);
         return coins;
     }
 
     private int PayOut(
-        TransferDef transfer, long tick, ImmutableArray<Posting>.Builder postings, ImmutableArray<Outcome>.Builder outbox)
+        TransferDef transfer, long tick, ImmutableArray<Posting>.Builder postings, ImmutableArray<Outcome>.Builder outbox,
+        SortedDictionary<int, List<int>> away)
     {
         int from = _state.DeclaredAccount(transfer.FromAccount);
         int spare = Math.Max(0, _state.Available(from, WorldDefinition.Currency) - transfer.Keep);
@@ -524,9 +553,16 @@ public sealed partial class WorldEngine
                 continue;
             }
 
+            spare -= transfer.Coins;
+
+            if (!_state.Owns(i))
+            {
+                Bundle(away, _state.OwnerOf(i)).AddRange([i, WorldDefinition.Currency, transfer.Coins]);
+                continue;
+            }
+
             Move(postings, from, HolderOf(i), WorldDefinition.Currency, transfer.Coins);
             Notify(outbox, i, transfer.Coins);
-            spare -= transfer.Coins;
             total += transfer.Coins;
         }
 
@@ -536,7 +572,8 @@ public sealed partial class WorldEngine
     private int Collect(
         TransferDef transfer, ImmutableArray<Posting>.Builder postings, ImmutableArray<Outcome>.Builder outbox)
     {
-        int to = _state.DeclaredAccount(transfer.ToAccount), total = 0;
+        int account = _state.DeclaredAccount(transfer.ToAccount), to = _state.Owns(account) ? account : Boundary.Away;
+        int total = 0;
 
         for (int i = 0; i < _state.Residents.Length; i++)
         {

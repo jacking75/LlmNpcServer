@@ -356,6 +356,7 @@ app.MapGet("/metrics", () => host.Metrics.Snapshot());
 app.MapGet(WorldEndpoints.MapRoute, () => world.Map);
 app.MapGet(WorldEndpoints.NpcsRoute, () => world.Npcs());
 app.MapStandaloneWorld(host.World);
+app.MapShards(host.World);
 
 // NPC 추적 (T4-21). SoA 배열을 읽기만 하고 값을 복사해 나간다 — 틱 루프를 막지 않는다.
 app.MapGet(NpcTraceEndpoint.Route, (int id) => host.Trace(id));
@@ -442,6 +443,8 @@ if (adminAuth.Enabled || options.DevControl)
             await next(context);
         });
     }
+
+    app.MapHandOff(host.World, audit, () => host.Clock.Current.Value);
 
     // 되돌릴 수 있다 (A-11). 예전에는 한 번 켜면 재기동뿐이었고 재기동은 상태 전손이었다.
     app.MapPost(AdminEndpoints.KillSwitchRoute, (
@@ -556,6 +559,8 @@ if (adminAuth.Enabled || options.DevControl)
 
 await app.StartAsync(CancellationToken.None);
 Console.Out.WriteLine($"dashboard: http://{options.Bind}:{options.Port}/dashboard");
+
+host.World?.StartShards();
 
 int shutdownCode = await host.RunAsync(lifetime.Token, StopWeb, Console.Out);
 
@@ -965,8 +970,10 @@ internal sealed class NpcHost : IAsyncDisposable
             {
                 Npcs = options.Npcs,
                 Zones = options.Zones,
-                Shard = options.Shard,
-                ShardsPath = options.Shard == 0 ? null : options.ResolveShards(),
+
+                // 나눠 맡는 독립 세계는 모든 샤드가 전원을 안다. 누가 누구를 맡는지는 저널이 정하고 바뀐다 (DESIGN.md §10.14).
+                Shard = options.WorldPeers.IsEmpty ? options.Shard : 0,
+                ShardsPath = options.Shard == 0 || !options.WorldPeers.IsEmpty ? null : options.ResolveShards(),
                 DynamicRoster = options.DynamicRoster,
                 Capacity = options.NpcCapacity,
             },
@@ -1010,6 +1017,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
         // 독립 세계 (--world). 런타임보다 먼저 연다 — 저널이 끝난 틱에서 시드해야 하기 때문이다.
         StandaloneWorld? world = StandaloneWorld.Open(options, data, roster, log);
+        world?.JoinShards(options, data);
 
         NpcRuntimeCore core = NpcRuntimeCore.Build(
             data,
@@ -1115,6 +1123,7 @@ internal sealed class NpcHost : IAsyncDisposable
         if (world is not null)
         {
             driver!.Attach(world);
+            world.TakeDesk();
         }
 
         KillSwitchState switches = driver?.Scenario.Switches ?? new KillSwitchState();
@@ -1729,6 +1738,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
         if (World is { } world)
         {
+            await world.StopShardsAsync().ConfigureAwait(false);
             await world.DisposeAsync().ConfigureAwait(false);
         }
     }

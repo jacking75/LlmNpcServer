@@ -240,6 +240,20 @@
           "points": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },
+      "ShardsView": {
+        "type": "object",
+        "properties": {
+          "shard": { "type": "integer" },
+          "open": { "type": "boolean" },
+          "tick": { "type": "integer" },
+          "epoch": { "type": "integer" },
+          "residents": { "type": "integer" },
+          "present": { "type": "integer" },
+          "fault": { "type": "string" },
+          "zones": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "peers": { "$ref": "#/components/schemas/IReadOnlyList`1" }
+        }
+      },
       "TraceEvent": {
         "type": "object",
         "properties": {
@@ -599,6 +613,25 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ResidentView" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/shards": {
+      "get": {
+        "operationId": "get_world_shards",
+        "summary": "나눠 맡은 세계의 소유권",
+        "description": "존마다 맡은 샤드와 상대마다 보내고 받은 번호. --world-peers 로 켰을 때만 있다. fault 가 있으면 이 샤드는 옛 소유자이거나 기록을 잃어 멈춘 것이다.",
+        "security": [{ "adminToken": [] }],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ShardsView" }
               }
             }
           },

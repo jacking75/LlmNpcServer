@@ -15,7 +15,7 @@ public sealed partial class WorldEngine
     /// <returns>대화가 일어났는가.</returns>
     public bool Talk(int resident, int profession, long tick)
     {
-        if (!_def.Social)
+        if (!_def.Social || !_state.Owns(resident))
         {
             return false;
         }
@@ -166,7 +166,7 @@ public sealed partial class WorldEngine
         for (int i = 0; i < _state.Residents.Length; i++)
         {
             // 가까운 존은 한 번 걸러 보고, 먼 존은 개체의 목표를 두지 않는다.
-            if (_state.TierOf(i) > Fidelity.Local || (_state.TierOf(i) == Fidelity.Local && (period & 1) != 0))
+            if (!_state.Owns(i) || _state.TierOf(i) > Fidelity.Local || (_state.TierOf(i) == Fidelity.Local && (period & 1) != 0))
             {
                 continue;
             }

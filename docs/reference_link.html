@@ -664,7 +664,7 @@ public enum LinkByeCode : byte
       <p>둘 다 <strong>완전 일치</strong>를 요구한다. 부분 일치를 허용하면 "어느 쪽이 맡는지 아무도 모르는 존" 이 생기고, 겹치면 같은 NPC 를 두 프로세스가 움직인다 — 증상은 "가끔 NPC 가 두 곳에 있는 것처럼 보인다" 라 원인 추적이 매우 어렵다.</p>
       <p>샤드 정의는 <code>deploy/shards.json</code> 이다. <strong>마스터데이터가 아니다</strong> — 배포 토폴로지이지 콘텐츠가 아니라 <code>content_hash</code> 에 들어가지 않는다. 대신 <code>ZoneMask</code> 가 핸드셰이크에 실려 어긋나면 그 자리에서 거절된다. 겹침·모르는 존·code 63 초과·샤드 번호 중복은 <strong>로드 실패</strong>다 (V15).</p>
       <p>1단계에서 <strong>NPC 는 자기 샤드의 존 안에서만 산다.</strong> <code>$nearest_market</code> 같은 심볼 바인딩이 샤드 밖 POI 를 고르지 않도록 후보를 마스크로 거른다 — 안 거르면 그 NPC 는 우리가 이벤트를 받지 못하는 곳으로 걸어가 <code>timeout_s</code> 가 만료될 때까지 멈춘다.</p>
-      <div class="callout"><strong>2단계(존 간 핸드오프)는 미구현이다</strong><p>NPC 가 샤드 경계를 넘어 이동하려면 소유권 이관(<code>NpcHandoff</code>)과 상태 직렬화가 필요하다. 지금은 존 그래프가 샤드 안에서 연결돼 있다고 가정한다.</p></div>
+      <div class="callout"><strong>게임서버에 붙인 샤드의 2단계(존 간 핸드오프)는 미구현이다</strong><p>게임서버가 세계를 소유할 때 NPC 가 샤드 경계를 넘으려면 계약에 소유권 이관(<code>NpcHandoff</code>)이 있어야 한다. 이 경로에서는 존 그래프가 샤드 안에서 연결돼 있다고 가정한다. <strong>독립 세계(<code>--world</code>)는 다르다</strong> — 세계가 우리 쪽에 있어 계약을 바꾸지 않고 존과 주민을 넘긴다. 아래 “v2” 절의 “소유권 이전” 을 본다.</p></div>
 
       <h3>상호 인증 (A-06)</h3>
       <p>예전 핸드셰이크가 검증하는 것은 <strong>"같은 데이터를 보고 있는가"</strong>였지 <strong>"네가 누구인가"</strong>가 아니었다. 링크 포트에 붙기만 하면 누구나 NPC 명령 스트림을 관측하고 이벤트를 위조할 수 있었다.</p>
@@ -892,7 +892,7 @@ public enum LinkByeCode : byte
         <tbody>
           <tr><td>이기종 엔디언·패딩</td><td><span class="badge ok">구현됨 (v2)</span></td><td><strong>v2 배치는 필드별 리틀엔디언 쓰기</strong>다 (<code>Npc.Wire/V2/WireWriter.cs</code>, B-03) — 원시 복사를 전제하지 않는다. 오프셋 표는 <code>docs/wire/layout_v2.md</code>(생성물), 골든 바이트는 <code>docs/wire/vectors_v2/</code>, 참조 코덱은 <code>docs/wire/reference/npc_wire.h</code>(C++17)·<code>npc_wire.py</code> 다. <strong>v1 배치는 여전히 원시 복사</strong>이고 그것이 v1 의 의미다 — 다른 런타임과 붙을 때는 v2 로 협상한다</td></tr>
           <tr><td>인증·암호화</td><td><span class="badge ok">구현됨 (v2)</span></td><td>HMAC-SHA256 상호 인증 + nonce 재사용 거절 + TLS/mTLS (A-06). 비밀은 <code>NPC_LINK_SECRET</code> 환경변수로만. 관리 API 는 <code>Authorization: Bearer &lt;NPC_ADMIN_TOKEN&gt;</code> — <code>/healthz/*</code>와 <code>/metrics/prometheus</code>만 무인증이다. 상세는 §09</td></tr>
-          <tr><td>샤딩</td><td><span class="badge ok">1단계 구현됨</span> / <span class="badge warn">2단계 미구현</span></td><td><strong>1단계 — 정적 샤딩.</strong> 전역 <code>NpcId</code>(= 인스턴스 id) · <code>deploy/shards.json</code> · <code>--shard N</code> · <code>Hello.ShardId</code>·<code>ZoneMask</code> 검증(<code>ShardMismatch</code>) · POI 바인딩을 샤드 존으로 제한. <strong>1 프로세스 = 1 샤드 = 1 링크</strong>라 게임서버 대역도 샤드 하나를 맡는다 — 한 게임서버 프로세스가 세션 N 개를 받는 것은 아직 없다(<code>SimWorld.Events</code> 가 단일 독자 채널이다). <strong>2단계 — 존 간 핸드오프</strong>(<code>NpcHandoff</code> + 상태 이관)는 미구현이다. 상세는 §09</td></tr>
+          <tr><td>샤딩</td><td><span class="badge ok">1단계 구현됨</span> / <span class="badge warn">2단계는 독립 세계만</span></td><td><strong>1단계 — 정적 샤딩.</strong> 전역 <code>NpcId</code>(= 인스턴스 id) · <code>deploy/shards.json</code> · <code>--shard N</code> · <code>Hello.ShardId</code>·<code>ZoneMask</code> 검증(<code>ShardMismatch</code>) · POI 바인딩을 샤드 존으로 제한. <strong>1 프로세스 = 1 샤드 = 1 링크</strong>라 게임서버 대역도 샤드 하나를 맡는다 — 한 게임서버 프로세스가 세션 N 개를 받는 것은 아직 없다(<code>SimWorld.Events</code> 가 단일 독자 채널이다). <strong>2단계 — 존 간 핸드오프</strong>는 독립 세계에서만 된다. 게임서버에 붙인 샤드 사이의 것(<code>NpcHandoff</code> + 상태 이관)은 미구현이다. 상세는 §09</td></tr>
         </tbody>
       </table></div>
       <div class="callout"><strong>소켓 경로에서는 결정론이 성립하지 않는다</strong><p>리플레이 100% 일치는 <strong>루프백 경로의 성질이다.</strong> 소켓에서는 명령이 몇 틱 늦게 도착할 수 있고 그것이 스텝 경계를 바꾼다. <strong>결함이 아니라 사실이다</strong> — 실제 게임서버에 붙으면 원래 그렇다. 재현이 필요하면 기록 링크로 이벤트 열을 남겨 재생 링크로 되민다. 그 경로는 결정론이다.</p></div>
@@ -924,7 +924,7 @@ public enum LinkByeCode : byte
           <tr><td>고중요도 결정의 제안</td><td><span class="badge ok">구현됨</span></td><td><code>--world</code> 와 <code>--tier t1|all</code> 를 같이 켰을 때만. 목표가 막 바뀐 급한 주민의 플랜을 재계획 워커에게 묻고, 돌아온 답을 <strong>지금의 세계에 비추어</strong> 채택하거나 버린다. 기다리는 동안 규칙대로 돌고, 막힘·예산 초과·늦음·낡음은 까닭과 함께 역사에 남는다. 라우터·예산·4단 검증은 개체 재계획과 같은 것이다</td></tr>
           <tr><td>먼 존의 처리 등급</td><td><span class="badge ok">구현됨</span></td><td>관심 존에서 먼 존의 주민은 <code>Despawn</code> 되고 세계가 거칠게 셈한다. 돌아오면 <code>Spawn</code> 과 재고 차이(<code>NpcInventoryChanged</code>)로 맞춘다. 몇 번을 오가도 인구·통화·재고의 합이 같다. 런타임의 인지 LOD 와는 다른 축이다</td></tr>
           <tr><td>세계의 저장과 복구</td><td><span class="badge ok">구현됨</span></td><td><code>--world-state &lt;폴더&gt;</code>. 원장 변화와 알릴 결과가 한 트랜잭션으로 저널에 남고, 디스크까지 내려간 것만 이벤트로 알린다. 런타임 스냅숏과 세계 스냅숏의 틱이 맞을 때만 둘 다 되살리고, 아니면 둘 다 버리고 저널에서 다시 세운다. 저장이 고장나면 그 뒤의 경제 명령은 전부 <code>Rejected</code> 다</td></tr>
-          <tr><td>소유권 이전</td><td><span class="badge warn">예정</span></td><td>정적 샤딩 위에 존 단위 소유권 이전을 더한다. epoch 와 워터마크로 두 소유자를 막고 이전은 멱등이다</td></tr>
+          <tr><td>소유권 이전</td><td><span class="badge ok">구현됨</span></td><td>독립 세계를 프로세스 여럿이 존 단위로 나눠 맡는다(<code>--shard</code> · <code>--world-peers</code>). 존을 넘기는 것과 주민이 다른 샤드의 존에 걸어 들어가는 것이 같은 길이다 — 보내는 쪽 저널에 확정된 기록을 받는 쪽이 번호 차례로 한 번만 적용한다. 옛 소유자·폴더 사본·기록을 잃은 폴더는 스스로 멈춘다. 샤드끼리의 전문은 이 링크가 아니라 웹 포트의 <code>/world/shards/letters</code> 이고 <strong>계약과 와이어는 그대로다.</strong> 런타임에는 <code>Despawn</code> · <code>Spawn</code> · 재고 차이로만 보인다. 규칙은 <code>docs/v2/DESIGN.md</code> §10.14</td></tr>
         </tbody>
       </table></div>
     </section>

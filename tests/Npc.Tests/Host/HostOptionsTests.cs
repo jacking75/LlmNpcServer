@@ -43,6 +43,26 @@ public sealed class HostOptionsTests
         Assert.False(HostOptions.TryParse(["--start-hour", "24"], out _, out _));
     }
 
+    /// <summary>
+    /// 나눠 맡는 세계는 저널과 자기 번호가 있어야 뜻이 선다. 하나라도 빠진 채 뜨면 소유권이 메모리에만 있거나 자기 자신에게 말을 건다.
+    /// </summary>
+    [Theory]
+    [InlineData("2=http://127.0.0.1:5081", true)]
+    [InlineData("2=http://127.0.0.1:5081", false, "--world-state", "./s1")]
+    [InlineData("1=http://127.0.0.1:5081", false)]
+    [InlineData("2=http://a:1,2=http://b:1", false)]
+    [InlineData("0=http://127.0.0.1:5081", false)]
+    public void WorldPeers_NeedAJournalAndAnotherShard(string peers, bool accepted, params string[] without)
+    {
+        string[] args =
+        [
+            "--world", TestPaths.At("samples", "worlds", "market-town", "world.sim.json"), "--shard", "1",
+            .. without.Length == 0 ? ["--world-state", "./s1"] : Array.Empty<string>(), "--world-peers", peers,
+        ];
+
+        Assert.Equal(accepted, HostOptions.TryParse(args, out HostOptions options, out _) && options.TryResolvePaths(out _, out _));
+    }
+
     [Fact]
     public void HostOptionsDocument_MatchesCatalog()
     {

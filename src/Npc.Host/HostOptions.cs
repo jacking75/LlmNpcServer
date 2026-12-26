@@ -4,6 +4,7 @@ using Npc.Gateway;
 using Npc.Host.Config;
 using Npc.Host.Observability;
 using Npc.Host.Persistence;
+using Npc.Host.World;
 using Npc.MasterData;
 
 namespace Npc.Host;
@@ -396,6 +397,12 @@ public sealed record HostOptions
     /// <summary>독립 세계의 저널과 스냅숏 폴더. null 이면 메모리에만 두고 끝나면 사라진다.</summary>
     public string? WorldState { get; init; }
 
+    /// <summary>
+    /// 세계를 나눠 맡을 다른 샤드의 주소. 비어 있으면 세계를 나누지 않는다.
+    /// 규칙은 <c>docs/v2/DESIGN.md</c> §10.14 에 있다.
+    /// </summary>
+    public ImmutableArray<ShardAddress> WorldPeers { get; init; } = [];
+
     /// <summary>끝난 회차의 세계 보고서(<c>npc.world.report/1</c>)를 쓸 자리.</summary>
     public string? WorldReportPath { get; init; }
 
@@ -686,6 +693,14 @@ public sealed record HostOptions
             return false;
         }
 
+        if (!WorldPeers.IsEmpty
+            && (World is null || WorldState is null || Shard == 0 || NoDashboard || WorldPeers.Any(p => p.Shard == Shard)))
+        {
+            error = "--world-peers 는 --world · --world-state · --shard N(1부터) 과 같이 쓰고, 자기 번호를 넣지 않으며, "
+                + "--no-dashboard 와 같이 쓰지 않는다 — 샤드끼리 그 웹 포트로 말한다.";
+            return false;
+        }
+
         string? trace = TracePath;
 
         if (trace is not null)
@@ -729,6 +744,30 @@ public sealed record HostOptions
         };
 
         return true;
+    }
+
+    /// <summary><c>번호=주소</c> 의 쉼표 목록. 번호는 1 부터이고 겹치지 않는다.</summary>
+    private static bool TryParsePeers(string text, out ImmutableArray<ShardAddress> peers)
+    {
+        var found = ImmutableArray.CreateBuilder<ShardAddress>();
+        peers = [];
+
+        foreach (string part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] pair = part.Split('=', 2);
+
+            if (pair.Length != 2 || !ushort.TryParse(pair[0], NumberStyles.None, CultureInfo.InvariantCulture, out ushort shard)
+                || shard == 0 || found.Any(p => p.Shard == shard)
+                || !Uri.TryCreate(pair[1], UriKind.Absolute, out Uri? url) || url.Scheme is not ("http" or "https"))
+            {
+                return false;
+            }
+
+            found.Add(new ShardAddress(shard, url));
+        }
+
+        peers = found.ToImmutable();
+        return peers.Length > 0;
     }
 
     /// <summary>있는 파일을 찾는다. 작업 폴더 → 저장소 루트 순.</summary>
@@ -1204,6 +1243,23 @@ public sealed record HostOptions
                     }
 
                     result = result with { WorldState = worldState };
+                    break;
+
+                case "--world-peers":
+                    if (!TryValue(args, ref i, arg, out string? worldPeers, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    if (!TryParsePeers(worldPeers!, out ImmutableArray<ShardAddress> peers))
+                    {
+                        options = result;
+                        error = $"--world-peers '{worldPeers}' 를 읽을 수 없다. 2=http://127.0.0.1:5081,3=http://… 처럼 쓴다.";
+                        return false;
+                    }
+
+                    result = result with { WorldPeers = peers };
                     break;
 
                 case "--world-report":

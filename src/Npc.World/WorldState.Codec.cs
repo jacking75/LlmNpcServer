@@ -134,6 +134,7 @@ public sealed partial class WorldState
             writer.Write7BitEncodedInt64(d.Deadline);
         }
 
+        WriteShard(writer);
         writer.Flush();
         return stream.ToArray();
     }
@@ -256,6 +257,8 @@ public sealed partial class WorldState
                 reader.Read7BitEncodedInt(), reader.Read7BitEncodedInt(), reader.Read7BitEncodedInt(),
                 reader.Read7BitEncodedInt64(), reader.Read7BitEncodedInt64(), reader.Read7BitEncodedInt64()));
         }
+
+        ReadShard(reader);
     }
 
     private static void Ints(BinaryWriter writer, int[] values)

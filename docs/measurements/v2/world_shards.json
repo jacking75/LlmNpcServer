@@ -1,0 +1,81 @@
+{
+  "schema": "npc.measurement.world-shards/1",
+  "date": "2026-12-26",
+  "task": "V2-602",
+  "machine": "Windows 11 개발 PC 한 대. 프로세스 셋이 같은 기계에서 동시에 돌았다",
+  "conditions": {
+    "world": "samples/worlds/market-town",
+    "npcs": 1000,
+    "timeScale": 120,
+    "tier": "none",
+    "shards": "deploy/shards.market-town.json",
+    "runs": 1
+  },
+  "unsharded": {
+    "ticks": [
+      7834
+    ],
+    "trips": 29156,
+    "refusals": 4854,
+    "refusalsByReason": {
+      "MarketFull": 1290,
+      "NoCoins": 516,
+      "NothingToSell": 3048
+    },
+    "goods": {
+      "bread.consumed": 5281,
+      "bread.produced": 4755,
+      "flour.consumed": 3170,
+      "flour.produced": 3072,
+      "vegetable.consumed": 3006,
+      "vegetable.produced": 5633,
+      "wheat.consumed": 4608,
+      "wheat.produced": 3900
+    }
+  },
+  "sharded": {
+    "ticks": [
+      7800,
+      7817
+    ],
+    "trips": 33884,
+    "refusals": 7393,
+    "refusalsByReason": {
+      "MarketFull": 574,
+      "NoCoins": 1069,
+      "NotHere": 2356,
+      "NothingToSell": 3394
+    },
+    "goods": {
+      "bread.consumed": 4356,
+      "bread.produced": 3150,
+      "flour.consumed": 2100,
+      "flour.produced": 2000,
+      "vegetable.consumed": 1452,
+      "vegetable.produced": 2200,
+      "wheat.consumed": 3000,
+      "wheat.produced": 3900
+    }
+  },
+  "crossings": {
+    "people": 9360,
+    "goods": 12,
+    "orders": 9,
+    "zones": 1,
+    "residentsThatCrossed": 850,
+    "perResidentMedian": 8,
+    "perResidentMax": 28
+  },
+  "audit": {
+    "broken": 0,
+    "afloatAtStop": {
+      "coin": 78,
+      "vegetable": 2
+    },
+    "how": "두 저널을 처음부터 재생해 존·주민·통화·재고를 센다 (tests/Npc.Tests/World/ShardAudit.cs)"
+  },
+  "notes": [
+    "한 번씩 돌린 값이다. 세 프로세스의 멈춘 틱이 조금씩 다르다.",
+    "NotHere 는 나눈 세계에서만 나온다. 샤드를 건넌 주민의 플랜 진행 위치가 따라가지 않아, 받은 쪽 런타임이 자기가 기억하는 스텝부터 잇는다."
+  ]
+}

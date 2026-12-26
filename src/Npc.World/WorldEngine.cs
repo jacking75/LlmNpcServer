@@ -71,7 +71,13 @@ public sealed partial class WorldEngine
         var postings = ImmutableArray.CreateBuilder<Posting>();
         bool fresh = _state.Seq == 0;
 
-        if (fresh)
+        if (_state.Seq > 0 && _state.Shard != Seat)
+        {
+            throw new InvalidOperationException($"샤드 {_state.Shard} 의 세계를 샤드 {Seat} 로 열 수 없다.");
+        }
+
+        // 나눠 맡는 세계의 처음 재고는 세계를 여는 샤드가 전부 갖는다. 나머지는 빈손으로 시작해 존을 넘겨받는다.
+        if (fresh && Seat <= WorldState.FounderShard)
         {
             for (int i = 0; i < _state.Residents.Length; i++)
             {
@@ -104,7 +110,7 @@ public sealed partial class WorldEngine
             Seq = _state.Seq + 1,
             Tick = tick,
             Kind = RecordKind.EpochOpened,
-            Args = [_state.Epoch + 1],
+            Args = fresh && Seat > 0 ? [_state.Epoch + 1, Seat] : [_state.Epoch + 1],
             Postings = postings.ToImmutable(),
         });
 
@@ -138,6 +144,7 @@ public sealed partial class WorldEngine
             ClosePeriod(tick);
             OpenDecisions(tick);
             SendShipments(tick);
+            PlaceOrders(tick);
             ReviewTiers(tick, promoteOnly: false);
         }
 
@@ -160,7 +167,16 @@ public sealed partial class WorldEngine
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
-        if (now == on)
+        int account = kind switch
+        {
+            ShockKind.Source => _state.SourceAccount(target),
+            ShockKind.Route => _state.RouteAccount(target),
+            ShockKind.Account => _state.DeclaredAccount(target),
+            _ => -1,
+        };
+
+        // 남이 맡은 것은 그쪽이 멈춘다. 넘겨받을 때 표시도 같이 온다.
+        if (now == on || (account >= 0 && !_state.Owns(account)))
         {
             return false;
         }
@@ -182,7 +198,7 @@ public sealed partial class WorldEngine
     /// </summary>
     public int BeginWork(int resident, uint correlation, ItemId item, int batches, long tick)
     {
-        if (_state.IsClosed(resident, correlation) || _state.Open(resident)?.Correlation == correlation)
+        if (!_state.Owns(resident) || _state.IsClosed(resident, correlation) || _state.Open(resident)?.Correlation == correlation)
         {
             return 0;
         }
@@ -363,7 +379,7 @@ public sealed partial class WorldEngine
     /// </summary>
     public void Change(int resident, uint correlation, ItemId item, int amount, long tick)
     {
-        if (_state.IsClosed(resident, correlation) || _state.Open(resident)?.Correlation == correlation)
+        if (!_state.Owns(resident) || _state.IsClosed(resident, correlation) || _state.Open(resident)?.Correlation == correlation)
         {
             return;
         }
@@ -549,7 +565,8 @@ public sealed partial class WorldEngine
 
             for (int i = 0; i < _state.Residents.Length; i++)
             {
-                if (_presence.IsPresent(i))
+                // 다른 샤드로 넘긴 사람은 대역에서 내려가기까지 한 틱을 더 서 있다.
+                if (_state.Owns(i) && _presence.IsPresent(i))
                 {
                     int at = _presence.PlaceOf(i).Value;
 

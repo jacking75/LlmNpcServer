@@ -153,6 +153,9 @@ public enum HistoryKind : byte
 
     /// <summary>고중요도 결정이 거절됐다.</summary>
     DecisionRejected,
+
+    /// <summary>존을 맡은 샤드가 바뀌었다. 앞뒤 값은 샤드 번호다.</summary>
+    OwnerChanged,
 }
 
 /// <summary>역사 한 줄. 전부 저널에 있는 사실에서 나온다. 만들어 낸 문장은 없다.</summary>

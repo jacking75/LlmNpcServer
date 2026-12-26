@@ -81,6 +81,16 @@ public sealed partial class WorldState
         _coarseAt = new long[r];
         _share = new int[r * GoodCount];
 
+        _zoneOf = MapZones();
+        _ownsZone = new bool[ZoneCapacity];
+        Array.Fill(_ownsZone, true);
+        _zoneEpoch = new int[ZoneCapacity];
+        _owner = new int[ZoneCapacity];
+        _holder = new int[r];
+        _ordered = new bool[t];
+        _orders = new bool[t];
+        _away = new long[GoodCount];
+
         FactionCapacity = residents.IsEmpty ? 1 : residents.Max(p => p.Faction) + 1;
         _reputation = new int[FactionCapacity * FactionCapacity];
         _relations = new List<Relation>?[r];
@@ -155,11 +165,11 @@ public sealed partial class WorldState
     public (long Initial, long Produced, long Consumed, long Discarded) Totals(int good) =>
         (_initial[good], _produced[good], _consumed[good], _discarded[good]);
 
-    /// <summary>공급원이 멈췄는가.</summary>
-    public bool IsSourceStopped(int source) => _sourceStopped[source];
+    /// <summary>공급원이 멈췄는가. 맡지 않은 존의 것은 멈춘 것과 같다.</summary>
+    public bool IsSourceStopped(int source) => _sourceStopped[source] || !Owns(SourceAccount(source));
 
-    /// <summary>계정이 닫혔는가.</summary>
-    public bool IsAccountClosed(int account) => _accountClosed[account];
+    /// <summary>계정이 닫혔는가. 맡지 않은 존의 것은 닫힌 것과 같다.</summary>
+    public bool IsAccountClosed(int account) => _accountClosed[account] || !Owns(DeclaredAccount(account));
 
     /// <summary>운송로가 닫혔는가.</summary>
     public bool IsRouteClosed(int route) => _routeClosed[route];
@@ -205,7 +215,7 @@ public sealed partial class WorldState
 
     /// <summary>배고픈 정도. 0~100 이고 끼니 간격을 두 번 넘기면 100 이다.</summary>
     public int Urgency(int resident, long tick) =>
-        (int)Math.Clamp((tick - _lastMeal[resident]) * 50 / MealTicks, 0, 100);
+        Owns(resident) ? (int)Math.Clamp((tick - _lastMeal[resident]) * 50 / MealTicks, 0, 100) : 0;
 
     /// <summary>끼니 간격(틱).</summary>
     public long MealTicks => Math.Max(1, Definition.DayTicks * Definition.Household.MealHours / 24);
@@ -251,6 +261,13 @@ public sealed partial class WorldState
         {
             throw new WorldInvariantException($"주민 {record.Actor} 의 예약 {pending.Seq} 가 아직 열려 있다.");
         }
+
+        if (Seq == 0)
+        {
+            TakeSeat(record.Args);
+        }
+
+        CheckShard(record);
 
         if (record.Kind == RecordKind.EpochOpened)
         {
@@ -320,11 +337,11 @@ public sealed partial class WorldState
                 }
             }
 
-            long expected = _initial[good] + _produced[good] - _consumed[good] - _discarded[good];
+            long expected = _initial[good] + _produced[good] - _consumed[good] - _discarded[good] - _away[good];
 
             if (sum != expected)
             {
-                broken.Add($"{Definition.NameOf(good)}: 계정 합 {sum} ≠ 초기+생산−소비−폐기 {expected}");
+                broken.Add($"{Definition.NameOf(good)}: 계정 합 {sum} ≠ 초기+생산−소비−폐기−내보냄 {expected}");
             }
         }
 
@@ -337,7 +354,7 @@ public sealed partial class WorldState
 
         foreach (Posting posting in record.Postings)
         {
-            if ((uint)posting.Good >= (uint)GoodCount || posting.Account >= AccountCount || posting.Account < Boundary.Discarded)
+            if ((uint)posting.Good >= (uint)GoodCount || posting.Account >= AccountCount || posting.Account < Boundary.Away)
             {
                 throw new WorldInvariantException($"기록 {record.Seq} 의 분개가 없는 계정이나 재화를 가리킨다: {posting}.");
             }
@@ -383,6 +400,9 @@ public sealed partial class WorldState
                     break;
                 case Boundary.Discarded:
                     _discarded[posting.Good] += posting.Amount;
+                    break;
+                case Boundary.Away:
+                    _away[posting.Good] += posting.Amount;
                     break;
                 default:
                     break;
@@ -456,6 +476,7 @@ public sealed partial class WorldState
 
             case RecordKind.ShipmentSent:
                 _shipArrival[args[0]] = record.Tick + args[3];
+                _orders[args[0]] = false;
                 break;
 
             case RecordKind.ShipmentArrived:
@@ -464,6 +485,7 @@ public sealed partial class WorldState
                     _shipArrival[args[0]] = 0;
                 }
 
+                _ordered[args[0]] = false;
                 break;
 
             case RecordKind.PeriodClosed:
@@ -514,6 +536,11 @@ public sealed partial class WorldState
 
             case RecordKind.Forgotten:
                 ForgetResident(record.Actor);
+                break;
+
+            case RecordKind.Sent:
+            case RecordKind.Received:
+                ApplyCargo(record);
                 break;
 
             default:
@@ -634,6 +661,12 @@ public sealed partial class WorldState
     private void WatchMarkets(WorldRecord record)
     {
         int first = Residents.Length;
+
+        // 존이 통째로 오가는 것은 품절도 회복도 아니다.
+        if (record.Kind is RecordKind.Sent or RecordKind.Received && (ShardCargo)record.Args[2] == ShardCargo.Zone)
+        {
+            return;
+        }
 
         foreach (Posting posting in record.Postings)
         {

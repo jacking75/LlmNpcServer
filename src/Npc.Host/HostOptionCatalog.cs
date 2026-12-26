@@ -55,6 +55,7 @@ public static class HostOptionCatalog
         new(Group.Persistence, "--memory-ttl-days", "N", "기억 보존 게임 일. 0은 무제한"),
         new(Group.Persistence, "--world", "<path>", "독립 세계의 규칙 파일. 주면 재고·거래를 세계가 판정한다"),
         new(Group.Persistence, "--world-state", "<dir>", "독립 세계의 저널·스냅숏 폴더. 없으면 메모리"),
+        new(Group.Persistence, "--world-peers", "N=<url>[,…]", "독립 세계를 나눠 맡을 다른 샤드의 주소. --shard 와 같이 쓴다"),
         new(Group.Persistence, "--planstore-sha", "<sha8>", "특정 프리픽스 회차 플랜을 선택"),
 
         new(Group.Observe, "--decisions", "<path>", "플랜 교체·인터럽트·실패의 이유를 기록한다 (jsonl)"),

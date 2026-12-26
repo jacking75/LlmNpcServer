@@ -1,0 +1,13 @@
+{
+  "_comment": [
+    "표본 세계 market-town 을 둘로 나누는 정의. 독립 세계(--world)를 --world-peers 로 나눠 맡을 때 쓴다.",
+    "",
+    "세계를 여는 샤드 1 이 처음 한 번만 읽고 샤드 2 의 존을 넘긴다. 그 뒤로 누가 무엇을 맡는지는",
+    "저널에만 있고 이 파일을 고쳐도 바뀌지 않는다 (docs/v2/DESIGN.md §10.14)."
+  ],
+  "version": 1,
+  "shards": [
+    { "shard": 1, "desc": "마을과 강가·고지대", "zones": [ "town_center", "riverside", "highland" ] },
+    { "shard": 2, "desc": "농지. 밀밭과 텃밭의 일터가 여기 있다", "zones": [ "farmlands" ] }
+  ]
+}

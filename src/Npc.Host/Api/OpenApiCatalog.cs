@@ -172,6 +172,16 @@ internal static class OpenApiCatalog
             Protected: true),
 
         new ApiRoute(
+            ShardRoutes.Shards,
+            "get_world_shards",
+            "나눠 맡은 세계의 소유권",
+            "존마다 맡은 샤드와 상대마다 보내고 받은 번호. --world-peers 로 켰을 때만 있다. "
+            + "fault 가 있으면 이 샤드는 옛 소유자이거나 기록을 잃어 멈춘 것이다.",
+            typeof(ShardsView),
+            [],
+            Protected: true),
+
+        new ApiRoute(
             "/npcs",
             "list_npcs",
             "NPC 벌크 요약",

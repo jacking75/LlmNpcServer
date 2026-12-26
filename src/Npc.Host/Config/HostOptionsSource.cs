@@ -83,6 +83,7 @@ public static class HostOptionsSource
         new("--memory-ttl-days", true),
         new("--world", true),
         new("--world-state", true),
+        new("--world-peers", true),
         new("--world-report", true),
         new("--restore", true),
         new("--shutdown-timeout-s", true),

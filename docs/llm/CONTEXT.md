@@ -104,6 +104,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 게임서버 쪽 SDK | C# `src/Npc.Sdk.Sidecar/` · Python `sdk/python/` · C++ `sdk/cpp/`. **셋의 동작을 같이 고친다.** 예제는 `samples/sidecar_*` |
 | 독립 세계의 규칙(생산 · 거래 · 관계) | `docs/v2/DESIGN.md` §10 → `src/Npc.World/WorldEngine*.cs`. 상태는 `WorldState.Apply` 로만 바꾼다 |
 | 독립 세계의 저장·복구 | `docs/v2/WORLD_STORAGE.md` → `src/Npc.World.Storage/` · 런타임과의 이음새는 `src/Npc.Host/World/` |
+| 독립 세계의 존 분할·소유권 이전 | `docs/v2/DESIGN.md` §10.14 → `src/Npc.World/*.Shards.cs`(원장) · `ShardPort.cs`(주고받는 규칙) → `src/Npc.Host/World/*Shard*.cs`(배선). 규칙은 `tests/Npc.Tests/World/WorldShardTests.cs` 가 건다 |
 
 ---
 

@@ -76,6 +76,12 @@ public enum RecordKind : byte
 
     /// <summary>한 주민의 관계와 기억을 지웠다.</summary>
     Forgotten,
+
+    /// <summary>다른 샤드로 내보냈다. 확정된 뒤에 이 기록이 그대로 전문이 된다.</summary>
+    Sent,
+
+    /// <summary>다른 샤드에서 온 것을 받았다. 번호마다 한 번만 적용된다.</summary>
+    Received,
 }
 
 /// <summary>세계의 경계. 계정이 아닌 자리에서 들어오거나 나간 양을 음수 번호로 적는다.</summary>
@@ -92,6 +98,9 @@ public static class Boundary
 
     /// <summary>폐기.</summary>
     public const int Discarded = -4;
+
+    /// <summary>샤드 사이의 길. 내보내면 여기로 가고 받으면 여기서 온다.</summary>
+    public const int Away = -5;
 }
 
 /// <summary>
@@ -211,7 +220,7 @@ public static class WorldRecordCodec
         long tick = reader.Read7BitEncodedInt64();
         var kind = (RecordKind)reader.ReadByte();
 
-        if (kind is 0 or > RecordKind.Forgotten)
+        if (kind is 0 or > RecordKind.Received)
         {
             throw new InvalidDataException($"기록 {seq} 의 종류 {(byte)kind} 를 모른다.");
         }

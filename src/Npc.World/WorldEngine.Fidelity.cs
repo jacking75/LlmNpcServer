@@ -9,6 +9,8 @@ namespace Npc.World;
 /// </summary>
 public sealed partial class WorldEngine
 {
+    private static readonly Fidelity[] s_tiers = Enum.GetValues<Fidelity>();
+
     /// <summary>
     /// 관심 존에서 몇 홉인지로 등급을 다시 매긴다. 올리는 것은 바로, 내리는 것은 주기 마감에서만 한다 —
     /// 경계에서 관심이 흔들려도 한 주기에 한 번 넘게 오르내리지 않는다.
@@ -24,26 +26,56 @@ public sealed partial class WorldEngine
 
         for (int zone = 0; zone < hops.Length; zone++)
         {
-            int[] residents = _reach.PeopleOf(zone);
-
-            if (residents.Length == 0)
+            if (!_state.OwnsZone(zone))
             {
                 continue;
             }
 
-            Fidelity now = _state.TierOf(residents[0]);
             Fidelity next = hops[zone] == 0 ? Fidelity.Active
                 : hops[zone] <= rules.LocalHops ? Fidelity.Local
                 : hops[zone] <= rules.RemoteHops ? Fidelity.Remote
                 : Fidelity.Aggregate;
 
-            if (next == now || (promoteOnly && next > now))
+            foreach (Fidelity now in s_tiers)
             {
-                continue;
+                if (now != next && !(promoteOnly && next > now) && PeopleAt(zone, now) is { Length: > 0 } residents)
+                {
+                    Retier(zone, residents, now, next, tick);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 그 존에 살고 지금 그 등급인 사람. 나누지 않은 세계의 존은 등급이 하나라 표를 그대로 쓴다.
+    /// 나눈 세계에서는 다른 샤드에 가 있는 사람이 있고, 다녀온 사람은 떠날 때의 등급으로 돌아와 한 존에 등급이 섞인다.
+    /// </summary>
+    private int[] PeopleAt(int zone, Fidelity tier)
+    {
+        int[] all = _reach.PeopleOf(zone);
+
+        return _state.Shard > 0 ? Array.FindAll(all, i => _state.Owns(i) && _state.TierOf(i) == tier)
+            : all.Length > 0 && _state.TierOf(all[0]) == tier ? all
+            : [];
+    }
+
+    /// <summary><see cref="PeopleAt"/> 의 첫 사람. 없으면 -1. 매 틱 묻는 자리라 배열을 만들지 않는다.</summary>
+    private int FirstAt(int zone, Fidelity tier)
+    {
+        foreach (int i in _reach.PeopleOf(zone))
+        {
+            if (_state.Owns(i) && _state.TierOf(i) == tier)
+            {
+                return i;
             }
 
-            Retier(zone, residents, now, next, tick);
+            if (_state.Shard == 0)
+            {
+                break;
+            }
         }
+
+        return -1;
     }
 
     private void Retier(int zone, int[] residents, Fidelity now, Fidelity next, long tick)
@@ -164,20 +196,20 @@ public sealed partial class WorldEngine
 
         for (int zone = 0; zone < _state.ZoneCapacity; zone++)
         {
-            int[] residents = _reach.PeopleOf(zone);
-            Fidelity tier = residents.Length == 0 ? Fidelity.Active : _state.TierOf(residents[0]);
-
-            if (tier < Fidelity.Remote)
+            foreach (Fidelity tier in (ReadOnlySpan<Fidelity>)[Fidelity.Remote, Fidelity.Aggregate])
             {
-                continue;
-            }
+                if (!_state.OwnsZone(zone) || FirstAt(zone, tier) is not (>= 0 and var first))
+                {
+                    continue;
+                }
 
-            long step = tier == Fidelity.Remote ? rules.RemoteStepTicks : rules.AggregateStepTicks;
-            long phase = step * zone / _state.ZoneCapacity;
+                long step = tier == Fidelity.Remote ? rules.RemoteStepTicks : rules.AggregateStepTicks;
+                long phase = step * zone / _state.ZoneCapacity;
 
-            if ((tick + phase) / step != (_state.CoarseAt(residents[0]) + phase) / step)
-            {
-                StepGroup(zone, residents, tier, tick);
+                if ((tick + phase) / step != (_state.CoarseAt(first) + phase) / step)
+                {
+                    StepGroup(zone, PeopleAt(zone, tier), tier, tick);
+                }
             }
         }
     }
