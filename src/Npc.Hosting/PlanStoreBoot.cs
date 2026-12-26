@@ -98,7 +98,10 @@ public sealed class PlanStoreBoot
             ? PlanStoreLayout.Discover(root, request.PlanStoreSha)
             : PlanStoreLayout.Resolve(root, prompt.Sha256, request.PlanStoreSha);
 
-        if (layout.Shape == PlanStoreShape.Missing)
+        // 사람이 고정한 플랜은 회차와 무관하다. LLM 을 한 번도 안 돌린 세계에는 pinned/ 만 있고,
+        // 그것을 "스토어 없음" 으로 치면 손으로 쓴 플랜이 아무 말 없이 빠진다.
+        if (layout.Shape == PlanStoreShape.Missing
+            && !Directory.Exists(Path.Combine(layout.PinnedRoot, PlanStoreLayout.PinnedFolderName)))
         {
             log.WriteLine(request.NoLlm || prompt is null
                 ? $"info: 플랜: LLM 생성 0 · 사람 고정 0 · 나머지 {plans.ColdBuckets:N0} 버킷은 직업별 기본 행동으로 돈다 (LLM 없이도 정상)"
