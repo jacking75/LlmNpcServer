@@ -1675,7 +1675,9 @@ internal sealed class NpcHost : IAsyncDisposable
             m.Tick.P99Ms, m.Tick.BytesPerTick, m.Link.EventGaps, m.Tick.Overruns,
             s.Link.CommandsDropped, _driver?.CommandsDropped ?? 0,
             s.TimeoutsSynthesized, s.StepsAdvanced, _options.DropRate == 0)
-            ?? (World?.Fault is { } fault ? $"세계 저장소 고장 ({fault})" : null);
+            ?? (World?.Fault is { } fault ? $"세계 저장소 고장 ({fault})" : null)
+            ?? (World?.Status() is { SnapshotError: { } error } world
+                ? $"세계 스냅숏을 {world.SnapshotFailures}번 남기지 못했다 ({error})" : null);
         log.WriteLine(issue is null
             ? $"판정: 정상 — 틱 p99 {m.Tick.P99Ms:0.###}ms (예산 {RunVerdict.TickBudgetMs:0}ms) · 틱 할당 {m.Tick.BytesPerTick}B · 링크 드롭 0 · 이벤트 갭 0"
             : $"판정: 주의 — {issue}");

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Npc.World;
 using Npc.World.Storage;
 
@@ -292,6 +293,40 @@ public sealed class WorldStorageTests : IDisposable
         Town town = Town.Resume(recovery.State);
         Drive(town, store, [.. town.Journal], ticks, 0, 0);
         return town;
+    }
+
+    /// <summary>
+    /// 스냅숏은 되살리기를 빠르게 할 뿐이고 저널은 지우지 않는다. 백업 프로그램이 옛 스냅숏을 잠깐 쥐고 있었다고
+    /// 경제를 멈추지 않는다.
+    /// </summary>
+    [Fact]
+    public void UnwritableSnapshot_DoesNotStopTheWorld()
+    {
+        Town town = Town.Open(60);
+        string identity = Identity(town);
+
+        using (FileWorldStore store = FileWorldStore.Open(_dir, town.Def, town.State.Residents, identity, out _))
+        {
+            Drive(town, store, [.. town.Journal], ticks: 200, snapshotAt: 100, secondSnapshotAt: 0);
+
+            // 같은 이름의 폴더가 있으면 마지막에 이름을 바꾸지 못한다.
+            var blocked = new WorldSnapshot(town.Tick, town.State.Seq, town.State.Epoch, town.State.Save(), []);
+            string name = string.Create(CultureInfo.InvariantCulture, $"world-{blocked.Tick:D12}-{blocked.Seq:D16}.snap");
+            Directory.CreateDirectory(Path.Combine(_dir, name));
+            Assert.True(store.TrySnapshot(blocked));
+
+            int before = town.Journal.Count;
+            town.Riot(201, 1, perTick: 6);
+            Assert.True(store.TryAppend([.. town.Journal.Skip(before)]));
+            Assert.True(store.WaitDurable(town.State.Seq, TimeSpan.FromSeconds(10)), store.Fault);
+            Assert.NotNull(store.SnapshotError);
+        }
+
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
+
+        WorldRecovery recovery = Recover(town, identity);
+        Assert.Equal(100, recovery.SnapshotTick);
+        Assert.Equal(town.State.Hash(), recovery.State.Hash());
     }
 
     private static void Drive(

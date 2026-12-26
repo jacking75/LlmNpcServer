@@ -42,6 +42,8 @@ public sealed class FileWorldStore : IWorldStore
     private Stream? _journal;
     private long _durable;
     private string? _fault;
+    private string? _snapshotError;
+    private int _snapshotFailures;
 
     private FileWorldStore(string dir, string identity, FileStream held, Func<string, Stream> open)
     {
@@ -65,6 +67,12 @@ public sealed class FileWorldStore : IWorldStore
 
     /// <summary>마지막으로 쓴 스냅숏의 틱.</summary>
     public long LastSnapshotTick { get; private set; } = -1;
+
+    /// <summary>마지막 스냅숏을 남기지 못한 까닭. 남겼으면 null 이다.</summary>
+    public string? SnapshotError => Volatile.Read(ref _snapshotError);
+
+    /// <summary>스냅숏을 남기지 못한 횟수. 늘기만 한다.</summary>
+    public int SnapshotFailures => Volatile.Read(ref _snapshotFailures);
 
     /// <summary>폴더를 열어 세계를 되살린다. 비어 있으면 빈 세계다.</summary>
     /// <param name="dir">세계 상태 폴더.</param>
@@ -259,9 +267,7 @@ public sealed class FileWorldStore : IWorldStore
             {
                 if (item is WorldSnapshot snapshot)
                 {
-                    SnapshotImage.Write(Path.Combine(_dir, SnapshotImage.NameOf(snapshot)), snapshot, _identity);
-                    LastSnapshotTick = snapshot.Tick;
-                    Prune();
+                    Save(snapshot);
                     continue;
                 }
 
@@ -300,11 +306,37 @@ public sealed class FileWorldStore : IWorldStore
         }
     }
 
-    private void Prune()
+    /// <summary>
+    /// 스냅숏을 남긴다. <b>못 남겨도 고장이 아니다</b> — 저널은 지우지 않으므로 잃는 것이 없고 되살리기가 길어질 뿐이다.
+    /// 디스크가 정말 찼으면 다음 저널 쓰기가 실패한다.
+    /// </summary>
+    private void Save(WorldSnapshot snapshot)
     {
+        string path = Path.Combine(_dir, SnapshotImage.NameOf(snapshot));
+
+        try
+        {
+            SnapshotImage.Write(path, snapshot, _identity);
+            LastSnapshotTick = snapshot.Tick;
+            Volatile.Write(ref _snapshotError, null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Volatile.Write(ref _snapshotFailures, _snapshotFailures + 1);
+            Volatile.Write(ref _snapshotError, e.Message);
+            return;
+        }
+
         foreach (string old in Snapshots(_dir).Skip(KeepSnapshots))
         {
-            File.Delete(old);
+            try
+            {
+                File.Delete(old);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // 남이 쥐고 있다. 놓은 다음 날 지운다.
+            }
         }
     }
 

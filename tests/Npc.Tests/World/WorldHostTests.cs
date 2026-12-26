@@ -167,6 +167,43 @@ public sealed class WorldHostTests : IDisposable
     }
 
     /// <summary>
+    /// 스냅숏을 한 장도 남기지 못한 회차. 세계는 멀쩡한 회차와 같고, 몇 번 실패했는지 상태와 판정에 보이고,
+    /// 다시 띄우면 저널만으로 마지막 기록까지 돌아온다.
+    /// </summary>
+    [Fact]
+    public async Task UnwritableSnapshots_AreCountedAndLoseNothing()
+    {
+        NpcHost healthy = await RunAsync(days: 2, WorldStart.Fresh);
+        string[] names = [.. Directory.GetFiles(_dir, "world-*.snap").Select(p => Path.GetFileName(p))];
+        Assert.Equal(0, healthy.World!.Status().SnapshotFailures);
+
+        // 같은 입력이면 같은 이름이다. 그 이름의 폴더가 있으면 파일을 놓지 못한다.
+        Directory.Delete(_dir, recursive: true);
+
+        foreach (string name in names)
+        {
+            Directory.CreateDirectory(Path.Combine(_dir, name));
+        }
+
+        NpcHost blocked = await RunAsync(days: 2, WorldStart.Fresh);
+        WorldStatusView status = blocked.World!.Status();
+        int failures = names.Length + 1;   // 닫을 때 마지막 날의 것을 같은 이름으로 한 번 더 쓴다
+        Assert.Null(status.Fault);
+        Assert.Equal((failures, -1L), (status.SnapshotFailures, status.SnapshotTick));
+        Assert.Equal(healthy.World.Status().StateHash, status.StateHash);
+
+        var log = new StringWriter();
+        blocked.Report(log);
+        Assert.Contains($"스냅숏: {failures}번 남기지 못했다", log.ToString(), StringComparison.Ordinal);
+
+        NpcHost resumed = Create(days: 3, _dir);
+        Assert.Equal(WorldStart.Rebuilt, resumed.World!.Start);
+        Assert.True(resumed.World.State.Seq > status.Seq);
+        Assert.Equal(blocked.World.Definition.DayTicks * 2, resumed.World.StartTick);
+        await resumed.DisposeAsync();
+    }
+
+    /// <summary>
     /// 10Hz 로 도는 서버가 종료 신호에 멈추고, 두 스냅숏의 틱이 맞아 그 자리에서 이어 한다.
     ///
     /// 펌프가 틱 사이에 쉬다가 취소를 예외로 받아 채널을 닫지 않고 나간 적이 있다. 세계를 켠 틱 루프는 채널이 닫혀야

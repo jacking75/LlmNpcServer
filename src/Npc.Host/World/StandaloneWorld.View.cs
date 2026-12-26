@@ -1,17 +1,21 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Npc.World;
+using Npc.World.Storage;
 
 namespace Npc.Host.World;
 
 /// <summary>독립 세계의 상태 한 장.</summary>
 /// <param name="CostP50Ms">세계 갱신이 드라이버 틱에 쓴 시간. NPC 틱의 p50·p99 와 다른 값이다.</param>
 /// <param name="CostBytesPerTick">세계 갱신이 드라이버 틱마다 할당한 평균 바이트. NPC 틱의 <c>bytesPerTick</c>(목표 0)과 다른 값이다.</param>
+/// <param name="SnapshotTick">마지막으로 남긴 스냅숏의 틱. 아직 없거나 저장소를 두지 않았으면 -1.</param>
+/// <param name="SnapshotFailures">스냅숏을 남기지 못한 횟수. 세계는 계속되지만 다시 띄울 때 재생할 저널이 길어진다.</param>
+/// <param name="SnapshotError">마지막 스냅숏을 남기지 못한 까닭. 남겼으면 null.</param>
 /// <param name="Broken">깨진 원장 규칙. 비어 있어야 정상이다.</param>
 public sealed record WorldStatusView(
     string WorldId, long Tick, int Epoch, long Seq, long DurableSeq, string Start, long StartTick, string? Fault,
     int Residents, string StateHash, double CostP50Ms, double CostP99Ms, double CostMaxMs, long CostBytesPerTick,
-    IReadOnlyList<string> Broken);
+    long SnapshotTick, int SnapshotFailures, string? SnapshotError, IReadOnlyList<string> Broken);
 
 /// <summary>재화 하나의 수지. <paramref name="Held"/> = 초기 + 생산 − 소비 − 폐기 이다.</summary>
 public sealed record GoodView(string Id, long Initial, long Produced, long Consumed, long Discarded, long Held);
@@ -100,10 +104,13 @@ internal sealed partial class StandaloneWorld
         double At(double q) => costs.Length == 0
             ? 0 : costs[(int)Math.Min(costs.Length - 1, q * costs.Length)] * 1_000.0 / Stopwatch.Frequency;
 
+        var files = _store as FileWorldStore;
+
         return new WorldStatusView(
             _def.WorldId, State.Tick, State.Epoch, State.Seq, _store.DurableSeq, Start.ToString(), StartTick, Fault,
             State.Residents.Length, State.Hash(), At(0.5), At(0.99), At(1),
-            _costCount == 0 ? 0 : _costBytes / _costCount, State.CheckInvariants());
+            _costCount == 0 ? 0 : _costBytes / _costCount,
+            files?.LastSnapshotTick ?? -1, files?.SnapshotFailures ?? 0, files?.SnapshotError, State.CheckInvariants());
     }
 
     /// <summary>경제 한 장.</summary>
@@ -161,6 +168,12 @@ internal sealed partial class StandaloneWorld
         if (s.Fault is not null)
         {
             log.WriteLine($"  저장소 고장: {s.Fault}");
+        }
+
+        if (s.SnapshotFailures > 0)
+        {
+            log.WriteLine($"  스냅숏: {s.SnapshotFailures}번 남기지 못했다. 마지막으로 남긴 틱 {s.SnapshotTick}"
+                + (s.SnapshotError is { } error ? $" · {error}" : string.Empty));
         }
     }
 

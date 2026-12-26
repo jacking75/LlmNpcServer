@@ -38,6 +38,7 @@ internal static class WorldReport
                 s.StateHash,
                 s.Fault,
                 s.Broken,
+                snapshot = new { s.SnapshotTick, s.SnapshotFailures, s.SnapshotError },
                 economy = world.Economy(),
                 series = world.Series(),
                 trips = world.Trips(),

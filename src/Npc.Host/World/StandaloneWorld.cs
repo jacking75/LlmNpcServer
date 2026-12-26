@@ -424,6 +424,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
             if (now.Value % _snapshotEvery == 0)
             {
+                WarnSnapshot();
                 _store.TrySnapshot(Capture(now.Value));
             }
         }
@@ -454,6 +455,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
         }
 
         _store.Dispose();
+        WarnSnapshot();
         return _store.DurableSeq == last
             ? $"tick {tick} · 기록 {last} · {State.Hash()[..12]}"
             : $"기록 {last} 가운데 {_store.DurableSeq} 까지만 확정했다";
@@ -689,6 +691,15 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     }
 
     // ── 스냅숏의 대역 몫 ─────────────────────────────────────────
+
+    /// <summary>앞의 스냅숏을 남기지 못했으면 말한다. 세계는 계속된다.</summary>
+    private void WarnSnapshot()
+    {
+        if ((_store as FileWorldStore)?.SnapshotError is { } error)
+        {
+            _log.WriteLine($"warn: world 스냅숏을 남기지 못했다 — {error}. 세계는 계속된다. 다시 띄울 때 저널에서 더 길게 재생한다");
+        }
+    }
 
     private WorldSnapshot Capture(long tick) => new(tick, State.Seq, State.Epoch, State.Save(), WriteHostSection(tick));
 

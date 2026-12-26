@@ -309,6 +309,9 @@
           "costP99Ms": { "type": "number" },
           "costMaxMs": { "type": "number" },
           "costBytesPerTick": { "type": "integer" },
+          "snapshotTick": { "type": "integer" },
+          "snapshotFailures": { "type": "integer" },
+          "snapshotError": { "type": "string" },
           "broken": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },

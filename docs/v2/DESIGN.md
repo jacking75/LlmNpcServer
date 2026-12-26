@@ -372,7 +372,7 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 
 | 질의 | 보고서의 자리 | 내용 |
 |---|---|---|
-| `/world/status` | `worldId` · `tick` · `epoch` · `seq` · `stateHash` · `fault` · `timing` | 어디까지 왔고 저장이 멀쩡한가. `timing` 은 경제 갱신에 든 벽시계 시간이고 판정에 쓰지 않는다 |
+| `/world/status` | `worldId` · `tick` · `epoch` · `seq` · `stateHash` · `fault` · `snapshot` · `timing` | 어디까지 왔고 저장이 멀쩡한가. `snapshotFailures` 가 늘고 `snapshotTick` 이 서 있으면 스냅숏이 계속 실패하는 것이다. `timing` 은 경제 갱신에 든 벽시계 시간이고 판정에 쓰지 않는다 |
 | `/world/economy` | `economy` · `broken` | 재화마다 초기·생산·소비·폐기·보유, 계정마다 재고, 깨진 규칙 |
 | `/world/series` | `series` | 주기마다 값·재고·생산·소비·거래·거절·굶는 주민 수. 최근 4,096주기 |
 | `/world/history` | `history` | 일어난 사실의 연표(§10.9). 보고서에는 마지막 500줄 |

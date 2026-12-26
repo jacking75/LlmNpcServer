@@ -226,16 +226,25 @@ internal static class SnapshotImage
 
         string temp = path + ".tmp";
 
-        using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        try
         {
-            file.Write(body.GetBuffer(), 0, (int)body.Length);
-            Span<byte> crc = stackalloc byte[4];
-            BinaryPrimitives.WriteUInt32LittleEndian(crc, Checksum.Of(body.GetBuffer().AsSpan(0, (int)body.Length)));
-            file.Write(crc);
-            file.Flush(flushToDisk: true);
-        }
+            using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(body.GetBuffer(), 0, (int)body.Length);
+                Span<byte> crc = stackalloc byte[4];
+                BinaryPrimitives.WriteUInt32LittleEndian(crc, Checksum.Of(body.GetBuffer().AsSpan(0, (int)body.Length)));
+                file.Write(crc);
+                file.Flush(flushToDisk: true);
+            }
 
-        File.Move(temp, path, overwrite: true);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // 이름이 매번 달라 남겨 두면 쌓인다. 디스크가 모자라 실패한 것이면 더 모자라게 한다.
+            File.Delete(temp);
+            throw;
+        }
     }
 
     /// <summary>읽는다. 망가졌으면 까닭을, 다른 세계 것이면 예외를 낸다.</summary>
