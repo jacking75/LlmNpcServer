@@ -446,6 +446,8 @@ models/
 tools/dotllm/
 logs/
 replays/
+# 세계 폴더 밖에서 돌린 회차. 넓은 패턴은 다른 폴더의 reports/ 를 가린다
+/reports/
 # 스파이크의 대용량 원시 응답 (스키마·집계 결과는 커밋한다)
 spike/out/raw/
 # 활용 실습서의 실습장. masterdata/ 사본이라 재현 가능하다 (samples/lab.ps1)
