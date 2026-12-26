@@ -160,6 +160,32 @@ public sealed class WorldRunTests(WorldRunFixture fixture)
         Assert.Equal("내 메모", File.ReadAllText(Path.Combine(folder, "notes.txt")));
     }
 
+    /// <summary>
+    /// 그만둔 회차는 회차로 남지 않는다. 서버는 취소돼도 드레인하고 0 으로 끝나므로, 한때 돌다 만 하루가
+    /// 온전한 하루처럼 목록에 올라왔다.
+    /// </summary>
+    [Fact]
+    public async Task Run_CancelledLeavesNoRun()
+    {
+        string folder = Path.Combine(fixture.Root, "cancelled");
+        using var stop = new CancellationTokenSource();
+
+        WorldSpecException error = await Assert.ThrowsAsync<WorldSpecException>(() => WorldRunner.RunAsync(
+            new RunRequest
+            {
+                Target = fixture.Target,
+                Output = folder,
+                Server = fixture.Server,
+                Npcs = 60,
+                TimeScale = 60,
+                OnLine = _ => stop.Cancel(),
+            },
+            stop.Token));
+
+        Assert.Equal("W650", Assert.Single(error.Diagnostics).Code);
+        Assert.False(RunRecord.IsRunFolder(folder));
+    }
+
     /// <summary>세계가 바뀐 뒤의 회차는 읽지 않는다. 번호가 다른 뜻이 됐을 수 있다.</summary>
     [Fact]
     public void Open_RefusesRunOfAnotherWorld()

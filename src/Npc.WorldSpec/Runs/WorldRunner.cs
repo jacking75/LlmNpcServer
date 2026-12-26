@@ -88,7 +88,8 @@ public static class WorldRunner
 
             string summary = Path.Combine(output, RunFiles.Summary);
 
-            if (result.ExitCode != 0 || !File.Exists(summary))
+            // 취소된 서버도 드레인하고 0 으로 끝난다. 돌다 만 하루를 온전한 회차로 남기지 않는다.
+            if (result.Cancelled || result.ExitCode != 0 || !File.Exists(summary))
             {
                 throw Fail(
                     "W650",
