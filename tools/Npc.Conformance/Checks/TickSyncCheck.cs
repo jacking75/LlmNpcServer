@@ -28,6 +28,9 @@ public sealed class TickSyncCheck : IConformanceCheck
     /// <summary>속도를 판정하려면 이만큼은 관찰해야 한다(ms).</summary>
     public const long MinWallClockMillis = 2_000;
 
+    /// <summary>마지막 틱 뒤로 이만큼 조용하면 끊긴 것이다(ms). 틱 열 번이다.</summary>
+    public const long MaxSilenceMillis = 1_000;
+
     /// <inheritdoc/>
     public string Id => "C2.ticksync";
 
@@ -72,18 +75,29 @@ public sealed class TickSyncCheck : IConformanceCheck
             violations.Add($"틱 갭 {gaps}건. TickSync 는 매 틱 나가야 한다");
         }
 
-        long span = ticks[^1].Event.OccurredAt.Value - ticks[0].Event.OccurredAt.Value;
+        // 받은 시각끼리 잰다. 관찰 전체로 나누면 접속해서 첫 틱이 올 때까지가 섞여, 정확히 10Hz 인 게임이
+        // 5초 관찰에서 9Hz 로 나온다. 시계를 켜기 전에 온 틱(0ms)은 받은 시각을 모르므로 뺀다.
+        Observed first = ticks.FirstOrDefault(t => t.ElapsedMillis > 0, ticks[^1]);
+        long span = ticks[^1].Event.OccurredAt.Value - first.Event.OccurredAt.Value;
+        long elapsed = ticks[^1].ElapsedMillis - first.ElapsedMillis;
+        long silence = observation.WallClockMillis - ticks[^1].ElapsedMillis;
         string rate;
 
-        if (observation.WallClockMillis < MinWallClockMillis)
+        if (observation.WallClockMillis > 0 && silence > MaxSilenceMillis)
+        {
+            // 받은 시각끼리만 재면 잠깐 돌다 멎은 게임이 10Hz 로 보인다.
+            violations.Add($"마지막 TickSync 뒤로 {silence}ms 동안 오지 않았다");
+        }
+
+        if (elapsed < MinWallClockMillis)
         {
             rate = observation.WallClockMillis == 0
                 ? "속도 미판정 (구동 회차 — 벽시계가 없다)"
-                : $"속도 미판정 (관찰 {observation.WallClockMillis}ms < {MinWallClockMillis}ms)";
+                : $"속도 미판정 (틱을 본 시간 {elapsed}ms < {MinWallClockMillis}ms)";
         }
         else
         {
-            double hz = span * 1000.0 / observation.WallClockMillis;
+            double hz = span * 1000.0 / elapsed;
             double drift = Math.Abs(hz - ExpectedHz) / ExpectedHz;
 
             rate = string.Create(CultureInfo.InvariantCulture, $"{hz:F2} Hz");

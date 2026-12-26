@@ -108,16 +108,35 @@ public sealed class ConformanceCheckTests
     }
 
     /// <summary>벽시계가 있으면 10Hz 를 실제로 판정한다.</summary>
-    [Fact]
-    public void TickSync_CatchesWrongRate()
+    [Theory]
+    [InlineData(200, false)]
+    [InlineData(112, false)]
+    [InlineData(100, true)]
+    [InlineData(89, false)]
+    public void TickSync_JudgesTheRate(int millisPerTick, bool passes)
     {
-        // 100틱을 20초에 흘렸다 = 5Hz. 규약의 절반이다.
-        Observation observation = Ticking(101) with { WallClockMillis = 20_000 };
+        CheckResult result = new TickSyncCheck().Run(Paced(51, millisPerTick, firstAt: 50, endsAt: 50 + (50 * millisPerTick)));
 
-        CheckResult result = new TickSyncCheck().Run(observation);
+        Assert.Equal(passes ? Verdict.Pass : Verdict.Fail, result.Verdict);
+        Assert.Equal(!passes, result.Violations.Any(v => v.Contains("틱 레이트", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// 접속이 오래 걸려도 정확한 게임은 통과한다. 관찰 전체로 나누던 때는 5초 관찰에서 접속에 0.56초를 쓴
+    /// 10Hz 게임이 8.99Hz 로 불합격이었다.
+    /// </summary>
+    [Fact]
+    public void TickSync_DoesNotChargeTheConnectTimeToTheGame() =>
+        Assert.Equal(Verdict.Pass, new TickSyncCheck().Run(Paced(51, 100, firstAt: 900, endsAt: 5_950)).Verdict);
+
+    /// <summary>제 속도로 돌다가 멎은 게임은 통과하지 못한다.</summary>
+    [Fact]
+    public void TickSync_CatchesAGameThatStopped()
+    {
+        CheckResult result = new TickSyncCheck().Run(Paced(51, 100, firstAt: 50, endsAt: 10_000));
 
         Assert.Equal(Verdict.Fail, result.Verdict);
-        Assert.Contains(result.Violations, v => v.Contains("틱 레이트", StringComparison.Ordinal));
+        Assert.Contains(result.Violations, v => v.Contains("오지 않았다", StringComparison.Ordinal));
     }
 
     // ---------------------------------------------------------------- 시퀀스
@@ -475,6 +494,18 @@ public sealed class ConformanceCheckTests
         }
 
         return Clean() with { Events = events.ToImmutable() };
+    }
+
+    /// <summary>벽시계가 있는 회차. 틱이 <paramref name="millisPerTick"/> 마다 왔다.</summary>
+    private static Observation Paced(int count, int millisPerTick, long firstAt, long endsAt)
+    {
+        Observation ticking = Ticking(count);
+
+        return ticking with
+        {
+            Events = [.. ticking.Events.Select((e, i) => e with { ElapsedMillis = firstAt + ((long)i * millisPerTick) })],
+            WallClockMillis = endsAt,
+        };
     }
 
     private static Observed Event(
