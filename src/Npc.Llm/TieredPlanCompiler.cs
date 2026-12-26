@@ -384,6 +384,13 @@ public sealed class TieredPlanCompiler : IPlanCompiler
             Interlocked.Increment(ref _rejected);
             return Switches.IsDisabled(KillSwitchTarget.T2) ? NoTierResult() : RejectedResult(tier);
         }
+        catch (OperationCanceledException) when (tier == Tier.T1 && !cancellationToken.IsCancellationRequested)
+        {
+            // 엔진이 제시간에 답하지 않았다. 종료가 아니므로 실패로 돌려준다. 그대로 올리면 워커가 종료로 알고 끝난다.
+            // 추정분은 되돌리지 않는다 — T1 자리의 유료 엔진이면 저쪽에서 이미 청구했을 수 있다.
+            // T2 는 올린다. CompileAsync 가 브레이커에 세고 페일오버한다.
+            return TimeoutResult();
+        }
 
         // 추정과 실측의 차이를 정산한다. 정산을 빠뜨리면 캡이 실제 사용량과 어긋난다.
         int actual = result.Stats.PromptTokens + result.Stats.CompletionTokens;
@@ -409,6 +416,13 @@ public sealed class TieredPlanCompiler : IPlanCompiler
             -1,
             $"예산 소진으로 {wanted} 요청을 거절했다. NPC 는 기존 플랜을 유지한다 (docs/14 §3)."),
         CompileStats.None with { Error = "budget_exhausted" },
+        string.Empty);
+
+    /// <summary>불렀으나 제시간에 답이 없었다. 호출부(워커)는 기존 플랜을 그대로 둔다.</summary>
+    private static PlanCompileResult TimeoutResult() => new(
+        null,
+        ValidationResult.Fail(ValidationStage.Schema, "V0.CALL_FAILED", -1, "엔진이 제시간에 답하지 않았다."),
+        CompileStats.None with { Error = "timeout" },
         string.Empty);
 
     /// <summary>

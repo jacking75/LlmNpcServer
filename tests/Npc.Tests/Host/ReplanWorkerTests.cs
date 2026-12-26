@@ -293,6 +293,66 @@ public sealed class ReplanWorkerTests
         Assert.Equal(1, worker.Applied);
     }
 
+    /// <summary>첫 부름은 시간 초과, 둘째는 플랜, 셋째부터는 끝나라고 할 때까지 답이 없는 엔진.</summary>
+    private sealed class HungEngine(CompiledPlan plan) : IPlanCompiler
+    {
+        private int _calls;
+
+        public int Calls => Volatile.Read(ref _calls);
+
+        public async ValueTask<PlanCompileResult> CompileAsync(PlanRequest request, CancellationToken cancellationToken)
+        {
+            switch (Interlocked.Increment(ref _calls))
+            {
+                case 1:
+                    throw new TaskCanceledException("The operation was cancelled because it exceeded the configured timeout");
+
+                case 2:
+                    return new PlanCompileResult(plan, ValidationResult.Ok, CompileStats.None, "{}");
+
+                default:
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                    throw new InvalidOperationException("여기에 오지 않는다");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 엔진의 시간 초과도 취소 예외로 온다. 종료로 알고 워커가 끝나면 엔진이 돌아와도 서버를 다시 띄울 때까지
+    /// 로컬 재계획이 없다 — 60초 멎은 엔진 하나로 워커 둘이 다 끝났고 로그에는 아무것도 없었다.
+    /// </summary>
+    [Fact]
+    public async Task Worker_SurvivesEngineTimeoutButStopsOnShutdown()
+    {
+        Rig rig = NewRig();
+        var engine = new HungEngine(SomePlan(rig.Plans));
+        var router = new TieredPlanCompiler(engine, engine, new ReplanBudget(ReplanBudgetLimits.Measured with
+        {
+            T1RequestsPerSecond = 1_000,
+        }), () => new Tick(0));
+        var worker = new ReplanWorker(rig.Source, router, () => new Tick(0), workers: 1);
+
+        for (int npc = 1; npc <= 3; npc++)
+        {
+            rig.Queue.TryEnqueue(npc, 5f - npc);
+            rig.Snapshots.Capture(npc, rig.Store.Flags[npc], new Tick(0), 5f - npc);
+        }
+
+        rig.Handoff.Pump(rig.Queue);
+        await worker.StartAsync(CancellationToken.None);
+
+        Assert.True(
+            SpinWait.SpinUntil(() => engine.Calls == 3, TimeSpan.FromSeconds(30)),
+            $"시간 초과 뒤에 워커가 다음 청을 꺼내지 않았다 (부름 {engine.Calls}번).");
+        Assert.Equal(1, worker.Failed);
+        Assert.Equal(1, worker.Applied);
+
+        // 진짜 종료는 부르던 중이어도 곧 끝난다.
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(worker.ExecuteTask!.IsCompleted);
+        Assert.Equal(1, worker.Failed);
+    }
+
     /// <summary>플랜을 못 만들면 아무것도 반영하지 않는다 — NPC 는 기존 플랜을 계속 쓴다.</summary>
     [Fact]
     public async Task Worker_LeavesPlanAloneOnFailure()
