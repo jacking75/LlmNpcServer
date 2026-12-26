@@ -11,6 +11,7 @@ public static class RunVerdict
 
     /// <summary>첫 번째 초과 항목. 모두 정상이면 null.</summary>
     public static string? FirstIssue(
+        long ticks,
         double p99Ms,
         long bytesPerTick,
         long eventGaps,
@@ -21,6 +22,8 @@ public static class RunVerdict
         long steps,
         bool checkTimeouts)
     {
+        // 돌지 않은 회차는 잰 값이 전부 0 이라 어느 기준도 넘지 않는다.
+        if (ticks == 0) return "한 틱도 돌지 않았다";
         if (p99Ms > TickBudgetMs) return $"틱 p99 {p99Ms:0.###}ms (예산 {TickBudgetMs:0}ms)";
         if (bytesPerTick > 0) return $"틱 할당 {bytesPerTick}B (기준 0B)";
         if (eventGaps > 0) return $"이벤트 갭 {eventGaps} (기준 0)";

@@ -1672,7 +1672,7 @@ internal sealed class NpcHost : IAsyncDisposable
         }
 
         string? issue = RunVerdict.FirstIssue(
-            m.Tick.P99Ms, m.Tick.BytesPerTick, m.Link.EventGaps, m.Tick.Overruns,
+            s.TicksProcessed, m.Tick.P99Ms, m.Tick.BytesPerTick, m.Link.EventGaps, m.Tick.Overruns,
             s.Link.CommandsDropped, _driver?.CommandsDropped ?? 0,
             s.TimeoutsSynthesized, s.StepsAdvanced, _options.DropRate == 0)
             ?? (World?.Fault is { } fault ? $"세계 저장소 고장 ({fault})" : null)
