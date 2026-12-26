@@ -307,12 +307,13 @@ public static class BucketsCommand
         ArgumentNullException.ThrowIfNull(ctx);
 
         PlanStore store = PlanStore.CreateIdleOnly(ctx.Data);
-        PlanStoreLoadReport report = PlanStoreIo.LoadAll(ctx.PlanStore, store, ctx.Data);
+        PlanStoreLayout layout = ctx.PlanLayout;
+        PlanStoreLoadReport report = PlanStoreIo.LoadAll(layout.Directory, layout.PinnedRoot, store, ctx.Data);
 
         string? only = Program.Flag(ctx, "--archetype");
         string? state = Program.Flag(ctx, "--state");
 
-        ctx.Out.WriteLine($"planstore  {Path.GetFullPath(ctx.PlanStore)}");
+        ctx.Out.WriteLine($"planstore  {Path.GetFullPath(layout.Directory)}");
         ctx.Out.WriteLine(
             $"  로드 {report.Loaded} · 핀 {report.Pinned} · 건너뜀 {report.Skipped} · 실패 {report.Failed}");
         ctx.Out.WriteLine($"  채워짐 {store.FilledBuckets} / {ctx.Data.Buckets.TotalKeys}");
@@ -412,8 +413,9 @@ public static class PinCommand
             throw new ArgumentException($"버킷 키가 잘못됐다: '{args[0]}'");
         }
 
-        string source = PlanStoreIo.PathOf(ctx.PlanStore, PlanLayer.Plans, bucket, ctx.Data);
-        string target = PlanStoreIo.PathOf(ctx.PlanStore, PlanLayer.Pinned, bucket, ctx.Data);
+        PlanStoreLayout layout = ctx.PlanLayout;
+        string source = PlanStoreIo.PathOf(layout.Directory, PlanLayer.Plans, bucket, ctx.Data);
+        string target = PlanStoreIo.PathOf(layout.PinnedRoot, PlanLayer.Pinned, bucket, ctx.Data);
 
         if (!File.Exists(source))
         {

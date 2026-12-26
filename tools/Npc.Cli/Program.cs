@@ -65,6 +65,7 @@ public static class Program
         옵션
           --masterdata <dir>   기본 ./masterdata
           --planstore <dir>    기본 ./planstore
+          --planstore-sha <sha8>  볼 플랜 회차. 회차 폴더가 하나뿐이면 없어도 된다
           --json               기계가 읽는 출력 (지원하는 명령만)
           --apply              파일을 실제로 고친다 (기본은 dry-run)
           --population <n>     인구표 기준 NPC 수 (기본 5000)
@@ -164,6 +165,7 @@ public static class Program
 
         string masterData = "./masterdata";
         string planStore = "./planstore";
+        string? planStoreSha = null;
         bool json = false;
         bool apply = false;
         int population = 5_000;
@@ -179,6 +181,10 @@ public static class Program
 
                 case "--planstore" when i + 1 < args.Length:
                     planStore = args[++i];
+                    break;
+
+                case "--planstore-sha" when i + 1 < args.Length:
+                    planStoreSha = args[++i];
                     break;
 
                 case "--json":
@@ -213,6 +219,7 @@ public static class Program
         {
             MasterData = masterData,
             PlanStore = planStore,
+            PlanStoreSha = planStoreSha,
             Json = json,
             Apply = apply,
             Population = population,

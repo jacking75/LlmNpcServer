@@ -105,7 +105,7 @@ LLM 생성              523
 
 <div class="note">
   <span class="tag"><code>manifest.json</code> 은 커밋한다</span>
-  <code>planstore/plans/</code> 는 <b>생성물</b>이라 <code>.gitignore</code> 대상이지만,
+  <code>planstore/&lt;sha8&gt;/plans/</code> 는 <b>생성물</b>이라 <code>.gitignore</code> 대상이지만,
   <code>manifest.json</code> 은 <b>실측 원자료</b>라 버전 관리한다.
   <code>planstore/pinned/</code> 도 마찬가지다 — 사람이 고친 플랜이라 잃으면 검수 작업이 날아간다.
 </div>
@@ -229,7 +229,7 @@ PS&gt; dotnet run -c Release --project tools/Npc.Prebake -- `
   <li><code>read-manifest.ps1</code> 이 <b>masterdata 해시가 같다</b>고 판정한다</li>
   <li><code>--print-prefix</code> 의 SHA 가 <code>manifest.prefix_hash</code> 와 <b>같다</b></li>
   <li>프리픽스가 <b>4,096 토큰 이상</b></li>
-  <li>(키가 있으면) 12건을 구운 뒤 <code>planstore/plans/</code> 에 파일이 생긴다</li>
+  <li>(키가 있으면) 12건을 구운 뒤 <code>planstore/&lt;sha8&gt;/plans/</code> 에 파일이 생긴다</li>
   <li>(키가 있으면) 다시 돌렸을 때 <code>/metrics</code> 의 <code>cache.hitRate</code> 가 <b>오른다</b></li>
   <li>구워진 플랜 JSON 이 <b>사람이 읽을 수 있는 모양</b>이다 — 6장에서 손으로 쓴 것과 같은 스키마</li>
 </ul>

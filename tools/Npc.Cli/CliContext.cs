@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Npc.MasterData;
+using Npc.Planning;
 
 namespace Npc.Cli;
 
@@ -12,12 +13,22 @@ namespace Npc.Cli;
 public sealed class CliContext
 {
     private MasterDataSet? _data;
+    private PlanStoreLayout? _planLayout;
 
     /// <summary><c>masterdata/</c> 경로.</summary>
     public required string MasterData { get; init; }
 
     /// <summary><c>planstore/</c> 경로.</summary>
     public required string PlanStore { get; init; }
+
+    /// <summary><c>--planstore-sha</c> 로 고른 회차. 없으면 null.</summary>
+    public string? PlanStoreSha { get; init; }
+
+    /// <summary>
+    /// 플랜을 읽을 배치. <c>plans/</c>·<c>rejected/</c> 는 <c>Directory</c> 에,
+    /// 공유하는 <c>pinned/</c> 는 <c>PinnedRoot</c> 에 있다.
+    /// </summary>
+    public PlanStoreLayout PlanLayout => _planLayout ??= PlanStoreLayout.Discover(PlanStore, PlanStoreSha);
 
     /// <summary>기계가 읽는 출력인가.</summary>
     public bool Json { get; init; }

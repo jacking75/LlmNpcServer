@@ -17,14 +17,14 @@
 
    | 출처 | 뜻 | 어디 |
    |---|---|---|
-   | `Prebaked` | 미리 만든 버킷 플랜 | `planstore/plans/<버킷>.json` |
+   | `Prebaked` | 미리 만든 버킷 플랜 | `planstore/<sha8>/plans/<버킷>.json` |
    | `Pinned` | 사람이 고친 것 | `planstore/pinned/` |
    | `Fallback` | 버킷이 비어 폴백으로 | `masterdata/fallback_plans.json` |
    | `Runtime` | 런타임에 만든 개별 플랜 | 로그 |
 
 4. **그 플랜을 읽는다.**
    ```
-   npc plan explain planstore/plans/<버킷>.json
+   npc plan explain planstore/<sha8>/plans/<버킷>.json
    ```
    스텝마다 **전제가 앞 스텝의 어느 `grants` 로 충족됐는지** 나온다.
    ✗ 가 있으면 그 자리가 원인이다.

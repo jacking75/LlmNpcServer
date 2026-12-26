@@ -45,7 +45,7 @@ public static class ReviewSampler
     /// <param name="seed">시드.</param>
     /// <param name="archetype">아키타입으로 좁힌다. null 이면 전부.</param>
     /// <param name="planStoreDirectory">
-    /// 플랜 스토어 폴더. <c>rejected/</c> 를 읽어 <b>폴백으로 대체된 버킷</b>을 찾는다.
+    /// 회차 폴더(<c>planstore/&lt;sha8&gt;/</c>). <c>rejected/</c> 를 읽어 <b>폴백으로 대체된 버킷</b>을 찾는다.
     /// null 이면 그 층을 뺀다.
     /// </param>
     public static ImmutableArray<ReviewSample> Take(
@@ -127,7 +127,7 @@ public static class ReviewSampler
     /// <param name="store">플랜 스토어.</param>
     /// <param name="data">마스터데이터.</param>
     /// <param name="archetype">아키타입 필터.</param>
-    /// <param name="planStoreDirectory">플랜 스토어 폴더. null 이면 폴백 층을 뺀다.</param>
+    /// <param name="planStoreDirectory">회차 폴더. null 이면 폴백 층을 뺀다.</param>
     public static ImmutableArray<ReviewSample> Population(
         PlanStore store,
         MasterDataSet data,

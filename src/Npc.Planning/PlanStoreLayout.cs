@@ -109,6 +109,63 @@ public readonly record struct PlanStoreLayout(
             sha);
     }
 
+    /// <summary>
+    /// 프리픽스를 모르는 도구(<c>npc</c> CLI)가 배치를 고른다.
+    ///
+    /// <para>
+    /// CLI 는 <c>Npc.Llm</c> 을 참조하지 않아 지금 프리픽스의 SHA 를 계산하지 못한다. 회차가 하나면
+    /// 그것을 쓰고, <b>둘 이상이면 고르지 않고 거절한다</b> — 엉뚱한 회차를 검수하거나 핀 하면
+    /// 아무 오류 없이 틀린다.
+    /// </para>
+    /// </summary>
+    /// <param name="root">스토어 루트.</param>
+    /// <param name="planStoreSha"><c>--planstore-sha</c> 로 고른 회차. 비어 있으면 스스로 찾는다.</param>
+    /// <exception cref="DirectoryNotFoundException">고른 회차가 없다.</exception>
+    /// <exception cref="InvalidOperationException">회차가 둘 이상인데 고르지 않았다.</exception>
+    public static PlanStoreLayout Discover(string root, string? planStoreSha = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(root);
+
+        string[] rounds = Rounds(root);
+
+        if (!string.IsNullOrWhiteSpace(planStoreSha))
+        {
+            PlanStoreLayout chosen = Resolve(root, string.Empty, planStoreSha);
+
+            return chosen.Shape == PlanStoreShape.Versioned
+                ? chosen
+                : throw new DirectoryNotFoundException(
+                    $"플랜 회차가 없다: {Path.Combine(root, planStoreSha.Trim())}. 있는 회차: "
+                    + (rounds.Length == 0 ? "(없음)" : string.Join(" · ", rounds)));
+        }
+
+        return rounds.Length switch
+        {
+            0 => Resolve(root, string.Empty),
+            1 => Resolve(root, string.Empty, rounds[0]),
+            _ => throw new InvalidOperationException(
+                $"플랜 회차가 {rounds.Length}개다: {string.Join(" · ", rounds)}. "
+                + "`--planstore-sha <sha8>` 로 하나를 고른다."),
+        };
+    }
+
+    /// <summary>
+    /// <c>plans/</c> 가 있는 회차 폴더 이름. 이름순이다.
+    /// manifest 만 있는 폴더는 세지 않는다 — 플랜은 커밋하지 않으므로 새로 받은 저장소에는 표만 남는다.
+    /// </summary>
+    private static string[] Rounds(string root) =>
+        System.IO.Directory.Exists(root)
+            ?
+            [
+                .. System.IO.Directory
+                    .EnumerateDirectories(root)
+                    .Where(d => System.IO.Directory.Exists(
+                        Path.Combine(d, PlanStoreIo.FolderOf(PlanLayer.Plans))))
+                    .Select(d => Path.GetFileName(d))
+                    .Order(StringComparer.Ordinal),
+            ]
+            : [];
+
     /// <summary>이 프리픽스가 쓸 디렉터리. 없어도 경로는 준다 (프리베이크가 만든다).</summary>
     /// <param name="root">스토어 루트.</param>
     /// <param name="prefixSha">프리픽스 SHA-256 전문.</param>

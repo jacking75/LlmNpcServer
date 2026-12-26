@@ -125,7 +125,7 @@ world_flags → items → actions → zones → pois → archetypes
 ### 2.6 LLM 출력
 
 - **강제 디코딩을 신뢰하지 않는다.** 4단 검증기를 항상 통과시킨다.
-- 검증 실패 시 재시도는 **1회만**. 실패분은 버리지 말고 `planstore/rejected/` 에 실패 코드와 함께 남긴다.
+- 검증 실패 시 재시도는 **1회만**. 실패분은 버리지 말고 `planstore/<sha8>/rejected/` 에 실패 코드와 함께 남긴다.
 - `PlanStore.Resolve` 는 **절대 null 을 반환하지 않는다.** 미스여도 폴백 플랜을 준다.
 - 플랜 스왑은 **스텝 경계에서만** 원자적으로. 인터럽트는 예외 — 즉시 스왑하되 진행 중 명령은 상관 ID 로 무시한다.
 

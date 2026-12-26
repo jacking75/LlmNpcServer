@@ -221,15 +221,16 @@ PS&gt; ./samples/ch18_review/failures.ps1 -Show V3.PRECONDITION_UNMET
 <span class="cm">#    detail 이 시키는 대로 MoveTo 스텝을 앞에 끼운다</span>
 
 <span class="cm"># ③ 고정한다</span>
-PS&gt; ./tools/pin_plan.ps1 -Bucket "acolyte@Afternoon.Alert.Fair" -File ./lab/fixed.json</code></pre>
+PS&gt; dotnet run --project tools/Npc.Cli -- review --bucket "acolyte@Afternoon.Alert.Fair" `
+        --verdict edit --plan ./lab/fixed.json --apply</code></pre>
 </div>
 
 <div class="tablewrap">
 <table>
 <thead><tr><th>폴더</th><th>성격</th><th>git</th></tr></thead>
 <tbody>
-<tr><td><code>planstore/plans/</code></td><td>LLM 이 만든 것. <b>재현 가능</b></td><td><span class="pill bad">ignore</span></td></tr>
-<tr><td><code>planstore/rejected/</code></td><td>반려 기록. 재현 가능</td><td><span class="pill bad">ignore</span></td></tr>
+<tr><td><code>planstore/&lt;sha8&gt;/plans/</code></td><td>LLM 이 만든 것. <b>재현 가능</b></td><td><span class="pill bad">ignore</span></td></tr>
+<tr><td><code>planstore/&lt;sha8&gt;/rejected/</code></td><td>반려 기록. 재현 가능</td><td><span class="pill bad">ignore</span></td></tr>
 <tr><td><b><code>planstore/pinned/</code></b></td><td><b>사람이 고친 것. 재현 불가</b></td><td><span class="pill ok">커밋한다</span></td></tr>
 <tr><td><code>planstore/manifest.json</code></td><td>실측 원자료</td><td><span class="pill ok">커밋한다</span></td></tr>
 </tbody>

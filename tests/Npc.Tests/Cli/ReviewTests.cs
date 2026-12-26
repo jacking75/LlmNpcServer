@@ -5,6 +5,7 @@ using Npc.Core;
 using Npc.Core.Plan;
 using Npc.MasterData;
 using Npc.Planning;
+using CliProgram = Npc.Cli.Program;
 
 namespace Npc.Tests.Cli;
 
@@ -16,9 +17,25 @@ namespace Npc.Tests.Cli;
 /// (2) 폴백으로 대체된 버킷이 표본에 든다, (3) 기록 형식이 옛 파서와 호환된다.
 /// </para>
 /// </summary>
-public sealed class ReviewTests
+public sealed class ReviewTests : IDisposable
 {
     private static readonly MasterDataSet s_data = MasterDataLoader.Load(TestPaths.MasterData);
+
+    /// <summary>커밋된 데모 회차. 다른 <c>plans/</c> 는 생성물이라 새로 받은 저장소에 없다.</summary>
+    private static readonly string s_round = TestPaths.At(
+        "planstore", File.ReadAllText(TestPaths.At("planstore", "demo-pack.txt")).Trim());
+
+    private readonly string _temp =
+        Path.Combine(Path.GetTempPath(), "npc-review-" + Guid.NewGuid().ToString("N")[..12]);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Directory.Exists(_temp))
+        {
+            Directory.Delete(_temp, recursive: true);
+        }
+    }
 
     private static PlanStore Store()
     {
@@ -29,9 +46,35 @@ public sealed class ReviewTests
             store.SetFallback(entry.Archetype, store.Register(entry.Plan));
         }
 
-        PlanStoreIo.LoadAll(TestPaths.At("planstore"), store, s_data);
+        PlanStoreIo.LoadAll(s_round, TestPaths.At("planstore"), store, s_data);
 
         return store;
+    }
+
+    /// <summary>
+    /// 반려 기록이 있는 회차 폴더. <c>rejected/</c> 는 커밋하지 않으므로 여기서 만든다 —
+    /// 아직 비어 있는 버킷 <paramref name="count"/> 개가 생성에 실패한 것으로 둔다.
+    /// </summary>
+    private string RoundWithRejections(PlanStore store, int count = 60)
+    {
+        string directory = Path.Combine(_temp, PlanStoreIo.FolderOf(PlanLayer.Rejected));
+
+        Directory.CreateDirectory(directory);
+
+        for (int index = 0; index < s_data.Buckets.TotalKeys && count > 0; index++)
+        {
+            var bucket = BucketKey.FromIndex(index);
+
+            if (!store.HasBucket(bucket))
+            {
+                string name = bucket.Format(s_data.Archetypes[bucket.A].Id);
+
+                File.WriteAllText(Path.Combine(directory, $"{name}.1.json"), "{}");
+                count--;
+            }
+        }
+
+        return _temp;
     }
 
     /// <summary>
@@ -42,18 +85,19 @@ public sealed class ReviewTests
     public void Sampling_IsDeterministic()
     {
         PlanStore store = Store();
+        string round = RoundWithRejections(store);
 
         ImmutableArray<ReviewSample> first =
-            ReviewSampler.Take(store, s_data, 20, seed: 7, planStoreDirectory: TestPaths.At("planstore"));
+            ReviewSampler.Take(store, s_data, 20, seed: 7, planStoreDirectory: round);
 
         ImmutableArray<ReviewSample> second =
-            ReviewSampler.Take(store, s_data, 20, seed: 7, planStoreDirectory: TestPaths.At("planstore"));
+            ReviewSampler.Take(store, s_data, 20, seed: 7, planStoreDirectory: round);
 
         Assert.Equal([.. first.Select(s => s.Name)], [.. second.Select(s => s.Name)]);
 
         // 시드를 바꾸면 표본이 달라져야 한다 — 같으면 시드가 아무 일도 안 하는 것이다.
         ImmutableArray<ReviewSample> other =
-            ReviewSampler.Take(store, s_data, 20, seed: 8, planStoreDirectory: TestPaths.At("planstore"));
+            ReviewSampler.Take(store, s_data, 20, seed: 8, planStoreDirectory: round);
 
         Assert.NotEqual([.. first.Select(s => s.Name)], [.. other.Select(s => s.Name)]);
     }
@@ -65,8 +109,10 @@ public sealed class ReviewTests
     [Fact]
     public void Sampling_IncludesFallbackSubstitutions()
     {
+        PlanStore store = Store();
+
         ImmutableArray<ReviewSample> samples = ReviewSampler.Take(
-            Store(), s_data, 40, planStoreDirectory: TestPaths.At("planstore"));
+            store, s_data, 40, planStoreDirectory: RoundWithRejections(store));
 
         Assert.Contains(samples, s => s.Origin == PlanOrigin.Fallback);
         Assert.Contains(samples, s => s.Origin != PlanOrigin.Fallback);
@@ -77,15 +123,15 @@ public sealed class ReviewTests
     public void Sampling_KeepsStrataProportions()
     {
         PlanStore store = Store();
-        string planStore = TestPaths.At("planstore");
+        string round = RoundWithRejections(store);
 
         ImmutableArray<ReviewSample> population = ReviewSampler.Population(
-            store, s_data, planStoreDirectory: planStore);
+            store, s_data, planStoreDirectory: round);
 
         const int Sample = 40;
 
         ImmutableArray<ReviewSample> taken = ReviewSampler.Take(
-            store, s_data, Sample, planStoreDirectory: planStore);
+            store, s_data, Sample, planStoreDirectory: round);
 
         Assert.Equal(Sample, taken.Length);
 
@@ -104,13 +150,53 @@ public sealed class ReviewTests
     public void Sampling_ReturnsEverythingWhenSampleExceedsPopulation()
     {
         PlanStore store = Store();
+        string round = RoundWithRejections(store);
 
         ImmutableArray<ReviewSample> taken = ReviewSampler.Take(
-            store, s_data, 99_999, planStoreDirectory: TestPaths.At("planstore"));
+            store, s_data, 99_999, planStoreDirectory: round);
 
         Assert.Equal(
-            ReviewSampler.Population(store, s_data, planStoreDirectory: TestPaths.At("planstore")).Length,
+            ReviewSampler.Population(store, s_data, planStoreDirectory: round).Length,
             taken.Length);
+    }
+
+    /// <summary>
+    /// <b>명령이 프리베이크가 쓴 자리를 읽는다.</b> 프리베이크가 <c>planstore/&lt;sha8&gt;/</c> 로 옮긴 뒤에도
+    /// 이 명령들은 루트만 봐서, 구운 플랜이 있는데 "로드 0" 이라 하고 핀만 검수 대상으로 냈다.
+    /// 읽는 것은 회차 폴더, 핀을 쓰는 곳은 공유 루트다.
+    /// </summary>
+    [Fact]
+    public void Commands_ReadTheRoundFolderAndPinToTheRoot()
+    {
+        string file = Directory.EnumerateFiles(Path.Combine(s_round, "plans"), "*.json")
+            .Order(StringComparer.Ordinal)
+            .First();
+        string name = Path.GetFileNameWithoutExtension(file);
+        string plans = Path.Combine(_temp, "0123abcd", "plans");
+
+        Directory.CreateDirectory(plans);
+        File.Copy(file, Path.Combine(plans, name + ".json"));
+
+        Assert.Contains(name, RunCli("review", "--list"), StringComparison.Ordinal);
+        Assert.Contains(name.Split('@')[0], RunCli("buckets", "--state", "generated"), StringComparison.Ordinal);
+
+        RunCli("pin", name, "--apply");
+
+        Assert.True(File.Exists(Path.Combine(_temp, "pinned", name + ".json")), "핀이 공유 루트에 없다");
+        Assert.False(File.Exists(Path.Combine(plans, name + ".json")), "두 벌이 남았다");
+    }
+
+    private string RunCli(params string[] args)
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        int code = CliProgram.Run(
+            [.. args, "--masterdata", TestPaths.MasterData, "--planstore", _temp], output, error);
+
+        Assert.True(code == CliProgram.Ok, $"{string.Join(' ', args)} → {code}: {error}{output}");
+
+        return output.ToString();
     }
 
     /// <summary>

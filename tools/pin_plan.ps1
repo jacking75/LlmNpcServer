@@ -3,7 +3,7 @@
     검수에서 수정 채택된 플랜을 pinned/ 로 승격한다. docs/13 §5 · §8 · T3-19.
 
 .DESCRIPTION
-    plans/<bucket>.json 을 pinned/<bucket>.json 으로 옮기고 origin 을 Pinned 로 바꾼다.
+    <회차>/plans/<bucket>.json 을 공유하는 pinned/<bucket>.json 으로 옮기고 origin 을 Pinned 로 바꾼다.
     승격된 플랜은 PlanStore.SetBucket 이 덮어쓰지 않으므로 재프리베이크에서 살아남는다 (T3-02).
 
     pinned/ 는 반드시 버전 관리에 올린다. 잃으면 검수 작업이 통째로 날아간다 (AGENTS.md §6).
@@ -11,6 +11,9 @@
 
 .PARAMETER Store
     플랜 스토어 폴더. 기본 ./planstore
+
+.PARAMETER Sha
+    승격할 플랜이 있는 회차 폴더(<sha8>). 회차가 하나뿐이면 없어도 된다.
 
 .PARAMETER Bucket
     승격할 버킷 이름. 예: blacksmith@Evening.War.Cold (확장자 없이). 여러 개 줄 수 있다.
@@ -33,6 +36,7 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [string]   $Store = './planstore',
+    [string]   $Sha = '',
     [string[]] $Bucket = @(),
     [string]   $FromReview = '',
     [switch]   $Copy
@@ -43,7 +47,27 @@ $ErrorActionPreference = 'Stop'
 
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
-$plansDir = Join-Path $Store 'plans'
+# 프리베이크는 <Store>/<sha8>/plans 에 쓴다. 둘 이상이면 추측하지 않는다 — npc pin 과 같은 규칙이다.
+$round = $Store
+
+if ($Sha) {
+    $round = Join-Path $Store $Sha
+}
+else {
+    $rounds = @(Get-ChildItem -Path $Store -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'plans') } |
+        ForEach-Object { $_.Name })
+
+    if ($rounds.Count -gt 1) {
+        Write-Error "플랜 회차가 $($rounds.Count)개다: $($rounds -join ' · '). -Sha 로 하나를 고른다."
+    }
+
+    if ($rounds.Count -eq 1) {
+        $round = Join-Path $Store $rounds[0]
+    }
+}
+
+$plansDir = Join-Path $round 'plans'
 $pinnedDir = Join-Path $Store 'pinned'
 
 if (-not (Test-Path $plansDir)) {
@@ -86,7 +110,7 @@ if ($targets.Count -eq 0) {
 
 Write-Host ''
 Write-Host "pinned 승격 — docs/13 §5" -ForegroundColor Cyan
-Write-Host ("스토어 {0} · 대상 {1}건" -f $Store, $targets.Count)
+Write-Host ("회차 {0} · 대상 {1}건" -f $round, $targets.Count)
 Write-Host ''
 
 # ---------------------------------------------------------------- .gitignore 확인

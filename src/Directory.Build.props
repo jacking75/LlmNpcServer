@@ -27,7 +27,7 @@
   </PropertyGroup>
 
   <!--
-    CLAUDE.md §2.3 결정론 · §2.1 틱 루프 규칙을 컴파일 단계에서 거들기 위한 분석기 설정.
+    AGENTS.md §2.3 결정론 · §2.1 틱 루프 규칙을 컴파일 단계에서 거들기 위한 분석기 설정.
     경고 억제(#pragma warning disable)를 금지하므로 기본 분석기는 켜 둔다.
   -->
   <PropertyGroup>

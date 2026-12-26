@@ -23,7 +23,7 @@ public sealed class RejectedStore
     private readonly MasterDataSet _data;
 
     /// <summary>보존 위치를 정한다. 폴더는 첫 쓰기 때 만든다.</summary>
-    /// <param name="directory"><c>planstore/rejected/</c> 경로.</param>
+    /// <param name="directory">회차 폴더의 <c>rejected/</c> 경로.</param>
     /// <param name="data">아키타입 id 를 파일명에 쓰기 위해 필요하다.</param>
     public RejectedStore(string directory, MasterDataSet data)
     {
@@ -34,7 +34,7 @@ public sealed class RejectedStore
         _data = data;
     }
 
-    /// <summary>기본 위치(<c>planstore/rejected</c>)에 만든다.</summary>
+    /// <summary>회차 폴더 아래 기본 위치(<c>rejected/</c>)에 만든다.</summary>
     public static RejectedStore CreateDefault(string planStoreDirectory, MasterDataSet data) =>
         new(Path.Combine(planStoreDirectory, "rejected"), data);
 

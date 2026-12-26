@@ -641,7 +641,7 @@ dotnet run -c Release --project testbed/Npc.TestClient -- `
 <p>어디를 고치면 어디가 바뀌는지의 지도다.</p>
 <table>
 <tr><th>바꾸고 싶은 것</th><th>여는 파일</th><th>주의</th></tr>
-<tr><td>NPC 가 무엇을 할지</td><td><code>masterdata/fallback_plans.json</code> · <code>planstore/plans/*.json</code></td><td><strong>플랜은 코드가 아니라 데이터다.</strong> 재빌드도 필요 없다</td></tr>
+<tr><td>NPC 가 무엇을 할지</td><td><code>masterdata/fallback_plans.json</code> · <code>planstore/&lt;sha8&gt;/plans/*.json</code></td><td><strong>플랜은 코드가 아니라 데이터다.</strong> 재빌드도 필요 없다</td></tr>
 <tr><td>세계가 명령에 어떻게 반응할지</td><td><code>src/Npc.Sim/MovementSim.cs</code> · <code>InteractionSim.cs</code></td><td>루프백과 소켓이 <strong>같은 Sim</strong> 을 쓴다 — 여기를 고치면 둘 다 바뀐다</td></tr>
 <tr><td>플레이어 조작·근접 판정</td><td><code>testbed/Npc.TestGameServer/World/PlayerRegistry.cs</code></td><td><code>ObservedByPlayer</code> 를 갱신하는 <strong>유일한</strong> 주체다</td></tr>
 <tr><td>클라이언트 화면</td><td><code>testbed/Npc.TestClient/Render/</code> · <code>Panels/</code></td><td>단방향 잎이라 <strong>마음껏 고쳐도 아무것도 안 깨진다</strong></td></tr>

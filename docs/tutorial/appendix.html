@@ -235,7 +235,7 @@
 <tr><td>실습장 전부</td><td><code>Remove-Item lab -Recurse -Force</code> — <code>.gitignore</code> 라 흔적이 없다</td></tr>
 <tr><td>본체를 고친 실습 (7·9·12장)</td><td><b>전용 브랜치에서 한다.</b> <code>revert.ps1 -Yes</code> → <code>git switch main</code></td></tr>
 <tr><td>생성물 (<code>npc_instances.json</code> · <code>poi_distances.bin</code>)</td><td>손으로 못 되돌린다. <code>git restore masterdata</code><br>낡았는지는 <code>npc regen --check</code> 가 답한다 — <code>derived.lock.json</code> 이 근거다</td></tr>
-<tr><td>플랜 스토어</td><td><code>planstore/plans/</code> 는 지워도 된다 — 재생성 가능.<br><b><code>pinned/</code> 는 지우지 않는다</b></td></tr>
+<tr><td>플랜 스토어</td><td><code>planstore/&lt;sha8&gt;/plans/</code> 는 지워도 된다 — 재생성 가능.<br><b><code>pinned/</code> 는 지우지 않는다</b></td></tr>
 <tr><td>측정 원자료를 덮어썼다</td><td><code>git restore docs/measurements</code></td></tr>
 </tbody>
 </table>

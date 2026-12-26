@@ -28,7 +28,7 @@
 
 <h2 id="doc">1. 플랜 문서 — LLM이 내는 유일한 것</h2>
 
-<div class="filepath">planstore/plans/blacksmith@Morning.Peace.Fair.json</div>
+<div class="filepath">planstore/&lt;sha8&gt;/plans/blacksmith@Morning.Peace.Fair.json</div>
 
 <pre><code>{
   <span class="s">"schema"</span>: <span class="n">1</span>,
@@ -391,9 +391,9 @@ State before this step: AtWorkplace|HasFood|HasWater|HasTool|HasProduct|HasCoin|
 <table>
 <thead><tr><th>경로</th><th>내용</th><th>버전 관리</th></tr></thead>
 <tbody>
-<tr><td><code>planstore/plans/</code></td><td>프리베이크 산출물. <code>blacksmith@Dawn.Peace.Fair.json</code></td><td><span class="pill bad">gitignore</span> — 재현 가능</td></tr>
+<tr><td><code>planstore/&lt;sha8&gt;/plans/</code></td><td>프리베이크 산출물. <code>blacksmith@Dawn.Peace.Fair.json</code></td><td><span class="pill bad">gitignore</span> — 재현 가능</td></tr>
 <tr><td><code>planstore/pinned/</code></td><td><b>사람이 검수·수정한 플랜</b></td><td><span class="pill ok">반드시 커밋</span> — 잃으면 검수가 날아간다</td></tr>
-<tr><td><code>planstore/rejected/</code></td><td>검증 실패 산출물 + 실패 코드</td><td><span class="pill bad">gitignore</span></td></tr>
+<tr><td><code>planstore/&lt;sha8&gt;/rejected/</code></td><td>검증 실패 산출물 + 실패 코드</td><td><span class="pill bad">gitignore</span></td></tr>
 <tr><td><code>planstore/manifest.json</code></td><td>회차 기록 — 대상·생성 수·비용·프롬프트 SHA</td><td><span class="pill ok">반드시 커밋</span> — R&amp;D 보고서 원자료</td></tr>
 </tbody>
 </table>
@@ -408,7 +408,7 @@ State before this step: AtWorkplace|HasFood|HasWater|HasTool|HasProduct|HasCoin|
 
 <div class="warn">
   <span class="tag">검증 실패분을 조용히 버리지 않는다</span>
-  <code>RejectedStore</code>가 실패한 응답 텍스트를 실패 코드와 함께 <code>planstore/rejected/</code>에 남긴다.
+  <code>RejectedStore</code>가 실패한 응답 텍스트를 실패 코드와 함께 <code>planstore/&lt;sha8&gt;/rejected/</code>에 남긴다.
   이것을 버리면 <b>품질 개선의 원자료가 사라진다</b> — 통과율 50 % → 78.3 %로 올린 T2-21 개선 루프가
   전부 이 파일들을 읽고 한 작업이었다.
 </div>

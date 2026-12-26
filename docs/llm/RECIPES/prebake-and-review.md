@@ -41,14 +41,17 @@
    `--concurrency` 는 AIMD 초기값이다. 8 에서 시작해 올린다 —
    실측은 24까지 429 가 0이었고 32·64 는 **미측정**이다.
 3. **이어서 돌린다.** 끊겼으면 `--resume` 이 없는 것만 만든다.
-4. **검수한다.** 실패분은 `planstore/rejected/` 에 코드와 함께 남는다 —
+4. **검수한다.** 실패분은 `planstore/<sha8>/rejected/` 에 코드와 함께 남는다 —
    **조용히 버리지 않는다.** 그것이 품질 개선의 원자료다.
 5. **고친 것을 핀한다.**
    ```
-   npc plan validate planstore/plans/<버킷>.json    # 4단 통과 확인
+   npc plan validate planstore/<sha8>/plans/<버킷>.json    # 4단 통과 확인
    npc pin <버킷> --apply
    ```
    `pinned/` 는 **커밋한다.** 잃으면 검수 작업이 날아간다.
+
+회차 폴더(`<sha8>`)는 프리베이크가 `planstore  :` 줄에 찍는다. 회차가 둘 이상이면 `npc buckets` ·
+`npc review` · `npc pin` 은 하나를 추측하지 않고 멈춘다 — `--planstore-sha <sha8>` 로 고른다.
 
 ## 확인
 
@@ -60,7 +63,7 @@ npc plan explain <파일>            # 스텝 트레이스·인벤토리 수지
 
 ## 되돌리기
 
-`planstore/plans/` 는 생성물이라 지워도 된다. **`pinned/` 는 지우지 않는다.**
+`planstore/<sha8>/plans/` 는 생성물이라 지워도 된다. **`pinned/` 는 지우지 않는다.**
 
 ## 파급
 

@@ -4,7 +4,7 @@
     18장 — 검증에서 반려된 플랜을 집계한다.
 
 .DESCRIPTION
-    planstore/rejected/ 에는 버려지지 않은 실패가 쌓여 있다.
+    planstore/<sha8>/rejected/ 에는 버려지지 않은 실패가 쌓여 있다.
     프리베이크가 반려한 플랜을 응답 원문·실패 코드·토큰·비용과 함께 남긴 것이다.
 
     "검증 실패분을 조용히 폐기하면 품질 개선의 원자료가 사라진다" 는 규칙의 실물이고,
@@ -20,10 +20,12 @@
     ./samples/ch18_review/failures.ps1
     ./samples/ch18_review/failures.ps1 -Top 15 -Csv ./lab/ch18_failures.csv
     ./samples/ch18_review/failures.ps1 -Show V3.PRECONDITION_UNMET
+    ./samples/ch18_review/failures.ps1 -Rejected ./planstore/<sha8>/rejected
 #>
 [CmdletBinding()]
 param(
-    [string]$Rejected = './planstore/rejected',
+    # 반려 폴더. 비우면 ./planstore 에서 찾는다 (회차가 둘 이상이면 하나를 골라 준다).
+    [string]$Rejected = '',
 
     # 상위 몇 개까지 볼 것인가.
     [int]$Top = 10,
@@ -39,6 +41,20 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Push-Location $root
 
 try {
+    if (-not $Rejected) {
+        $found = @(Get-ChildItem -Path './planstore' -Directory |
+            ForEach-Object { Join-Path $_.FullName 'rejected' } |
+            Where-Object { Test-Path $_ })
+
+        if ($found.Count -gt 1) {
+            Write-Host "반려 폴더가 $($found.Count)개다. -Rejected 로 하나를 고른다." -ForegroundColor Yellow
+            $found | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+            exit 1
+        }
+
+        $Rejected = if ($found.Count -eq 1) { $found[0] } else { './planstore/rejected' }
+    }
+
     if (-not (Test-Path $Rejected)) {
         Write-Host "반려 폴더가 없다: $Rejected" -ForegroundColor Yellow
         Write-Host "17장의 프리베이크를 한 번이라도 돌려야 생긴다." -ForegroundColor DarkGray

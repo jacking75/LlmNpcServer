@@ -56,7 +56,8 @@ public static class ReviewCommand
             }
         }
 
-        PlanStoreLoadReport report = PlanStoreIo.LoadAll(ctx.PlanStore, store, ctx.Data);
+        PlanStoreLayout layout = ctx.PlanLayout;
+        PlanStoreLoadReport report = PlanStoreIo.LoadAll(layout.Directory, layout.PinnedRoot, store, ctx.Data);
 
         int sample = IntFlag(ctx, "--sample", ReviewSampler.DefaultSample);
         int seed = IntFlag(ctx, "--seed", ReviewSampler.DefaultSeed);
@@ -64,9 +65,9 @@ public static class ReviewCommand
         string outPath = Program.Flag(ctx, "--out") ?? DefaultOut;
 
         ImmutableArray<ReviewSample> samples =
-            ReviewSampler.Take(store, ctx.Data, sample, seed, archetype, ctx.PlanStore);
+            ReviewSampler.Take(store, ctx.Data, sample, seed, archetype, layout.Directory);
 
-        ctx.Out.WriteLine($"planstore  {Path.GetFullPath(ctx.PlanStore)}");
+        ctx.Out.WriteLine($"planstore  {Path.GetFullPath(layout.Directory)}");
         ctx.Out.WriteLine(
             $"  로드 {report.Loaded} · 핀 {report.Pinned} · 채워짐 {store.FilledBuckets}/{ctx.Data.Buckets.TotalKeys}");
         ctx.Out.WriteLine($"  표본 {samples.Length}건 (시드 {seed}) · 기록 {outPath}");
@@ -325,7 +326,7 @@ public static class ReviewCommand
     /// <summary>이 버킷의 반려 이력. <c>rejected/</c> 파일 이름이 <c>{버킷}.{시도}.json</c> 이다.</summary>
     private static string[] RejectedHistory(CliContext ctx, ReviewSample item)
     {
-        string directory = Path.Combine(ctx.PlanStore, PlanStoreIo.FolderOf(PlanLayer.Rejected));
+        string directory = Path.Combine(ctx.PlanLayout.Directory, PlanStoreIo.FolderOf(PlanLayer.Rejected));
 
         if (!Directory.Exists(directory))
         {
@@ -523,10 +524,12 @@ public static class ReviewCommand
             return true;
         }
 
-        PlanStoreIo.SavePlan(ctx.PlanStore, PlanLayer.Pinned, item.Bucket, plan, ctx.Data);
+        string pinnedRoot = ctx.PlanLayout.PinnedRoot;
+
+        PlanStoreIo.SavePlan(pinnedRoot, PlanLayer.Pinned, item.Bucket, plan, ctx.Data);
 
         ctx.Out.WriteLine(
-            $"  핀 저장 {PlanStoreIo.PathOf(ctx.PlanStore, PlanLayer.Pinned, item.Bucket, ctx.Data)}"
+            $"  핀 저장 {PlanStoreIo.PathOf(pinnedRoot, PlanLayer.Pinned, item.Bucket, ctx.Data)}"
             + (note.Length > 0 ? $" · {note}" : string.Empty));
 
         return true;

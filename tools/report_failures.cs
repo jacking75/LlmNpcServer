@@ -11,7 +11,7 @@
 //
 // 왜 rejected/ 가 아니라 JSONL 인가
 //   rejected/ 는 실패한 것만 있어서 분모가 없다. 통과율을 보려면 성공도 세야 한다.
-//   원문이 필요할 때는 planstore/rejected/<bucket>.<attempt>.json 을 연다 (docs/13 §8).
+//   원문이 필요할 때는 planstore/<sha8>/rejected/<bucket>.<attempt>.json 을 연다 (docs/13 §8).
 //
 // 결정론
 //   시각을 넣지 않는다. 같은 입력이면 바이트 동일한 리포트가 나와야 차수 간 diff 가 의미를 갖는다.

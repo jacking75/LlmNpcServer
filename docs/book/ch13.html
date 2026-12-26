@@ -219,7 +219,7 @@ dotnet run -c Release --project tools/Npc.Prebake -- --model &lt;id&gt; --limit 
 <tr><td>재계획 큐에 같은 NPC 중복 삽입</td><td>큐 즉시 포화</td><td><code>_heapPos</code>로 검출 후 점수 갱신</td></tr>
 <tr><td>워커가 틱 루프 상태를 직접 수정</td><td>데이터 레이스 · 비결정성</td><td><code>PendingPlanId</code>에 <code>Volatile.Write</code>만</td></tr>
 <tr><td>워커가 재계획 힙을 직접 꺼냄</td><td><b>실측 8회 중 2회 <code>IndexOutOfRangeException</code></b></td><td><code>ReplanHandoff</code> 링 두 개로만</td></tr>
-<tr><td>검증 실패분을 조용히 폐기</td><td>품질 개선 원자료 소실</td><td><code>planstore/rejected/</code>에 보존</td></tr>
+<tr><td>검증 실패분을 조용히 폐기</td><td>품질 개선 원자료 소실</td><td><code>planstore/&lt;sha8&gt;/rejected/</code>에 보존</td></tr>
 <tr><td><code>manifest.json</code>에 <code>DateTime.Now</code></td><td>결정론 파괴</td><td>시각은 <code>--generated-at</code>으로 주입</td></tr>
 <tr><td><code>Npc.Runtime</code>에서 <code>Npc.Llm</code> 참조</td><td>틱 루프에 LLM이 들어올 길</td><td><code>ArchitectureTests</code></td></tr>
 <tr><td>계측 경로에서 <code>TryGet</code> 사용</td><td>대시보드 열람이 LRU 순서를 바꾼다</td><td><code>TryPeek</code>을 쓴다</td></tr>

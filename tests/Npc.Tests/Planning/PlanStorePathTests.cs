@@ -108,6 +108,49 @@ public sealed class PlanStorePathTests
         Assert.Equal("fedcba98", layout.ShortSha);
     }
 
+    // ---------------------------------------------------------------- 프리픽스를 모르는 도구
+
+    /// <summary>회차가 하나면 그것이다. 옛 평면 배치가 같이 있어도 새 배치가 이긴다.</summary>
+    [Fact]
+    public void Discover_PicksTheOnlyRound()
+    {
+        using var temp = new TempStore();
+
+        Directory.CreateDirectory(Path.Combine(temp.Root, "plans"));
+
+        Assert.Equal(PlanStoreShape.Flat, PlanStoreLayout.Discover(temp.Root).Shape);
+
+        temp.MakeVersioned(ShaA);
+
+        PlanStoreLayout layout = PlanStoreLayout.Discover(temp.Root);
+
+        Assert.Equal(Path.Combine(temp.Root, "01234567"), layout.Directory);
+        Assert.Equal(temp.Root, layout.PinnedRoot);
+    }
+
+    /// <summary>
+    /// <b>둘 이상이면 추측하지 않는다.</b> 엉뚱한 회차를 검수하거나 핀 하면 아무 오류 없이 틀린다.
+    /// 고르라는 말에는 고를 수 있는 이름이 들어 있어야 한다.
+    /// </summary>
+    [Fact]
+    public void Discover_RefusesToGuessBetweenRounds()
+    {
+        using var temp = new TempStore();
+
+        temp.MakeVersioned(ShaA);
+        temp.MakeVersioned(ShaB);
+
+        var ambiguous = Assert.Throws<InvalidOperationException>(() => PlanStoreLayout.Discover(temp.Root));
+
+        Assert.Contains("01234567", ambiguous.Message, StringComparison.Ordinal);
+        Assert.Contains("fedcba98", ambiguous.Message, StringComparison.Ordinal);
+
+        Assert.Equal("fedcba98", PlanStoreLayout.Discover(temp.Root, "fedcba98").ShortSha);
+
+        // 오타는 다른 회차로 떨어지지 않는다.
+        Assert.Throws<DirectoryNotFoundException>(() => PlanStoreLayout.Discover(temp.Root, "deadbeef"));
+    }
+
     // ---------------------------------------------------------------- 프리픽스 아티팩트
 
     /// <summary>

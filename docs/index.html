@@ -1826,8 +1826,8 @@ src/Npc.Core/obj/generated/WorldFlags.g.cs      ← 커밋하지 않는다. 재�
   <li><code>LlmPlanCompiler.GenerateAndValidateAsync</code> → <code>Validate</code></li>
   <li><code>SchemaValidator</code> → <code>VocabularyValidator</code> → <code>CoherenceValidator</code> → <code>IDryRunValidator</code></li>
   <li>실패 → 시도 2(피드백은 서픽스에만) → 인접 버킷 재사용 → 아키타입 폴백</li>
-  <li>실패분은 <code>RejectedStore</code> → <code>planstore/rejected/</code>에 <b>실패 코드와 함께</b> 남는다</li>
-  <li>통과분은 <code>PlanStoreIo</code> → <code>planstore/plans/</code>, 집계는 <code>Manifest</code></li>
+  <li>실패분은 <code>RejectedStore</code> → <code>planstore/&lt;sha8&gt;/rejected/</code>에 <b>실패 코드와 함께</b> 남는다</li>
+  <li>통과분은 <code>PlanStoreIo</code> → <code>planstore/&lt;sha8&gt;/plans/</code>, 집계는 <code>Manifest</code></li>
 </ol>
 
 <h4>⑤ 마스터데이터 한 줄이 코드가 된다</h4>
@@ -2264,12 +2264,12 @@ dotnet run -c Release --project tools/Npc.Prebake -- <span class="flag">--only</
 <div class="codewrap"><button class="copy" type="button">복사</button><pre><code><span class="cmt"># 1. 검수 도구로 플랜을 훑는다</span>
 npc review --sample 40
 
-<span class="cmt"># 2. planstore/plans/ 아래 JSON을 직접 연다. 사람이 읽을 수 있는 형식이다.</span>
+<span class="cmt"># 2. planstore/&lt;sha8&gt;/plans/ 아래 JSON을 직접 연다. 사람이 읽을 수 있는 형식이다.</span>
 
 <span class="cmt"># 3. 고친 것을 pinned/ 로 고정한다 — 재생성해도 살아남는다</span>
 .\tools\pin_plan.ps1 -Bucket blacksmith@Morning.Peace.Fair</code></pre></div>
 <div class="note"><p><b>검증 실패분을 조용히 버리지 않는다.</b>
-실패한 플랜은 실패 코드와 함께 <code>planstore/rejected/</code>에 남는다.
+실패한 플랜은 실패 코드와 함께 <code>planstore/&lt;sha8&gt;/rejected/</code>에 남는다.
 이것이 품질 개선의 원자료이고, 실패 원인 분포 리포트가 여기서 나온다.</p></div>
 
 <div class="warnbox">
@@ -2444,7 +2444,7 @@ spike/              W1 스파이크 (지연·캐시·스키마 측정 코드)</c
   <div class="card">
     <h4>❌ 커밋하지 않는다 (gitignore)</h4>
     <ul>
-      <li><code>planstore/plans/</code>, <code>planstore/rejected/</code> — 생성물. 재현 가능</li>
+      <li><code>planstore/&lt;sha8&gt;/plans/</code>, <code>planstore/&lt;sha8&gt;/rejected/</code> — 생성물. 재현 가능</li>
       <li><code>models/</code> — GGUF 파일</li>
       <li><code>tools/dotllm/</code> — GPLv3 바이너리. 별도 배포</li>
       <li><code>logs/</code>, <code>replays/</code>, <code>artifacts/</code></li>
@@ -2497,7 +2497,7 @@ spike/              W1 스파이크 (지연·캐시·스키마 측정 코드)</c
    <code>--resume</code>으로 미생성 버킷만 이어서 만들 수 있다.</p>
 
 <h4>Q. 플랜을 고쳤는데 다시 생성하니 사라졌다.</h4>
-<p><code>planstore/plans/</code>는 생성물이라 덮인다. 사람이 고친 것은
+<p><code>planstore/&lt;sha8&gt;/plans/</code>는 생성물이라 덮인다. 사람이 고친 것은
    <code>tools/pin_plan.ps1</code>로 <code>planstore/pinned/</code>에 고정해야 살아남는다.</p>
 
 <footer>
