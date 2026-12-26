@@ -1,0 +1,156 @@
+using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Text;
+
+namespace Npc.WorldSpec.Runs;
+
+/// <summary><c>npc-server</c> 한 번 실행에 필요한 것.</summary>
+public sealed record ServerRun
+{
+    /// <summary>무엇을 띄우는가.</summary>
+    public required ServerLocation Server { get; init; }
+
+    /// <summary>인자. 셸을 거치지 않으므로 따옴표를 붙이지 않는다.</summary>
+    public required ImmutableArray<string> Arguments { get; init; }
+
+    /// <summary>작업 폴더. 기본은 지금 폴더다.</summary>
+    public string? WorkingDirectory { get; init; }
+
+    /// <summary>표준출력·표준오류를 도착한 순서로 남길 파일. 없으면 남기지 않는다.</summary>
+    public string? LogPath { get; init; }
+
+    /// <summary>한 줄이 나올 때마다 부른다. 여러 스레드에서 오지만 겹쳐 부르지 않는다.</summary>
+    public Action<string>? OnLine { get; init; }
+
+    /// <summary>
+    /// 취소한 뒤 스스로 끝나기를 기다리는 시간. 터미널의 Ctrl+C 는 자식에게도 가므로
+    /// 서버가 드레인할 틈을 준다. 신호가 가지 않는 곳에서 취소하면 이 시간 뒤에 종료시킨다.
+    /// </summary>
+    public TimeSpan Grace { get; init; } = TimeSpan.FromSeconds(10);
+}
+
+/// <summary>끝난 실행의 결과.</summary>
+/// <param name="ExitCode">서버의 종료 코드.</param>
+/// <param name="Cancelled">취소로 끝났는가.</param>
+/// <param name="Tail">마지막 출력 몇 줄. 실패를 설명할 때 쓴다.</param>
+public sealed record ServerResult(int ExitCode, bool Cancelled, ImmutableArray<string> Tail);
+
+/// <summary>
+/// <c>npc-server</c> 프로세스를 띄우고 끝날 때까지 기다린다 (결정 D4).
+/// 종료시키는 것은 자기가 띄운 프로세스뿐이다.
+/// </summary>
+public static class ServerProcess
+{
+    private const int TailLines = 20;
+
+    /// <summary>실행한다. 취소되면 <see cref="ServerRun.Grace"/> 만큼 기다린 뒤 종료시킨다.</summary>
+    public static async Task<ServerResult> RunAsync(ServerRun run, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+
+        var start = new ProcessStartInfo
+        {
+            FileName = run.Server.IsAssembly ? "dotnet" : run.Server.Path,
+            WorkingDirectory = run.WorkingDirectory ?? Environment.CurrentDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+
+        if (run.Server.IsAssembly)
+        {
+            start.ArgumentList.Add(run.Server.Path);
+        }
+
+        foreach (string argument in run.Arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        if (run.LogPath is { } logPath && Path.GetDirectoryName(Path.GetFullPath(logPath)) is { } logFolder)
+        {
+            Directory.CreateDirectory(logFolder);
+        }
+
+        using StreamWriter? log = run.LogPath is null
+            ? null
+            : new StreamWriter(run.LogPath, append: false, new UTF8Encoding(false)) { NewLine = "\n" };
+
+        var gate = new object();
+        var tail = new Queue<string>(TailLines);
+
+        void Take(string? line)
+        {
+            if (line is null)
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                log?.WriteLine(line);
+
+                if (tail.Count == TailLines)
+                {
+                    tail.Dequeue();
+                }
+
+                tail.Enqueue(line);
+                run.OnLine?.Invoke(line);
+            }
+        }
+
+        using var process = new Process { StartInfo = start };
+        process.OutputDataReceived += (_, e) => Take(e.Data);
+        process.ErrorDataReceived += (_, e) => Take(e.Data);
+
+        process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        bool cancelled = false;
+
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+            await StopAsync(process, run.Grace).ConfigureAwait(false);
+        }
+
+        lock (gate)
+        {
+            return new ServerResult(process.ExitCode, cancelled, [.. tail]);
+        }
+    }
+
+    private static async Task StopAsync(Process process, TimeSpan grace)
+    {
+        using var deadline = new CancellationTokenSource(grace);
+
+        try
+        {
+            await process.WaitForExitAsync(deadline.Token).ConfigureAwait(false);
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            // 스스로 끝나지 않았다. 아래에서 종료시킨다.
+        }
+
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        {
+            // 기다리는 사이에 끝났다.
+        }
+
+        await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+    }
+}
