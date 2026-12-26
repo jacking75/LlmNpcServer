@@ -212,6 +212,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
         _engine.Open(StartTick);
         CopyBalances();
         StartSeries();
+
         scenario.SkipTo(new Tick(StartTick));
         sim.Authority = this;
     }
@@ -248,9 +249,9 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
         if (!Intercept(in command, now))
         {
-            long started = Stopwatch.GetTimestamp();
+            Cost started = Cost.Now;
             amount = _engine.BeginWork(command.Npc.Value, command.Correlation.Value, command.Item, command.Amount, now.Value);
-            _costTicks += Stopwatch.GetTimestamp() - started;
+            Charge(started);
         }
 
         return true;
@@ -266,9 +267,9 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
         if (Fault is null)
         {
-            long started = Stopwatch.GetTimestamp();
+            Cost started = Cost.Now;
             _engine.FinishWork(npc, correlation.Value, now.Value);
-            _costTicks += Stopwatch.GetTimestamp() - started;
+            Charge(started);
         }
 
         return true;
@@ -284,9 +285,9 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
         if (!Intercept(in command, now))
         {
-            long started = Stopwatch.GetTimestamp();
+            Cost started = Cost.Now;
             _engine.Change(command.Npc.Value, command.Correlation.Value, command.Item, command.Amount, now.Value);
-            _costTicks += Stopwatch.GetTimestamp() - started;
+            Charge(started);
         }
 
         return true;
@@ -311,7 +312,9 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
         else if (command.Kind == NpcCommandKind.Speak && command.Priority == CommandPriority.Cosmetic && Fault is null)
         {
             // 급한 외침(Critical)은 상대가 없다. 말 걸기만 대화로 센다.
+            Cost started = Cost.Now;
             _engine.Talk(npc, command.Archetype.Value, now.Value);
+            Charge(started);
         }
     }
 
@@ -345,7 +348,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     /// <inheritdoc/>
     public void EndTick(Tick now)
     {
-        long started = Stopwatch.GetTimestamp();
+        Cost started = Cost.Now;
 
         if (!_synced)
         {
@@ -380,8 +383,10 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
             }
         }
 
+        // 구경꾼의 질문에 답한 시간은 세계의 비용이 아니다.
+        Charge(started);
+        CloseTick();
         Answer();
-        CloseTick(Stopwatch.GetTimestamp() - started);
     }
 
     /// <summary>

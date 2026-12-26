@@ -261,6 +261,7 @@
           "costP50Ms": { "type": "number" },
           "costP99Ms": { "type": "number" },
           "costMaxMs": { "type": "number" },
+          "costBytesPerTick": { "type": "integer" },
           "broken": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },

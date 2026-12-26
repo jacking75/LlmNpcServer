@@ -80,7 +80,7 @@
 - [x] V2-403: 제한된 생산·소비·레시피·재고·거래·가격 정책 및 시장 ledger; NPC는 계획을 제출하고 성공/실패 이벤트를 받음. — **완료 2026-12-26 16:27 KST** · docs/reference_link.html §14 · docs/v2/DESIGN.md §10.3 · src/Npc.World/WorldEngine.Trade.cs · tests/Npc.Tests/World/WorldTradeTests.cs
 - [x] V2-404: no-LLM 100~1,000 NPC 마을 demo와 공급 중단/복구 scenario, 재고 수지·원장 invariant 테스트. — **완료 2026-12-26 16:27 KST** · samples/worlds/market-town/scenarios · tests/Npc.Tests/World/WorldSupplyTests.cs. NPC 40~1,000명에서 시나리오와 대조군이 통과했다
 - [ ] V2-405: World Studio 경제·이벤트 이력·가상 시간 제어. 비교 시나리오 A/B와 headless acceptance. 기존 Forecast/Preview/Compare에 경제 가정·재고/거래 원장·가격과 공급 쇼크의 변화 근거 추가.
-- [ ] V2-406: 기존 10Hz NPC runtime과 별도 경제 업데이트 비용 측정. world state 벽시계/LLM 의존 금지.
+- [x] V2-406: 기존 10Hz NPC runtime과 별도 경제 업데이트 비용 측정. world state 벽시계/LLM 의존 금지. — **완료 2026-12-26 18:17 KST** · docs/measurements/v2/world_cost.csv · tests/Npc.Tests/World/WorldCostLoadTests.cs · docs/reference_metrics.html §15
 
 **Gate:** 독립 세계에서 플레이어가 없어도 거래/생산/소비/시간이 지속되고 재시작 뒤 중복 없이 복구. 여러 상황의 인과 관계를 게임 화면과 데이터에서 확인 가능. 실패/차단 대조군 필수.
 

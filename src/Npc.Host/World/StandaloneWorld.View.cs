@@ -6,10 +6,12 @@ namespace Npc.Host.World;
 
 /// <summary>독립 세계의 상태 한 장.</summary>
 /// <param name="CostP50Ms">세계 갱신이 드라이버 틱에 쓴 시간. NPC 틱의 p50·p99 와 다른 값이다.</param>
+/// <param name="CostBytesPerTick">세계 갱신이 드라이버 틱마다 할당한 평균 바이트. NPC 틱의 <c>bytesPerTick</c>(목표 0)과 다른 값이다.</param>
 /// <param name="Broken">깨진 원장 규칙. 비어 있어야 정상이다.</param>
 public sealed record WorldStatusView(
     string WorldId, long Tick, int Epoch, long Seq, long DurableSeq, string Start, long StartTick, string? Fault,
-    int Residents, string StateHash, double CostP50Ms, double CostP99Ms, double CostMaxMs, IReadOnlyList<string> Broken);
+    int Residents, string StateHash, double CostP50Ms, double CostP99Ms, double CostMaxMs, long CostBytesPerTick,
+    IReadOnlyList<string> Broken);
 
 /// <summary>재화 하나의 수지. <paramref name="Held"/> = 초기 + 생산 − 소비 − 폐기 이다.</summary>
 public sealed record GoodView(string Id, long Initial, long Produced, long Consumed, long Discarded, long Held);
@@ -42,8 +44,15 @@ internal sealed partial class StandaloneWorld
     private readonly long[] _costs = new long[CostSamples];
     private int _asked;
     private volatile bool _closed;
-    private long _costTicks;
+    private Cost _cost;
     private long _costCount;
+    private long _costBytes;
+
+    /// <summary>드라이버 스레드가 여기까지 쓴 시간과 할당.</summary>
+    private readonly record struct Cost(long Ticks, long Bytes)
+    {
+        public static Cost Now => new(Stopwatch.GetTimestamp(), GC.GetAllocatedBytesForCurrentThread());
+    }
 
     /// <summary>
     /// 틱 경계에서 읽는다. 한 틱에 하나씩만 답한다. 줄이 찼으면 null 이다.
@@ -93,7 +102,8 @@ internal sealed partial class StandaloneWorld
 
         return new WorldStatusView(
             _def.WorldId, State.Tick, State.Epoch, State.Seq, _store.DurableSeq, Start.ToString(), StartTick, Fault,
-            State.Residents.Length, State.Hash(), At(0.5), At(0.99), At(1), State.CheckInvariants());
+            State.Residents.Length, State.Hash(), At(0.5), At(0.99), At(1),
+            _costCount == 0 ? 0 : _costBytes / _costCount, State.CheckInvariants());
     }
 
     /// <summary>경제 한 장.</summary>
@@ -138,7 +148,7 @@ internal sealed partial class StandaloneWorld
         WorldStatusView s = Status();
         log.WriteLine(
             $"world {s.WorldId} · epoch {s.Epoch} · 기록 {s.Seq} (확정 {s.DurableSeq}) · 해시 {s.StateHash[..12]} · "
-            + $"갱신 p50 {s.CostP50Ms:0.###}ms · p99 {s.CostP99Ms:0.###}ms · max {s.CostMaxMs:0.###}ms");
+            + $"갱신 p50 {s.CostP50Ms:0.###}ms · p99 {s.CostP99Ms:0.###}ms · max {s.CostMaxMs:0.###}ms · {s.CostBytesPerTick}B/틱");
 
         foreach (GoodView g in Economy().Goods)
         {
@@ -176,9 +186,17 @@ internal sealed partial class StandaloneWorld
         }
     }
 
-    private void CloseTick(long elapsed)
+    /// <summary>시작한 때부터 지금까지를 이번 틱의 비용에 더한다.</summary>
+    private void Charge(Cost started)
     {
-        _costs[_costCount++ % CostSamples] = _costTicks + elapsed;
-        _costTicks = 0;
+        Cost now = Cost.Now;
+        _cost = new Cost(_cost.Ticks + now.Ticks - started.Ticks, _cost.Bytes + now.Bytes - started.Bytes);
+    }
+
+    private void CloseTick()
+    {
+        _costs[_costCount++ % CostSamples] = _cost.Ticks;
+        _costBytes += _cost.Bytes;
+        _cost = default;
     }
 }

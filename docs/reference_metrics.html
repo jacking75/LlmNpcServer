@@ -704,10 +704,10 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <tbody>
           <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge ok">구현됨</span></td><td>v1 실행 파일과 번갈아 12쌍. 틱 p99 중앙값 1.448ms → 1.391ms(비 0.961)로 회귀 10% 이내다. 오버런이 난 회차는 양쪽 다 12회 중 9회, 틱 할당은 양쪽 다 0. 아래에 조건과 SDK 비용이 있다. 전량 매트릭스는 재지 않았다</td></tr>
           <tr><td>P02 · 단계적 규모</td><td><span class="badge warn">예정</span></td><td>1천 → 5천 → 1만 → 5만. active·remote·dormant 분포와 이벤트 밀도를 같이 적는다</td></tr>
-          <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">예정</span></td><td>시간·재고·인구·통화의 합과 메모리</td></tr>
+          <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">부분</span></td><td>난수로 흔든 회차와 게임 6일 회차에서 재고·인구·통화의 합이 맞고 음수가 없다(<code>WorldLedgerTests</code> · <code>WorldSupplyTests</code> · <code>WorldFidelityTests</code>). <strong>한 시간·하루를 이어 돌린 회차와 메모리 추이는 잰 적이 없다</strong></td></tr>
           <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge warn">예정</span></td><td>가짜 모델로 차단·지연·초과를 만든다</td></tr>
-          <tr><td>P05 · 재생 해시</td><td><span class="badge ok">구현됨</span></td><td>같은 시드로 돌린 두 회차의 <code>resultHash</code>(<code>link.jsonl</code> 의 SHA-256)가 같고, 조건을 바꾸면 달라진다. <code>npc world replay</code> 는 기록을 다시 흘려 명령이 같은지 보고, 다르면 처음 갈라진 명령을 짚는다. 여기까지는 NPC 런타임이고 독립 세계와 사회의 기록은 아직이다</td></tr>
-          <tr><td>P06 · 공급 중단의 인과</td><td><span class="badge warn">예정</span></td><td>공급 중단과 복구가 재고·가격·행동에 미치는 방향</td></tr>
+          <tr><td>P05 · 재생 해시</td><td><span class="badge ok">구현됨</span></td><td>같은 시드로 돌린 두 회차의 <code>resultHash</code>(<code>link.jsonl</code> 의 SHA-256)가 같고, 조건을 바꾸면 달라진다. <code>npc world replay</code> 는 기록을 다시 흘려 명령이 같은지 보고, 다르면 처음 갈라진 명령을 짚는다. 독립 세계는 저널을 다시 재생하면 원장·관계·기억·역사의 해시가 같고, 다른 하루를 재생하면 다르다</td></tr>
+          <tr><td>P06 · 공급 중단의 인과</td><td><span class="badge ok">구현됨</span></td><td>주민 100명·게임 6일. 농장 길을 이틀 막으면 빵의 재고가 줄고 값이 오르고 덜 먹고, 주민이 장에 덜 가고 들에 더 나간다. 열면 돌아온다. 대조군은 막지 않은 회차와 끝까지 막은 회차다. <strong>방향만 판정한다</strong> — 표본 마을의 수치이지 일반화할 값이 아니다</td></tr>
           <tr><td>P08 · 소유권 이전</td><td><span class="badge warn">예정</span></td><td>중복·순서 역전·중단·재시도</td></tr>
           <tr><td>U01~U10 · 사용성</td><td><span class="badge warn">예정</span></td><td>표본이 작아 방향만 본다</td></tr>
         </tbody>
@@ -723,6 +723,24 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         </tbody>
       </table></div>
       <p>p99 는 회차별 값의 중앙값이다. 오버런은 v1 부터 있던 것이다. 500 NPC 로 따로 본 6회에서 5ms 를 넘긴 틱은 매번 첫 틱 하나였고, 그 값(10~21ms)이 예산 20ms 의 언저리라 기계가 바쁘면 넘는다.</p>
+
+      <h3>독립 세계의 경제가 쓰는 비용</h3>
+      <p><code>--world</code> 를 켜면 NPC 틱이 느려지는가를 켠 채와 끈 채로 번갈아 돌려 쟀다. 표본 마을(5,000명은 장소의 정원만 늘린 것), 120배속, 7,200틱(게임 하루)이고 “10Hz” 는 진짜 속도로 60초다. 원자료는 <code>docs/measurements/v2/world_cost.csv</code>, 다시 재는 테스트는 <code>WorldCostLoadTests</code>(<code>Load</code>)다. NPC 틱은 틱 루프 스레드가, 경제 갱신은 게임서버 자리의 드라이버 스레드가 쓰므로 <strong>더하지 않고 따로 읽는다.</strong></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>조건</th><th>회차</th><th>NPC 틱 p99 끔 → 켬</th><th>20ms 를 넘긴 틱</th><th>틱 안의 할당</th><th>경제 갱신 p50 / p99 / 최대</th><th>경제 갱신의 할당</th></tr></thead>
+        <tbody>
+          <tr><td>1,000명 · 최고 속도</td><td>3쌍</td><td>0.050 → 0.038ms</td><td>0</td><td>0</td><td>0.006 / 0.041 / 35.6ms</td><td>틱당 2.9KB</td></tr>
+          <tr><td>5,000명 · 최고 속도</td><td>3쌍</td><td>0.672 → 1.444ms</td><td>0</td><td>0</td><td>0.080 / 0.413 / 92.9ms</td><td>틱당 15KB</td></tr>
+          <tr><td>5,000명 · 10Hz</td><td>1쌍</td><td>0.668 → 0.351ms</td><td>0</td><td>0</td><td>0.003 / 5.025 / 11.7ms</td><td>틱당 18KB</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>p50 과 p99 는 회차별 값의 중앙값, 최대는 전체에서 가장 큰 값이다. 할당은 첫 회차의 첫 틱에 88바이트가 한 번 있었고 그 뒤로는 0 이다.</li>
+        <li>최고 속도의 5,000명에서는 두 스레드가 쉬지 않고 같이 돌아 NPC 틱의 p99 가 두 배쯤 된다. 예산(20ms)의 7% 다. 진짜 속도에서는 늘지 않았으나 <strong>한 쌍뿐이라 방향만 읽는다.</strong></li>
+        <li>경제 갱신은 고르지 않다. 경제 마감(120배속에서 300틱에 한 번)에 몰린다. 최고 속도의 최대값 둘은 각 구간 첫 회차에서 나왔다.</li>
+        <li>경제 갱신이 할당하는 것은 저널에 남길 기록이다(5,000명에서 틱당 26~35건). 틱 루프 밖이다.</li>
+        <li>다른 작업이 같이 도는 기계라 절대값은 기계 상태만큼 움직인다. 디스크에 남기는 비용은 넣지 않았다 — <code>world_storage.csv</code> 와 <code>docs/v2/WORLD_STORAGE.md</code> 에 있다. 한 시간·하루짜리 회차는 잰 적이 없다.</li>
+      </ul>
 
       <h3>SDK 가 게임 루프에서 쓰는 비용</h3>
       <p><code>Npc.Sdk</code> 로 게임 프로세스 안에서 돌렸을 때 게임 스레드가 한 프레임에 쓰는 시간이다. 7회의 중앙값이고, 원자료는 <code>docs/measurements/v2/embedded_tick.csv</code>, 다시 재는 테스트는 <code>EmbeddedLoadTests</code>(<code>Load</code>)다. “틱 알리기” 는 잠금 보조에서 NPC 틱이 끝나기를 기다리는 시간을 품는다. 같은 조건으로 12분 전에 잰 회차에서는 첫 줄의 p99 가 0.390ms 였다 — 기계 상태만큼 움직이는 값이다.</p>
