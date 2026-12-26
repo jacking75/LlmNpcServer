@@ -28,6 +28,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 | 플랜 검증·수선·설명 | `plan_validate` · `plan_repair` · `plan_narrate` |
 | 버킷 상태 | `bucket_status` |
 | 세계 선언(`world.json`) | `world_validate` · `world_diff` · `world_inspect` → (쓰기) `world_build` |
+| 돌리지 않고 하루를 셈하기 (가정) | `world_forecast` |
 | 세계를 돌려 보고 까닭 찾기 | `world_preview` · `world_test` · `world_compare` · `world_explain` |
 | 돌고 있는 서버 | `server_status` · `server_metrics` · `server_npc` · `server_npcs` |
 | 규칙·문서 찾기 | `docs_search` · 리소스 `npc://context`·`npc://rules` |

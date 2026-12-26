@@ -42,6 +42,7 @@ public sealed class McpToolTests
         "world_validate",
         "world_diff",
         "world_inspect",
+        "world_forecast",
         "world_preview",
         "world_test",
         "world_compare",

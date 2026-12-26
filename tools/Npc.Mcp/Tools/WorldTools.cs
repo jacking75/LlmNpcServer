@@ -45,6 +45,21 @@ public sealed class WorldTools
     public string Inspect([Description("world.json 이 있는 폴더")] string folder) =>
         CliShell.World(_options, "inspect", [folder]);
 
+    /// <summary>돌리지 않고 하루를 셈한다.</summary>
+    /// <param name="folder">세계 폴더.</param>
+    /// <param name="npc">NPC 이름이나 번호.</param>
+    /// <param name="bucket">시간대·지역·기후.</param>
+    [McpServerTool(Name = "world_forecast")]
+    [Description(
+        "NPC 하나의 하루를 서버를 띄우지 않고 셈한다 — 시간표, 할 수 있는 행동과 조건, 상황이 바뀔 때의 반응. "
+        + "전부 가정(certainty: assumed)이다. assumptions 와 limits 를 빼고 사실처럼 옮기지 않는다. "
+        + "실제로 어떻게 되는지는 world_preview 로 돌려 본다.")]
+    public string Forecast(
+        [Description("world.json 이 있는 폴더")] string folder,
+        [Description("NPC 이름이나 번호. 예: blacksmith_02")] string npc,
+        [Description("상황 `<시간대>.<지역 상태>.<기후>`. 예: Night.War.Storm. 비우면 평소")] string? bucket = null) =>
+        CliShell.World(_options, "forecast", [folder], "--npc", npc, Name(bucket, "--bucket"), bucket);
+
     /// <summary>격리해서 하루를 돌린다.</summary>
     /// <param name="folder">세계 폴더.</param>
     /// <param name="scenario">시나리오.</param>

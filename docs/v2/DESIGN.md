@@ -137,7 +137,7 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | Studio 의 플레이는 `world run` 과 같은 `LiveRun` 이고 주소 파일(`state/server.json`)도 같다. 한 세계에 서버 하나다 | 터미널에서 띄운 서버를 Studio 가 보고, 그 반대도 된다 |
 | Studio 의 견주기(`/runs`)는 세계 폴더의 `reports/` 를 읽고 쓴다. 회차를 돌리고(`WorldRunner`) 견주고(`RunComparison`) 설명하는(`DecisionExplainer`) 것은 전부 `Npc.WorldSpec.Runs` 다. NPC 의 두 하루는 `RunTimeline` 이 `link.jsonl` 에서 뽑는다 | CLI 로 만든 회차를 Studio 가 열고 그 반대도 된다. 같은 결정에 두 답이 나오지 않는다 |
 | 예상과 가정은 화면에서 "가정 기반" 으로 표시한다. 하루 미리보기와, 대역이 답한 회차의 결과가 그렇다 | 실제 게임은 다르게 답할 수 있다 |
-| MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
+| MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_forecast` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
 | MCP 는 서버 실행 파일과 출력 경로를 인자로 받지 않는다. `world_preview` 는 회차의 이름만 받는다 | 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓰는 길을 막는다 |
 
 **예상(`npc.world.forecast/1`)** 은 서버를 띄우지 않고 셈한 것이라 전부 `"certainty": "assumed"` 다. 셈은 `Npc.Narrative` 의 `DayForecast` · `ReactionForecast` · `PlacementForecast` 가 하고 `npc forecast` · Studio 와 같은 시간표가 나온다.
