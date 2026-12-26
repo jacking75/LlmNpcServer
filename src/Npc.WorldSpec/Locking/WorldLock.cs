@@ -276,6 +276,13 @@ public sealed class WorldLock
 
             if (Next(section, used, space) is not { } next)
             {
+                if (section == LockSection.Actions && old.Retired.IsEmpty)
+                {
+                    // 지운 이름 탓이 아니라 그냥 많은 것이다. 번호 이야기를 하면 엉뚱한 것을 고친다.
+                    bag.Error("W302", $"/{key}", $"행동을 {names.Length}개 적었다. 이 세계가 더할 수 있는 번호는 {i}개뿐이다.");
+                    break;
+                }
+
                 bag.Error(
                     section == LockSection.States ? "W303" : "W308",
                     section == LockSection.Places ? string.Empty : $"/{key}/{i}",

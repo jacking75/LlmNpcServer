@@ -57,7 +57,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
   "worldId": "my-village",
   "sourceSha256": "world.json 의 SHA-256",
   "lockSha256": "…",
-  "compilerVersion": 1,
+  "compilerVersion": 2,
   "seed": 42, "timeScale": 60, "initialHour": 7, "npcs": 60,
   "masterdata": "masterdata", "planstore": null,
   "structuralHash": "…", "contentHash": "…",

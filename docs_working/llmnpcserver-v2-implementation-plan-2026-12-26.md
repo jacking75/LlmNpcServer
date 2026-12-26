@@ -46,7 +46,7 @@
 - [x] V2-112 (보충): WorldSpec 진단 코드 체계, `--json` 출력 봉투, 종료 코드 규약과 golden fixture 드리프트 테스트. 기존 `FixHints` 와 한 체계로 잇는다 (§5.5). — **완료 2026-12-26 14:24 KST** · `src/Npc.WorldSpec/Diagnostics/` · `docs/v2/DIAGNOSTICS.md`(생성물) · `tests/Npc.Tests/WorldSpec/DiagnosticCatalogTests.cs` · `tests/golden/world/envelope.json`. 코드 구간에 W6xx(실행·산출물)를 더했다
 - [ ] V2-113 (보충): 에이전트 팩(`docs/llm/` SKILL·RECIPES, `AGENTS.md` 포인터)에 world 워크플로 추가, `tests/agent-bench` 과제로 측정 (§8).
 - [x] V2-114 (보충 · 결정 D2): 2단 플래그. 코어 플래그 25개는 빌드 고정으로 두고, 나머지는 세계의 `world_flags.json` 에서 실행 시 읽는다. 예제 마을의 콘텐츠 해시·프리픽스 SHA·리플레이가 변경 전과 같아야 한다 (§2.2). — **완료 2026-12-26 14:32 KST** · `WorldDefinedFlagTests` · `CoreVocabularyTests` · 콘텐츠·구조 해시와 리플레이 day·siege 동일 · 플래그를 바꾼 60 NPC 세계가 재빌드 없이 기동 · 5,000 NPC 회차 bytes/tick 0
-- [ ] V2-115 (보충 · 결정 D11): 사용자 정의 액션. 세계 선언의 액션 정의를 `actions.json` 으로 컴파일한다. 40개 상한, 코어 액션 이름 보존, 게임 대역과 4단 검증이 새 액션을 데이터만으로 처리하는지 확인 (§5.3).
+- [x] V2-115 (보충 · 결정 D11): 사용자 정의 액션. 세계 선언의 액션 정의를 `actions.json` 으로 컴파일한다. 40개 상한, 코어 액션 이름 보존, 게임 대역과 4단 검증이 새 액션을 데이터만으로 처리하는지 확인 (§5.3). — **완료 2026-12-26 16:30 KST** · tests/Npc.Tests/WorldSpec/CustomActionTests.cs (명령 6종 루프백 실행 · 폴백 4단 검증 · few-shot · W411), WorldCompilerTests 의 W302·W205·W406. win-x64 배포 zip 을 풀어 dotnet 없는 PATH 에서 상태 1·액션 2 를 더한 세계를 이틀 실행: 새 액션의 명령 16+16건, 타임아웃 0. 미실시: Linux 배포(V2-903), LLM 을 켠 플랜 생성 통과율(유료)
 
 **Gate:** 깨끗한 배포에서 1-command 데모, 새 60 NPC 세계를 실행, valid~invalid 대조, 변환 해시/ID 안정. **내부 코드를 읽지 않고 구조·예상 하루를 설명하고, 상황 변경 후 실제 Preview 결과와 비교해 이유를 찾아야 한다(U06~U09).** 불확실한 예상은 명시하고 Preview의 원본 무영향 검증. (보충) 사용자 정의 상태·액션이 엔진 재빌드 없이 돈다(U10). 기존 v1 회귀 없음.
 
@@ -776,7 +776,7 @@ MyVillage/
 | `states[]` (결정 D2) | 그 세계 `world_flags.json` 의 세계 정의 플래그 | 코어 25개와 이름·bit 가 겹치면 실패. 한도 39개. **아이템이나 장소가 세우지 않는 상태는 실행에서 서지 않으므로** 빌드에서 실패시킨다 |
 | `items[]` | `items.json` 의 `items` (`code` · `category` · `grants` · `stack`) | `grants` 는 코어 플래그나 세계가 정의한 상태를 가리킨다. 없는 이름은 참조 오류다 |
 | `recipes[]` | `items.json` 의 `recipes` (`workplace_type` · `inputs` · `outputs` · `duration_s`) | `gameMinutes` 는 `duration_s` 로 환산한다. 입력·출력 아이템이 있어야 한다 |
-| `actions[]` (결정 D11) | `actions.json` (`requires` · `forbids` · `grants` · `clears` · `duration` · `emits` · `completes_on` · `fails_on`) | 내장 액션과 합쳐 40개 상한. 내보내는 명령은 기존 `NpcCommandKind` 12종 안에서 고른다 — 새 명령 종류는 계약 변경이라 범위 밖이다. `MoveTo` · `Gather` 는 엔진이 이름으로 찾으므로 지우거나 바꿀 수 없다 |
+| `actions[]` (결정 D11) | `actions.json` (`requires` · `forbids` · `grants` · `clears` · `duration` · `emits` · `completes_on` · `fails_on`) | 내장 액션과 합쳐 40개 상한. 내보내는 명령은 기존 `NpcCommandKind` 12종 가운데 여섯(`MoveTo` · `Interact` · `InventoryChange` · `SetVisualState` · `PlayAnimation` · `Speak`)이다. 대상 NPC 가 필요한 것과 엔진이 쓰는 것은 뺐다. 새 명령 종류는 계약 변경이라 범위 밖이다. `MoveTo` · `Gather` 는 엔진이 이름으로 찾으므로 지우거나 바꿀 수 없다 |
 | `professions[]` | `archetypes.json` (`allowed_actions` · `home_poi_type` · `workplace_poi_type` · `primary_recipes` · `default_goals` · `initial_inventory` · `fallback_plan` · `population_weight`) | `count` 에서 `population_weight` 를 역산한다 (합 1.0 — V5). 버킷 수는 직업 수 × 72 다 |
 | `professions[].allowedActions` | `allowed_actions` | 내장 액션(현재 37개)의 별칭이거나 `actions[]` 에서 정의한 액션. 합쳐서 40개 상한이다 |
 | `professions[].fallback` | `fallback_plans.json` (직업당 1개) | v1 폴백은 전부 순환(`loop: true`)이고 실패 스텝을 건너뛴다. 교착·도달 불가를 빌드에서 본다 |
@@ -1249,7 +1249,7 @@ npc world replay reports/day-cycle/events.jsonl
 | 단순한 선언이 코어 어휘에서 샌다 | 코어 플래그·POI 역할·버킷 축은 여전히 빌드 고정이다 (§2.2) | 풀리지 않는 선언은 진단으로 실패시킨다. 한계를 개념 지도에 적는다 | 사용자가 `world.json` 대신 생성된 masterdata 를 열어 고치기 시작한다 |
 | 2단 플래그가 플랜 해시를 흔든다 | 이름 ↔ bit 변환이 20여 개 파일에 퍼져 있고 구조 해시가 enum 을 순회한다 (V2-114) | 예제 마을의 `ContentHash` · 프리픽스 SHA · 리플레이 동일을 완료 조건으로 건다 | 데모 플랜 팩이 미적중으로 돌아 캐시 적중률이 떨어진다 |
 | 선언한 상태가 실행에서 서지 않는다 | 런타임은 액션의 `grants` 를 적용하지 않는다. 플래그는 아이템·장소 이벤트로만 선다 (§5.3) | 세우는 아이템·장소가 없는 상태를 빌드에서 막는다. 직접 세우는 이벤트는 D12 에서 정한다 | 검증은 통과하는데 같은 NPC 가 재계획 큐에 계속 올라온다 |
-| 사용자 정의 액션이 프롬프트와 어긋난다 | 프리픽스가 액션 카탈로그에서 나오고 few-shot 은 preset 액션으로 쓰여 있다 (V2-115) | no-LLM 경로를 먼저 완성한다. LLM 을 켠 세계는 few-shot 을 그 세계의 액션으로 검토하게 안내한다 | 새 세계의 플랜 생성 통과율이 예제 마을보다 크게 낮다 |
+| 사용자 정의 액션이 프롬프트와 어긋난다 | 프리픽스가 액션 카탈로그에서 나오는데 few-shot 이 preset 의 직업·액션으로 쓰여 있었다 (V2-115) | no-LLM 경로를 먼저 완성한다. few-shot 은 컴파일러가 그 세계의 폴백으로 만든다. 전부 평온한 아침이라 다른 상황의 플랜을 먼저 검수하게 안내한다 (`docs/v2/ADVANCED.md`) | 새 세계의 플랜 생성 통과율이 예제 마을보다 크게 낮다 |
 | 새 세계의 첫 하루가 밋밋하다 | 새 세계는 플랜이 없어 폴백만 돈다 (§5.3) | preset 폴백의 품질에 투자한다. `world build` 가 플랜 상태를 말해 준다 | U01 · U02 는 통과하는데 "NPC 가 하는 일이 없다" 는 반응 |
 | 원천이 둘이 된다 | Studio 는 지금 masterdata JSON 을 직접 고치고, WorldSpec 에서는 그 파일이 생성물이다 | 프로젝트마다 원천은 하나다 — WorldSpec 프로젝트는 선언, `import-v1` 프로젝트는 masterdata. 생성물 폴더는 읽기 전용으로 연다 | 빌드할 때마다 손편집이 사라진다는 보고 |
 | 조립 추출이 회귀를 만든다 | 조립이 한 파일 2,206줄에 모여 있다 (V2-201) | 단위별로 옮기고 단계마다 리플레이 일치와 부하를 본다 | `ReplayTests` 불일치, 기동 순서에 의존하는 테스트의 간헐 실패 |

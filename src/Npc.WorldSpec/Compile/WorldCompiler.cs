@@ -30,7 +30,7 @@ public sealed record CompiledWorld(
 public static class WorldCompiler
 {
     /// <summary>생성물의 모양이 바뀌면 올린다. manifest 에 적힌다.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>직업 하나의 버킷 수.</summary>
     public const int BucketsPerProfession = BucketKey.PerArchetype;
@@ -66,8 +66,12 @@ public static class WorldCompiler
             return null;
         }
 
+        // 잠금은 문서만 보고 번호를 매긴다. 몇 번째 줄인지는 원천이 안다.
+        var numbering = new DiagnosticBag();
         WorldLock @lock = (existing ?? WorldLock.Empty(source.Document.World.Id, PresetBase.Ref))
-            .Assign(source.Document, PresetBase.Space, bag);
+            .Assign(source.Document, PresetBase.Space, numbering);
+
+        bag.AddRange(numbering.Items.Select(d => d.Pointer.Length == 0 ? d : d with { Line = source.LineOf(d.Pointer) }));
 
         if (WorldResolver.Resolve(source, @lock, bag) is not { } world || bag.HasErrors)
         {
@@ -107,12 +111,19 @@ public static class WorldCompiler
             // 폴백 없이 먼저 읽는다. 폴백까지 한 번에 읽으면 처음 걸린 하나에서 던져 나머지를 볼 수 없다.
             string fallbacks = MasterDataWriter.Fallbacks(world);
 
-            if (!CheckFallbacks(world, fallbacks, MasterDataLoader.Load(directory), bag))
+            MasterDataSet vocabulary = MasterDataLoader.Load(directory);
+
+            if (!CheckFallbacks(world, fallbacks, vocabulary, bag))
             {
                 return null;
             }
 
             Write(directory, "fallback_plans.json", Encoding.UTF8.GetBytes(fallbacks));
+
+            foreach ((string name, string text) in FewShotWriter.Render(world, fallbacks, vocabulary))
+            {
+                Write(directory, name, Encoding.UTF8.GetBytes(text));
+            }
 
             foreach (MasterDataViolation violation in MasterDataValidator.Validate(directory).Violations)
             {

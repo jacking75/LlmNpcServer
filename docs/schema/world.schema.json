@@ -512,7 +512,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1440,
-            "description": "걸리는 게임 시간(분). `MoveTo` 는 거리가 정하므로 기다리는 한도로만 쓴다."
+            "description": "걸리는 게임 시간(분). 예상과 기다리는 한도에 쓴다. `MoveTo` 는 거리가 정하고, 게임 대역은 연출(`SetVisualState` · `PlayAnimation` · `Speak`)을 곧바로 끝낸다."
           }
         },
         "additionalProperties": false,

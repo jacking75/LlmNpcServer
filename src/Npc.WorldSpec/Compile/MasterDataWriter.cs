@@ -418,10 +418,10 @@ internal static class MasterDataWriter
 
     private static JsonArray List(IEnumerable<JsonObject> rows) => [.. rows];
 
-    private static JsonArray Names(IEnumerable<string> names) => [.. names.Select(n => (JsonNode)n)];
+    internal static JsonArray Names(IEnumerable<string> names) => [.. names.Select(n => (JsonNode)n)];
 
     private static JsonArray Slots(ImmutableSortedDictionary<string, int> slots) =>
         List(slots.Select(s => new JsonObject { ["item"] = s.Key, ["count"] = s.Value }));
 
-    private static string Text(JsonObject node) => node.ToJsonString(WorldEnvelope.Json) + "\n";
+    internal static string Text(JsonObject node) => node.ToJsonString(WorldEnvelope.Json) + "\n";
 }

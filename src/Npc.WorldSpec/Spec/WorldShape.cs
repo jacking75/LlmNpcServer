@@ -166,7 +166,7 @@ internal static class WorldShape
         new("visual", new TextShape("`SetVisualState` 에 싣는 모습. 기본 `Working`.") { Allowed = Visuals }),
         new("animation", Id("`PlayAnimation` 에 싣는 동작 이름.")),
         new("dialogue", Id("`Speak` 에 싣는 대사 주제.")),
-        new("gameMinutes", new NumberShape("걸리는 게임 시간(분). `MoveTo` 는 거리가 정하므로 기다리는 한도로만 쓴다.", 1, 1440), Required: true));
+        new("gameMinutes", new NumberShape("걸리는 게임 시간(분). 예상과 기다리는 한도에 쓴다. `MoveTo` 는 거리가 정하고, 게임 대역은 연출(`SetVisualState` · `PlayAnimation` · `Speak`)을 곧바로 끝낸다.", 1, 1440), Required: true));
 
     private static ObjectShape Profession() => new(
         "직업 하나.",

@@ -213,6 +213,7 @@ public sealed class WorldCompilerTests
         { "W207", "professions/4/fallback/1/args/poi", "\"gate\"", "/professions/4/fallback/1/args/poi" },
         { "W207", "professions/0/fallback/7/args/npc", "\"nearest:king\"", "/professions/0/fallback/7/args/npc" },
         { "W207", "professions/0/fallback/1", "\"farm\"", "/professions/0/fallback/1" },
+        { "W302", "actions", $"[{string.Join(',', Enumerable.Range(0, 30).Select(i => $$"""{"id":"idle_{{i}}","desc":"쉰다","command":"SetVisualState","gameMinutes":5}"""))}]", "/actions" },
         { "W302", "actions", $"[{string.Join(',', Enumerable.Range(0, 20).Select(i => $$"""{"id":"idle_{{i}}","desc":"쉰다","command":"SetVisualState","gameMinutes":5}"""))}]", "/actions" },
         { "W304", "professions/1/fallback", "[\"go_work\",\"work\"]", "/professions/1/fallback" },
         { "W305", "states", "[{\"id\":\"HasFood\",\"desc\":\"x\"}]", "/states/0/id" },
@@ -235,7 +236,7 @@ public sealed class WorldCompilerTests
         { "W503", "simulation/history", "true", "/simulation/history" },
     };
 
-    /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이 본다.</summary>
+    /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이, 경고인 W411 은 <c>CustomActionTests</c> 가 본다.</summary>
     [Fact]
     public void InvalidWorlds_CoverEverySemanticCode()
     {
@@ -243,7 +244,7 @@ public sealed class WorldCompilerTests
 
         Assert.All(
             DiagnosticCatalog.Entries.Select(e => e.Code)
-                .Where(c => c[1] is >= '2' and <= '5' && c is not ("W303" or "W308" or "W408")),
+                .Where(c => c[1] is >= '2' and <= '5' && c is not ("W303" or "W308" or "W408" or "W411")),
             c => Assert.Contains(c, covered));
     }
 

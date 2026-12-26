@@ -79,7 +79,7 @@ internal sealed class WorldResolver
 
         ImmutableArray<ResolvedRecipe> recipes = ResolveRecipes();
         ImmutableArray<ResolvedItem> items = ResolveItems();
-        CheckActions();
+        CheckActions(items);
         ImmutableArray<ResolvedProfession> professions = [.. _doc.Professions.Select(ResolveProfession)];
         CheckRaisedStates();
         CheckCapacity(professions);
@@ -300,7 +300,7 @@ internal sealed class WorldResolver
 
     // ---------------------------------------------------------------- 행동
 
-    private void CheckActions()
+    private void CheckActions(ImmutableArray<ResolvedItem> items)
     {
         for (int a = 0; a < _doc.Actions.Length; a++)
         {
@@ -355,6 +355,36 @@ internal sealed class WorldResolver
             if (action.Target is { } target)
             {
                 RequirePlaceFor(target, $"{pointer}/target", $"행동 '{action.Id}'", workplace: null);
+            }
+
+            CheckEffects(action, action.Grants, raise: true, $"{pointer}/grants", items);
+            CheckEffects(action, action.Clears, raise: false, $"{pointer}/clears", items);
+        }
+    }
+
+    /// <summary>
+    /// 행동이 적은 효과를 그 명령이 정말 일으키는가. 런타임은 <c>grants</c> 를 적용하지 않고 게임의 이벤트를 기다린다 —
+    /// 가진 것이 바뀌거나 도착했을 때다. 플랜 검증은 적힌 것을 믿으므로, 여기서 말해 주지 않으면 검증은 지나고 실행에서
+    /// 다음 행동이 조용히 건너뛰어진다. 연결한 게임이 스스로 그 이벤트를 보낼 수는 있어서 오류가 아니라 경고다.
+    /// </summary>
+    private void CheckEffects(
+        ActionSpec action, ImmutableArray<string> states, bool raise, string pointer, ImmutableArray<ResolvedItem> items)
+    {
+        bool gives = action.Command == nameof(NpcCommandKind.Interact) || action.Amount > 0;
+        bool holds = action.Command is nameof(NpcCommandKind.InventoryChange) or nameof(NpcCommandKind.Interact) && gives == raise;
+
+        for (int s = 0; s < states.Length; s++)
+        {
+            string state = states[s];
+            bool happens = _placeFlags.Contains(state)
+                ? action.Command == nameof(NpcCommandKind.MoveTo)
+                : holds && items.Any(i => i.Spec.Id == action.Item && i.Grants.Contains(state));
+
+            if (!happens && _doc.States.Any(d => d.Id == state))
+            {
+                _bag.Warn("W411", $"{pointer}/{s}",
+                    $"행동 '{action.Id}' 이 상태 '{state}' 을 {(raise ? "세운다" : "내린다")}고 적었지만 명령 `{action.Command}` 은 그것을 {(raise ? "세우지" : "내리지")} 않는다.",
+                    line: _source.LineOf($"{pointer}/{s}"));
             }
         }
     }
