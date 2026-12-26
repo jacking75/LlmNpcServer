@@ -718,6 +718,7 @@ public enum LinkByeCode : byte
         <tbody>
           <tr><td>시퀀스 리셋</td><td><strong>금지.</strong> 게임서버 프로세스가 사는 동안 시퀀스는 계속 증가한다. 재접속해도 이어 붙인다</td></tr>
           <tr><td>왜</td><td>수신 측은 <code>Sequence &lt;= LastEventSequence[npc]</code>인 이벤트를 <strong>중복으로 버린다</strong>(N7). 리셋하면 재접속 후 모든 이벤트가 버려지고 NPC가 영원히 멈춘다</td></tr>
+          <tr><td>다시 뜬 게임서버</td><td><strong>전에 보낸 것보다 큰 번호에서 시작한다.</strong> 1 부터 다시 매기면 NPC 서버가 중복으로 보고 버린다. <code>SessionEpoch</code> 은 핸드셰이크로 받기만 하고, 그것을 보고 기준을 다시 잡는 일은 <strong>아직 구현되어 있지 않다</strong>(v1 도 같다). C#·Python·C++ SDK 는 시각에서 번호를 시작하므로 따로 할 일이 없다. 직접 만든 게임서버가 1 부터 시작한다면 NPC 서버도 같이 다시 띄운다</td></tr>
           <tr><td>재동기화</td><td>게임서버가 <code>NpcSpawned</code>(전원) + 존 상태를 다시 보낸다. 새 시퀀스를 달고 나가므로 멱등하게 반영된다</td></tr>
           <tr><td>끊긴 동안 쌓인 명령</td><td><strong>버린다.</strong> 상관 ID는 이미 타임아웃으로 정리됐고, 뒤늦게 도착한 명령은 NPC를 과거로 되돌린다. <code>CommandsDropped</code>에 계상한다</td></tr>
           <tr><td>백오프</td><td>250ms → 500 → 1s → 2s → 4s 상한. 지터 없음(벽시계 영역이라 결정론이 필요 없다)</td></tr>
