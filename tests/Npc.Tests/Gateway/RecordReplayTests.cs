@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using System.Threading.Channels;
 using Npc.Contracts;
 using Npc.Gateway;
@@ -36,7 +37,7 @@ public sealed class RecordReplayTests
     {
         var events = Channel.CreateUnbounded<GameEvent>();
         var dispatched = new List<NpcCommand>();
-        var buffer = new StringWriter();
+        var buffer = new MemoryStream();
 
         await using var inner = new LoopbackGameServerLink(
             (in NpcCommand c, Tick t) => dispatched.Add(c),
@@ -60,10 +61,12 @@ public sealed class RecordReplayTests
             seen.Add(ev);
         }
 
+        await link.FlushAsync(CancellationToken.None);
+
         Assert.Equal(5, link.CommandsRecorded);
         Assert.Equal(5, link.EventsRecorded);
 
-        return new Recorded(buffer.ToString(), dispatched, seen);
+        return new Recorded(Encoding.UTF8.GetString(buffer.ToArray()), dispatched, seen);
     }
 
     /// <summary>T1-43 완료 조건 — 기록 파일에 DateTime 문자열 0 · 명령 수 == Stats.CommandsFlushed.</summary>
@@ -145,7 +148,7 @@ public sealed class RecordReplayTests
     public async Task Link_Swappable()
     {
         var events = Channel.CreateUnbounded<GameEvent>();
-        var buffer = new StringWriter();
+        var buffer = new MemoryStream();
 
         IGameServerLink[] links =
         [
@@ -166,6 +169,61 @@ public sealed class RecordReplayTests
 
             await link.DisposeAsync();
         }
+    }
+
+    /// <summary>
+    /// 틱 루프가 명령을 내고 이벤트를 배수하는 자리에서 할당하지 않는다. 줄마다 객체와 문자열을 만들어
+    /// 기록을 켠 회차의 틱 할당이 0 이 아니게 된 적이 있다.
+    /// </summary>
+    [Fact]
+    public void Recording_DoesNotAllocate()
+    {
+        var events = Channel.CreateBounded<GameEvent>(1_024);
+        var link = new RecordingGameServerLink(
+            new LoopbackGameServerLink((in NpcCommand c, Tick t) => { }, events.Reader),
+            Stream.Null);
+
+        void Exchange()
+        {
+            for (int i = 1; i <= 500; i++)
+            {
+                NpcCommand command = Command(i, (uint)i);
+                link.Enqueue(in command);
+                events.Writer.TryWrite(Event(i, i));
+                Assert.True(link.Events.TryRead(out _));
+            }
+
+            link.FlushAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        Assert.Equal(0, AllocationProbe.MinimumBytes(Exchange));
+    }
+
+    /// <summary>봉투를 손으로 쓰므로, 읽는 쪽 타입이 직렬화되는 모양과 한 글자도 다르지 않아야 한다.</summary>
+    [Fact]
+    public async Task RecordedLine_IsTheReadersShape()
+    {
+        NpcCommand command = Command(3, 7) with { TargetPos = new WorldPos(-1.25f, 1e-7f, 1e20f) };
+        GameEvent ev = Event(9, 4);
+        var buffer = new MemoryStream();
+        var events = Channel.CreateUnbounded<GameEvent>();
+        var link = new RecordingGameServerLink(
+            new LoopbackGameServerLink((in NpcCommand c, Tick t) => { }, events.Reader), buffer);
+
+        link.Enqueue(in command);
+        events.Writer.TryWrite(ev);
+        Assert.True(link.Events.TryRead(out _));
+        await link.FlushAsync(CancellationToken.None);
+
+        string[] expected =
+        [
+            JsonSerializer.Serialize(
+                new LinkRecord(RecordKind.Command, command, null), LinkRecordJsonContext.Default.LinkRecord),
+            JsonSerializer.Serialize(
+                new LinkRecord(RecordKind.Event, null, ev), LinkRecordJsonContext.Default.LinkRecord),
+        ];
+
+        Assert.Equal(expected, Encoding.UTF8.GetString(buffer.ToArray()).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Fact]

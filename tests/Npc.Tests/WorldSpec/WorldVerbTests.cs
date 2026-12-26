@@ -88,7 +88,10 @@ public sealed class WorldVerbTests : IDisposable
             TestPaths.At("planstore"), File.ReadAllText(Path.Combine(world, "state", "server.log")), StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>지켜보며 돌린 실행도 기록하면 격리 회차와 같은 폴더를 남긴다. 재생하면 같은 명령이 나온다.</summary>
+    /// <summary>
+    /// 지켜보며 돌린 실행도 기록하면 격리 회차와 같은 폴더를 남긴다. 재생하면 같은 명령이 나온다.
+    /// 기록은 틱 루프에서 적히므로, 적느라 틱이 할당하지도 않는다.
+    /// </summary>
     [Fact]
     [Trait("Category", "TestBed")]
     public void RunWithReport_LeavesARunThatReplays()
@@ -100,6 +103,9 @@ public sealed class WorldVerbTests : IDisposable
         (int code, _, string error) = DiagnosticCatalogTests.Run(
             "world", "run", world, "--no-dashboard", "--max-speed", "--report", report);
         Assert.True(code == 0, error);
+
+        JsonNode summary = JsonNode.Parse(File.ReadAllText(Path.Combine(report, "summary.json")))!;
+        Assert.Equal(0, (long)summary["timing"]!["bytesPerTick"]!);
 
         (code, _, error) = DiagnosticCatalogTests.Run("world", "replay", report);
         Assert.True(code == 0, error);
