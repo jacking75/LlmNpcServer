@@ -14,7 +14,7 @@ namespace Npc.Sdk;
 /// <para>
 /// <b>프레임마다 셋을 한다.</b> 게임에서 일어난 일을 알리고(<see cref="SubmitEvent"/> 와 <c>Report…</c>),
 /// 틱을 알리고(<see cref="PublishTick"/>), 나온 명령을 읽어 판정한다(<see cref="TryReadCommands"/>).
-/// 명령은 요청이다. 들어줄지는 게임이 정하고 <see cref="ReportDone"/> 이나 <see cref="ReportFailed"/> 로 답한다.
+/// 명령은 요청이다. 들어줄지는 게임이 정하고 <see cref="ReportDone(in NpcCommand)"/> 이나 <see cref="ReportFailed"/> 로 답한다.
 /// 답이 없으면 그 요청은 시간 초과로 실패한다.
 /// </para>
 ///
@@ -185,7 +185,15 @@ public sealed class NpcWorld : IAsyncDisposable
     /// 채집·제작처럼 물건이 생기는 일은 <see cref="ReportInventory"/> 를 먼저 부르고 이것으로 끝낸다.
     /// </summary>
     /// <param name="command">들어준 명령.</param>
-    public void ReportDone(in NpcCommand command)
+    public void ReportDone(in NpcCommand command) => ReportDone(in command, command.Amount);
+
+    /// <summary>
+    /// 요청을 들어줬고, 개수는 요청과 달랐다고 답한다. 두 개만 남은 물건을 다섯 개 달라고 했거나,
+    /// 게임 규칙이 거래의 방향을 정하는 경우다.
+    /// </summary>
+    /// <param name="command">들어준 명령.</param>
+    /// <param name="amount">실제로 바뀐 개수. 줄었으면 음수다.</param>
+    public void ReportDone(in NpcCommand command, int amount)
     {
         bool toPlace = command.TargetPoi.Value != 0;
         CommandResponseSpec spec = CommandResponses.For(command.Kind);
@@ -200,7 +208,7 @@ public sealed class NpcWorld : IAsyncDisposable
             Poi = command.TargetPoi,
             Pos = command.TargetPos,
             Item = command.Item,
-            Amount = command.Amount,
+            Amount = amount,
             Instance = command.Instance,
         });
     }
