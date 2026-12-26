@@ -1,0 +1,77 @@
+{
+  "schema": "npc.v2.world-scale/1",
+  "name": "50k_all",
+  "conditions": {
+    "commit": "01239b3",
+    "hardware": {
+      "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "logicalProcessors": 20,
+      "memoryGb": 31,
+      "os": "Microsoft Windows 10.0.26200",
+      "runtime": ".NET 10.0.14"
+    },
+    "world": "WorldScaleLoadTests 가 만든 것. 마을 하나에 주민 1,000 · 구역 하나 · 시장 하나",
+    "worldSourceSha256": "0260c3513b1932cd069552ecd1ab88f3424be08cc00d50201f11f60fdaf5a02e",
+    "contentHash": "56c6b690245959b1bd29fc5b6156aba60dcbf0e0f276a96cff1787ecccfee985",
+    "seed": 42,
+    "arguments": "--loopback --no-llm --no-dashboard --seed 42 --time-scale 1200 --days 1 --npcs 50000 --snapshot-interval-s 30",
+    "buildSeconds": 3.7
+  },
+  "residents": {
+    "Active": 50000
+  },
+  "density": {
+    "seconds": 72,
+    "gameHours": 24,
+    "commandsPerSecond": 7927,
+    "eventsPerSecond": 33948,
+    "ledgerRecordsPerSecond": 4420
+  },
+  "counts": {
+    "ticks": 720,
+    "events": 2444275,
+    "commands": 570710,
+    "steps": 470710,
+    "timeouts": 5918,
+    "interrupts": 50000,
+    "deviations": 107315,
+    "replanQueued": 4096,
+    "eventGaps": 0,
+    "linkCommandsDropped": 0,
+    "simCommandsDropped": 0,
+    "llmCalls": 0
+  },
+  "npcTickAndPace": {
+    "tickP50Ms": 0.489,
+    "tickP99Ms": 13.11,
+    "tickMaxMs": 53.194,
+    "overruns": 3,
+    "bytesPerTick": 0,
+    "eventBacklogs": 264,
+    "lateTicks": 6,
+    "latestMs": 184,
+    "latestTick": 11
+  },
+  "worldStep": {
+    "costP50Ms": 0.0032,
+    "costP99Ms": 56.5848,
+    "costMaxMs": 255.9086,
+    "costBytesPerTick": 335170
+  },
+  "process": {
+    "wallMs": 74487,
+    "cpuMs": 12000,
+    "peakWorkingSetBytes": 453423104,
+    "heapBytes": 360364968,
+    "allocatedBytes": 963611072,
+    "gen0": 24,
+    "gen1": 10,
+    "gen2": 7,
+    "gcPauseMs": 122.371
+  },
+  "storage": {
+    "journalBytes": 20152711,
+    "worldSnapshotBytes": 3177834,
+    "runtimeSnapshotBytes": 11700343
+  }
+}

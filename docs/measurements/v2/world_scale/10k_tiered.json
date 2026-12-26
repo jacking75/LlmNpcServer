@@ -1,0 +1,80 @@
+{
+  "schema": "npc.v2.world-scale/1",
+  "name": "10k_tiered",
+  "conditions": {
+    "commit": "01239b3",
+    "hardware": {
+      "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "logicalProcessors": 20,
+      "memoryGb": 31,
+      "os": "Microsoft Windows 10.0.26200",
+      "runtime": ".NET 10.0.14"
+    },
+    "world": "WorldScaleLoadTests 가 만든 것. 마을 하나에 주민 1,000 · 구역 하나 · 시장 하나",
+    "worldSourceSha256": "9635df0d1cbebb33f50e4c9e85aa10ee5984bd2ffc2e64c1f918e595b6d22641",
+    "contentHash": "8980a2ccf76ad05f08f6b914b12ddb9c6de36583dd545bad5c223706ab4a691d",
+    "seed": 42,
+    "arguments": "--loopback --no-llm --no-dashboard --seed 42 --time-scale 1200 --days 1 --npcs 10000 --snapshot-interval-s 30",
+    "buildSeconds": 1.4
+  },
+  "residents": {
+    "Active": 1000,
+    "Local": 1000,
+    "Remote": 3000,
+    "Aggregate": 5000
+  },
+  "density": {
+    "seconds": 72,
+    "gameHours": 24,
+    "commandsPerSecond": 317,
+    "eventsPerSecond": 1914,
+    "ledgerRecordsPerSecond": 185
+  },
+  "counts": {
+    "ticks": 720,
+    "events": 137796,
+    "commands": 22820,
+    "steps": 18820,
+    "timeouts": 236,
+    "interrupts": 2000,
+    "deviations": 23236,
+    "replanQueued": 2000,
+    "eventGaps": 0,
+    "linkCommandsDropped": 0,
+    "simCommandsDropped": 0,
+    "llmCalls": 0
+  },
+  "npcTickAndPace": {
+    "tickP50Ms": 0.048,
+    "tickP99Ms": 0.713,
+    "tickMaxMs": 11.991,
+    "overruns": 0,
+    "bytesPerTick": 0,
+    "eventBacklogs": 6,
+    "lateTicks": 0,
+    "latestMs": 0,
+    "latestTick": 0
+  },
+  "worldStep": {
+    "costP50Ms": 0.0045,
+    "costP99Ms": 7.973,
+    "costMaxMs": 67.9752,
+    "costBytesPerTick": 18815
+  },
+  "process": {
+    "wallMs": 73893,
+    "cpuMs": 3859,
+    "peakWorkingSetBytes": 206049280,
+    "heapBytes": 172217792,
+    "allocatedBytes": 231385864,
+    "gen0": 10,
+    "gen1": 5,
+    "gen2": 3,
+    "gcPauseMs": 53.989
+  },
+  "storage": {
+    "journalBytes": 998539,
+    "worldSnapshotBytes": 497314,
+    "runtimeSnapshotBytes": 1516503
+  }
+}

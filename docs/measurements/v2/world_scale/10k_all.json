@@ -1,0 +1,77 @@
+{
+  "schema": "npc.v2.world-scale/1",
+  "name": "10k_all",
+  "conditions": {
+    "commit": "01239b3",
+    "hardware": {
+      "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "logicalProcessors": 20,
+      "memoryGb": 31,
+      "os": "Microsoft Windows 10.0.26200",
+      "runtime": ".NET 10.0.14"
+    },
+    "world": "WorldScaleLoadTests 가 만든 것. 마을 하나에 주민 1,000 · 구역 하나 · 시장 하나",
+    "worldSourceSha256": "75c7e766bf9ad1fde1d811a42fc0f275d733427eeb85c04a8035d5215465e272",
+    "contentHash": "8980a2ccf76ad05f08f6b914b12ddb9c6de36583dd545bad5c223706ab4a691d",
+    "seed": 42,
+    "arguments": "--loopback --no-llm --no-dashboard --seed 42 --time-scale 1200 --days 1 --npcs 10000 --snapshot-interval-s 30",
+    "buildSeconds": 2.9
+  },
+  "residents": {
+    "Active": 10000
+  },
+  "density": {
+    "seconds": 72,
+    "gameHours": 24,
+    "commandsPerSecond": 1581,
+    "eventsPerSecond": 8231,
+    "ledgerRecordsPerSecond": 889
+  },
+  "counts": {
+    "ticks": 720,
+    "events": 592653,
+    "commands": 113840,
+    "steps": 93840,
+    "timeouts": 1168,
+    "interrupts": 10000,
+    "deviations": 107374,
+    "replanQueued": 4096,
+    "eventGaps": 0,
+    "linkCommandsDropped": 0,
+    "simCommandsDropped": 0,
+    "llmCalls": 0
+  },
+  "npcTickAndPace": {
+    "tickP50Ms": 0.252,
+    "tickP99Ms": 2.774,
+    "tickMaxMs": 36.44,
+    "overruns": 1,
+    "bytesPerTick": 0,
+    "eventBacklogs": 41,
+    "lateTicks": 0,
+    "latestMs": 0,
+    "latestTick": 0
+  },
+  "worldStep": {
+    "costP50Ms": 0.0034,
+    "costP99Ms": 12.7963,
+    "costMaxMs": 25.9513,
+    "costBytesPerTick": 65413
+  },
+  "process": {
+    "wallMs": 73768,
+    "cpuMs": 4984,
+    "peakWorkingSetBytes": 217288704,
+    "heapBytes": 172911288,
+    "allocatedBytes": 297419544,
+    "gen0": 11,
+    "gen1": 6,
+    "gen2": 3,
+    "gcPauseMs": 106.37
+  },
+  "storage": {
+    "journalBytes": 3693091,
+    "worldSnapshotBytes": 629324,
+    "runtimeSnapshotBytes": 2340263
+  }
+}
