@@ -175,9 +175,6 @@ public static class LiveRun
             "--masterdata", Path.Combine(generated, manifest.Masterdata),
             "--planstore", planstore,
             "--snapshot-dir", state,
-
-            // 대역은 늘 처음부터 시작한다. NPC 쪽만 되살리면 둘이 서로 다른 곳에 있다고 여긴다.
-            "--restore", "none",
             "--snapshot-interval-s", "0",
             "--start-hour", Number(manifest.InitialHour),
             "--seed", request.Seed ?? Number(manifest.Seed),
@@ -199,6 +196,12 @@ public static class LiveRun
         if (manifest.Simulation is { } simulation)
         {
             arguments.AddRange("--world", Path.Combine(generated, simulation.File));
+        }
+        else if (!request.PassThrough.Contains("--world-state"))
+        {
+            // 지켜보는 회차는 늘 처음부터 시작한다. 독립 세계는 저널이 없으면 스스로 그렇게 하고,
+            // 저널을 준 사람은 이어서 돌리려는 것이라 서버가 이 옵션을 받지 않는다.
+            arguments.AddRange("--restore", "none");
         }
 
         arguments.AddRange(request.PassThrough);

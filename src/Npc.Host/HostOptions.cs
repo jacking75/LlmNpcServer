@@ -699,6 +699,13 @@ public sealed record HostOptions
             return false;
         }
 
+        if (WorldState is not null && Restore == RestoreMode.None)
+        {
+            error = "--world-state 는 그 폴더의 세계를 언제나 이어서 돈다. --restore none 과 같이 쓰지 않는다. "
+                + "새로 시작하려면 새 상태 폴더를 준다.";
+            return false;
+        }
+
         if (!WorldPeers.IsEmpty
             && (World is null || WorldState is null || Shard == 0 || NoDashboard || WorldPeers.Any(p => p.Shard == Shard)))
         {

@@ -63,6 +63,26 @@ public sealed class HostOptionsTests
         Assert.Equal(accepted, HostOptions.TryParse(args, out HostOptions options, out _) && options.TryResolvePaths(out _, out _));
     }
 
+    /// <summary>
+    /// 상태 폴더의 세계는 언제나 이어서 돈다. 새로 시작하려고 <c>--restore none</c> 을 준 사람에게 말없이 옛 세계를
+    /// 돌려 준 적이 있다.
+    /// </summary>
+    [Theory]
+    [InlineData("none", false)]
+    [InlineData("auto", true)]
+    public void WorldState_RefusesToForget(string restore, bool accepted)
+    {
+        Assert.True(HostOptions.TryParse(
+            [
+                "--world", TestPaths.At("samples", "worlds", "market-town", "world.sim.json"),
+                "--world-state", "./s1", "--restore", restore,
+            ],
+            out HostOptions options, out _));
+
+        Assert.Equal(accepted, options.TryResolvePaths(out _, out string? error));
+        Assert.Equal(accepted, error is null);
+    }
+
     [Fact]
     public void HostOptionsDocument_MatchesCatalog()
     {
