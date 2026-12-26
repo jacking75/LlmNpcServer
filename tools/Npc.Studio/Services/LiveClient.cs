@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npc.WorldSpec.Runs;
@@ -68,7 +69,7 @@ public sealed record LiveHealth(
 ///
 /// <para>예측은 기대 경로다. 실제를 같은 지도에 놓아야 "예측이 맞는가" 가 보인다.</para>
 /// </summary>
-public sealed class LiveClient(StudioOptions options) : IDisposable
+public sealed partial class LiveClient(StudioOptions options) : IDisposable
 {
     private readonly HttpClient _http = Create(options);
 
@@ -259,7 +260,7 @@ public sealed class LiveClient(StudioOptions options) : IDisposable
 
         if (options.Token.Length > 0)
         {
-            http.DefaultRequestHeaders.Add("X-Npc-Token", options.Token);
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.Token);
         }
 
         return http;
