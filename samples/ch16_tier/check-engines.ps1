@@ -16,7 +16,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Config = './appsettings.Llm.json',
+    [string]$Config = './config/appsettings.Llm.json',
     [int]$Npcs = 200,
     [switch]$SkipRun,
     [switch]$NoBuild

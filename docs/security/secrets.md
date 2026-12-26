@@ -12,7 +12,7 @@
 | `NPC_ADMIN_TOKEN` | 관리 API Bearer 토큰 | 문자열 | `AdminAuth` 생성 시 1회 | **`--bind 0.0.0.0` 이 거부된다** |
 | `<엔진별>_API_KEY` | 외부 LLM 제공사 키 | 제공사 형식 | `ChatClientFactory` | 그 엔진을 **끄고** 계속 간다 |
 
-엔진별 키 이름은 `appsettings.Llm.json` 의 `api_key_env` 에 있다. 코드에 키를 쓰지 않는다.
+엔진별 키 이름은 `config/appsettings.Llm.json` 의 `api_key_env` 에 있다. 코드에 키를 쓰지 않는다.
 `Npc.Host doctor` 는 키 환경변수의 존재 여부만 출력한다. 키 값은 텍스트·JSON 진단에 싣지 않는다.
 
 ```powershell

@@ -22,7 +22,7 @@ public sealed class HostOptionsTests
         Assert.DoesNotMatch(InternalId, shortHelp);
         Assert.DoesNotMatch(InternalId, fullHelp);
         Assert.DoesNotMatch(InternalId, Npc.Cli.Program.Usage);
-        Assert.DoesNotMatch(InternalId, File.ReadAllText(TestPaths.At("appsettings.Llm.json")));
+        Assert.DoesNotMatch(InternalId, File.ReadAllText(TestPaths.At("config", "appsettings.Llm.json")));
         Assert.Matches(InternalId, "옛 설명 A-07 과 P6");
         Assert.DoesNotMatch(InternalId, "T1 과 T2 계층");
     }

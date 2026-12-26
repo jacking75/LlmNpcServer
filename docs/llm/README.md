@@ -26,7 +26,7 @@ Ollama의 OpenAI 호환 포트는 `11434`다. 로컬 모델의 속도와 품질�
 
 ## LM Studio와 다른 로컬 서버
 
-LM Studio의 OpenAI 호환 서버를 포트 `1234`에서 켠 뒤, 설치한 모델 ID를 `appsettings.Llm.local.json`에 설정한다. 저장소의 `llamacpp-qwen3-8b`는 같은 포트를 사용하는 시작 예제다. 로컬 덮어쓰기 파일은 gitignore되며 `engines` 항목을 ID로 교체하거나 추가하고 `preferred`·`chains`를 덮어쓴다. 키의 **값**을 JSON에 쓰지 않는다.
+LM Studio의 OpenAI 호환 서버를 포트 `1234`에서 켠 뒤, 설치한 모델 ID를 `appsettings.Llm.local.json`에 설정한다. 이 파일은 `appsettings.Llm.json` 바로 옆에 둔다 — 저장소에서는 `config/`, 배포 zip에서는 최상위다. 저장소의 `llamacpp-qwen3-8b`는 같은 포트를 사용하는 시작 예제다. 로컬 덮어쓰기 파일은 gitignore되며 `engines` 항목을 ID로 교체하거나 추가하고 `preferred`·`chains`를 덮어쓴다. 키의 **값**을 JSON에 쓰지 않는다.
 
 ```json
 {
@@ -35,7 +35,7 @@ LM Studio의 OpenAI 호환 서버를 포트 `1234`에서 켠 뒤, 설치한 모�
 }
 ```
 
-dotLLM은 별도 프로세스와 별도 라이선스다. 실행 파일을 이 저장소나 배포 zip에 포함하지 않는다. 전체 엔진 설정의 구조는 [`appsettings.Llm.json`](../../appsettings.Llm.json), 비밀값 운영은 [시크릿 안내](../security/secrets.md)를 본다.
+dotLLM은 별도 프로세스와 별도 라이선스다. 실행 파일을 이 저장소나 배포 zip에 포함하지 않는다. 전체 엔진 설정의 구조는 [`config/appsettings.Llm.json`](../../config/appsettings.Llm.json), 비밀값 운영은 [시크릿 안내](../security/secrets.md)를 본다.
 
 ## 개발 에이전트에게 콘텐츠 작업을 맡길 때
 

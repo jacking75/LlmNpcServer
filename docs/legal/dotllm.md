@@ -23,7 +23,7 @@
 
 ## 대안 — llama.cpp (MIT)
 
-`appsettings.Llm.json` 에 `llamacpp-*` 엔진이 이미 있다. **같은 OpenAI 호환 HTTP**라
+`config/appsettings.Llm.json` 에 `llamacpp-*` 엔진이 이미 있다. **같은 OpenAI 호환 HTTP**라
 설정 한 줄로 바뀐다.
 
 | 엔진 | 라이선스 | 비고 |

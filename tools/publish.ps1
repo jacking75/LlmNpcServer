@@ -46,7 +46,7 @@ try {
     }
 
     Copy-Item -LiteralPath (Join-Path $repoRoot 'masterdata') -Destination $package -Recurse
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'appsettings.Llm.json') -Destination $package
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'config/appsettings.Llm.json') -Destination $package
     Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination $package
     if (Test-Path -LiteralPath (Join-Path $repoRoot 'scenarios')) {
         Copy-Item -LiteralPath (Join-Path $repoRoot 'scenarios') -Destination $package -Recurse

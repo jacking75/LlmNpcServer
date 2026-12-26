@@ -99,6 +99,11 @@ public sealed class LlmOptions
     public const string FileName = "appsettings.Llm.json";
     /// <summary>저장소에 올리지 않는 개인 엔진 설정.</summary>
     public const string LocalFileName = "appsettings.Llm.local.json";
+    /// <summary>
+    /// 저장소에서 설정 파일을 두는 폴더. 탐색은 단계마다 그 폴더를 먼저, 이 하위 폴더를 다음에 본다 —
+    /// 배포 zip 은 최상위에, 저장소는 여기에 둔다.
+    /// </summary>
+    public const string ConfigFolder = "config";
 
     /// <summary>기본 엔진 id.</summary>
     public required string Default { get; init; }
@@ -250,7 +255,7 @@ public sealed class LlmOptions
     }
 
     /// <summary>
-    /// 실행 위치에서 위로 올라가며 <c>appsettings.Llm.json</c> 을 찾는다.
+    /// 실행 위치에서 위로 올라가며 <c>appsettings.Llm.json</c> 을 찾는다. 단계마다 <see cref="ConfigFolder"/> 도 본다.
     /// 호스트·프리베이크 도구·테스트가 같은 파일 하나를 본다 — 사본이 생기면 어느 쪽이 진짜인지 알 수 없다.
     /// </summary>
     public static LlmOptions LoadDefault(string? startDirectory = null)
@@ -260,6 +265,13 @@ public sealed class LlmOptions
         while (directory is not null)
         {
             string candidate = Path.Combine(directory.FullName, FileName);
+
+            if (File.Exists(candidate))
+            {
+                return Load(candidate);
+            }
+
+            candidate = Path.Combine(directory.FullName, ConfigFolder, FileName);
 
             if (File.Exists(candidate))
             {

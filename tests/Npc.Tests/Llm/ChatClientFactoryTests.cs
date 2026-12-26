@@ -7,7 +7,7 @@ namespace Npc.Tests.Llm;
 /// <summary>T2-08 — IChatClient 생성. docs/10 §2 T0-2 · AGENTS.md §2.7.</summary>
 public sealed class ChatClientFactoryTests
 {
-    private static readonly LlmOptions s_options = LlmOptions.Load(TestPaths.At(LlmOptions.FileName));
+    private static readonly LlmOptions s_options = LlmOptions.Load(TestPaths.At(LlmOptions.ConfigFolder, LlmOptions.FileName));
 
     [Fact]
     public void LocalConfiguration_OverridesAndAddsEnginesAndChain()
@@ -17,7 +17,7 @@ public sealed class ChatClientFactoryTests
         try
         {
             string configPath = Path.Combine(directory, LlmOptions.FileName);
-            File.Copy(TestPaths.At(LlmOptions.FileName), configPath);
+            File.Copy(TestPaths.At(LlmOptions.ConfigFolder, LlmOptions.FileName), configPath);
             File.WriteAllText(Path.Combine(directory, LlmOptions.LocalFileName), """
                 {
                   "preferred": ["ollama-qwen3-8b"],
@@ -95,7 +95,7 @@ public sealed class ChatClientFactoryTests
     [Fact]
     public void Options_KeepApiKeysOutOfTheFile()
     {
-        string text = File.ReadAllText(TestPaths.At(LlmOptions.FileName));
+        string text = File.ReadAllText(TestPaths.At(LlmOptions.ConfigFolder, LlmOptions.FileName));
 
         // 설정 파일에는 환경변수 "이름"만 있어야 한다.
         Assert.Contains("GEMINI_API_KEY", text, StringComparison.Ordinal);
@@ -208,6 +208,30 @@ public sealed class ChatClientFactoryTests
 
         Assert.Equal(s_options.Default, found.Default);
         Assert.Equal(s_options.Engines.Length, found.Engines.Length);
+    }
+
+    /// <summary>
+    /// 배포 zip 은 설정을 <c>config/</c> 가 아니라 최상위에 둔다 (<c>tools/publish.ps1</c>).
+    /// 저장소 배치만 찾게 되면 배포판에서만 LLM 티어가 조용히 꺼진다.
+    /// </summary>
+    [Fact]
+    public void Options_LoadDefaultFindsThePackageLayout()
+    {
+        string package = Path.Combine(Path.GetTempPath(), "npc-llm-package-" + Guid.NewGuid().ToString("N"));
+        string executables = Path.Combine(package, "bin", "host");
+        Directory.CreateDirectory(executables);
+        try
+        {
+            File.Copy(
+                TestPaths.At(LlmOptions.ConfigFolder, LlmOptions.FileName),
+                Path.Combine(package, LlmOptions.FileName));
+
+            Assert.Equal(s_options.Default, LlmOptions.LoadDefault(executables).Default);
+        }
+        finally
+        {
+            Directory.Delete(package, recursive: true);
+        }
     }
 
     /// <summary>

@@ -1,3 +1,5 @@
+using Npc.Llm;
+
 namespace Npc.Host.Config;
 
 /// <summary>
@@ -10,6 +12,7 @@ namespace Npc.Host.Config;
 ///
 /// 규칙은 하나다 — <b>실행 파일 폴더에서 위로, 그다음 작업 폴더에서 위로.</b>
 /// 실행 파일 폴더를 먼저 보는 이유는 배포 산출물이 자기 옆의 설정을 이겨야 하기 때문이다.
+/// 단계마다 그 폴더 다음에 <see cref="LlmOptions.ConfigFolder"/> 하위 폴더도 본다 — 저장소는 설정을 거기 둔다.
 /// </summary>
 public static class ConfigPaths
 {
@@ -28,6 +31,13 @@ public static class ConfigPaths
             for (var dir = new DirectoryInfo(root); dir is not null; dir = dir.Parent)
             {
                 string candidate = Path.Combine(dir.FullName, fileName);
+
+                if (File.Exists(candidate))
+                {
+                    return Path.GetFullPath(candidate);
+                }
+
+                candidate = Path.Combine(dir.FullName, LlmOptions.ConfigFolder, fileName);
 
                 if (File.Exists(candidate))
                 {

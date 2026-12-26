@@ -194,7 +194,7 @@ dotnet run tools/gen_npcs.cs
 <h3>4.6 LLM 엔진 교체</h3>
 
 <div class="card">
-<pre><code><span class="c">// ① appsettings.Llm.json 의 engines 에 추가</span>
+<pre><code><span class="c">// ① config/appsettings.Llm.json 의 engines 에 추가</span>
 <span class="c">// ② preferred 배열 앞쪽에 두거나 --t2-engine 으로 지정</span>
 <span class="c">// ③ 단가 세 값을 실제 공개가로 갱신 (예산 캡 판정에 그대로 쓰인다)</span>
 <span class="c">// ④ 확인: 추론형인가? cached_tokens 를 보고하는가? force_json_schema 가 맞나?</span>

@@ -15,7 +15,7 @@ public sealed class LlmPlanCompilerTests
 {
     internal static readonly MasterDataSet Data = MasterDataLoader.Load(TestPaths.MasterData);
     internal static readonly PromptPrefix Prefix = PromptPrefix.Build(Data, TestPaths.MasterData);
-    internal static readonly LlmOptions Options = LlmOptions.Load(TestPaths.At(LlmOptions.FileName));
+    internal static readonly LlmOptions Options = LlmOptions.Load(TestPaths.At(LlmOptions.ConfigFolder, LlmOptions.FileName));
 
     /// <summary>few-shot 1번과 같은 모양의, 실제로 통과하는 플랜.</summary>
     private const string ValidPlan = """
