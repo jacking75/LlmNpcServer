@@ -157,6 +157,25 @@ public sealed class TimeoutSynthesisTests
         Assert.Equal((byte)StepStatus.Waiting, h.Store.StepStatus[0]);
     }
 
+    /// <summary>
+    /// 회귀: 길 중간에서 막힌 NPC 가 떠난 곳으로 돌아갈 때, 마지막 장소가 곧 목적지라 거리를 0 으로 보고
+    /// 걷는 중에 시간 초과로 실패시켰다. 샘플 게임의 끊긴 다리에서 드러났다.
+    /// </summary>
+    [Fact]
+    public void Executor_ReturningFromMidRouteGetsTimeToWalkBack()
+    {
+        MasterDataSet data = MasterDataLoader.Load(TestPaths.MasterData);
+        PlanExecutorTests.Harness h = NewHarness(timeScale: 60);
+        PoiDef target = data.Pois[new PoiId(h.Store.CurrentPoi[0])];
+
+        h.Store.WorkPoi[0] = target.Code.Value;
+        h.Store.Pos[0] = target.Pos with { X = target.Pos.X + 1_500 };
+        h.Executor.AssignPlan(0, h.Plans.Register(PlanExecutorTests.Compile(SkipPlan)));
+        h.Executor.Step(new Tick(1), h.Link);
+
+        Assert.True(h.Store.StepDeadlineTick[0] > 1 + h.Executor.TimeoutTicks((int)(1_500 * 0.6)));
+    }
+
     /// <summary>모든 스텝에 타임아웃이 있어야 한다 — 하나라도 0 이면 그 스텝에서 영구 정지한다.</summary>
     [Fact]
     public void Executor_EveryCompiledStepHasTimeout()

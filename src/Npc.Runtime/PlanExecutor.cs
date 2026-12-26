@@ -514,16 +514,12 @@ public sealed class PlanExecutor
             if (command.Kind == NpcCommandKind.MoveTo && _durationKind[code] == DurationKind.Distance
                 && command.TargetPoi.Value != 0)
             {
-                var from = new PoiId(_store.CurrentPoi[npc]);
-                if (from.Value != 0 && from != command.TargetPoi)
+                float meters = MetersTo(npc, command.TargetPoi);
+                if (meters > 0)
                 {
-                    float meters = _data.Pois.Distance(from, command.TargetPoi);
-                    if (!float.IsInfinity(meters))
-                    {
-                        double speed = _runArgOrdinal[code] == step.ArgFlags
-                            ? ActionDuration.RunSpeedFactor : 1;
-                        expected = _baseSeconds[code] + meters * _perMeterSeconds[code] * speed;
-                    }
+                    double speed = _runArgOrdinal[code] == step.ArgFlags
+                        ? ActionDuration.RunSpeedFactor : 1;
+                    expected = _baseSeconds[code] + meters * _perMeterSeconds[code] * speed;
                 }
             }
             else if (command.Kind == NpcCommandKind.Interact)
@@ -544,6 +540,26 @@ public sealed class PlanExecutor
             ? Math.Max(step.TimeoutSeconds, checked((int)Math.Ceiling(expected * DeadlineFactor) + DeadlineGraceSeconds))
             : step.TimeoutSeconds;
         return tick + TimeoutTicks(seconds);
+    }
+
+    /// <summary>
+    /// 갈 거리. 장소에서 떠나는 것이면 거리표, 길 위에 있으면 그 자리에서의 직선거리도 본다.
+    ///
+    /// 마지막 장소만 보면 길 중간에서 막힌 NPC 가 떠난 곳으로 돌아갈 때 거리가 0 이 되고, 걷는 중에
+    /// 시간 초과로 실패한다. 게임서버가 위치를 안 알려 주면 자리는 마지막 장소라 거리표와 같다.
+    /// </summary>
+    private float MetersTo(int npc, PoiId target)
+    {
+        WorldPos at = _store.Pos[npc];
+        WorldPos to = _data.Pois[target].Pos;
+        float dx = to.X - at.X;
+        float dz = to.Z - at.Z;
+        float straight = MathF.Sqrt((dx * dx) + (dz * dz));
+
+        var from = new PoiId(_store.CurrentPoi[npc]);
+        float table = from.Value != 0 && from != target ? _data.Pois.Distance(from, target) : 0;
+
+        return float.IsInfinity(table) ? straight : Math.Max(table, straight);
     }
 
     private bool BeginHolding(int npc, Tick tick)

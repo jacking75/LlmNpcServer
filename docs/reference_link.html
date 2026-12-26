@@ -447,7 +447,7 @@ public enum ProximityChange : byte { Enter = 0, Leave = 1 }</code></pre>
    │  → 폴백 플랜 전환 + 재계획 큐 삽입          │</code></pre>
       <ul>
         <li>상관 없는 이벤트(<code>NpcTransform</code>, <code>DamageTaken</code> 등)는 <code>Correlation = default</code>다.</li>
-        <li><code>timeout_s</code>는 응답 마감의 하한이다. 게임서버가 시간을 소유하는 이동·상호작용은 <code>max(timeout_s, ceil(예상 소요 초 × 1.5) + 30)</code>초를 마감으로 쓴다. 이동은 현재 POI와 목표 POI 사이 거리, 상호작용은 레시피 <code>duration_s × max(count, 1)</code>을 예상 소요에 반영한다. 마감까지 대응 이벤트가 없으면 <strong>NPC 서버가 로컬에서 <code>ActionFailed(Timeout)</code>을 합성</strong>한다.</li>
+        <li><code>timeout_s</code>는 응답 마감의 하한이다. 게임서버가 시간을 소유하는 이동·상호작용은 <code>max(timeout_s, ceil(예상 소요 초 × 1.5) + 30)</code>초를 마감으로 쓴다. 이동은 현재 POI와 목표 POI 사이 거리(마지막으로 받은 <code>NpcTransform</code>의 자리에서 재는 직선거리가 더 멀면 그쪽), 상호작용은 레시피 <code>duration_s × max(count, 1)</code>을 예상 소요에 반영한다. 마감까지 대응 이벤트가 없으면 <strong>NPC 서버가 로컬에서 <code>ActionFailed(Timeout)</code>을 합성</strong>한다.</li>
         <li>따라서 <code>ActionFailReason.Timeout</code>은 <strong>게임서버가 보내는 값이 아니다.</strong></li>
       </ul>
       <div class="callout bad"><strong>명령은 유실된다고 가정한다</strong><p>게임서버가 명령을 못 받았거나 응답을 못 보낸 경우에도 NPC는 계속 살아야 한다. 이 경로는 <code>Npc.Sim --drop-rate</code>로 상시 테스트한다.</p></div>
