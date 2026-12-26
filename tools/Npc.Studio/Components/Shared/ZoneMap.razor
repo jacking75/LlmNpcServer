@@ -1,4 +1,5 @@
 @* T07 · H18·H24 — 지역 하나의 지도. 좌표는 지역 안에서만 실제다. *@
+@inject StudioSession Session
 @inject IJSRuntime Js
 
 <svg id="@_id" class="zone-map" viewBox="@ViewBox" preserveAspectRatio="xMidYMid meet" style="height:@(Height)px"
@@ -151,8 +152,8 @@
             .Select(p => $"{Num(p!.X)},{Num(p.Z)}"));
     }
 
-    private static string Describe(StudioPoiChoice poi) =>
-        $"{poi.Label} · {poi.Type} / {Lexicon.Place(poi.Subtype)} · 정원 {poi.Capacity}";
+    private string Describe(StudioPoiChoice poi) =>
+        $"{poi.Label} · {poi.Type} / {Session.PlaceType(poi.Subtype)} · 정원 {poi.Capacity}";
 
     private Task Click(string id) => PoiClicked.InvokeAsync(id);
 

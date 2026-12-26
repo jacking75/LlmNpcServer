@@ -196,7 +196,7 @@ public sealed class StudioForecastService(StudioWorkspace workspace, StudioWorld
             {
                 if (item.Value != 0 && !map.ContainsKey(item.Value))
                 {
-                    map[item.Value] = Lexicon.Item(data.ItemName(item));
+                    map[item.Value] = Lexicon.ItemName(data, data.ItemName(item));
                 }
             }
         }
@@ -238,7 +238,7 @@ public sealed class StudioForecastService(StudioWorkspace workspace, StudioWorld
                     p.Code == workplace)
                 {
                     Kind = p.Type,
-                    Label = Lexicon.PlaceName(p),
+                    Label = Lexicon.PlaceName(data, p),
                 }),
         ];
     }

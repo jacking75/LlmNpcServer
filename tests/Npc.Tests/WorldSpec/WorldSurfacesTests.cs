@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
 using Npc.Mcp;
 using Npc.Mcp.Tools;
 using Npc.Studio;
@@ -96,6 +98,35 @@ public sealed class WorldSurfacesTests : IDisposable
         // 만든 것을 화면에서 고치면 다음 빌드가 조용히 지운다.
         Assert.Throws<InvalidOperationException>(() => _workspace.SaveFile(
             "items.json", File.ReadAllText(Path.Combine(_world.Generated, "masterdata", "items.json"))));
+    }
+
+    /// <summary>선언에 적은 이름이 화면에 나온다. 기본 사전에 같은 id 가 있으면 그 낱말로 바꿔 부르던 적이 있다.</summary>
+    [Fact]
+    public async Task DeclaredNames_AreWhatThePagesSay()
+    {
+        _world.Edit(w =>
+        {
+            w.Set("regions/0/places/5/name", "\"달맞이장\"");
+            w.Set("items/2/name", "\"보리떡\"");
+            w.Set("professions/2/name", "\"떡장수\"");
+        });
+        _world.Build();
+
+        await using WebApplication app = Npc.Studio.Program.Build(
+            new StudioOptions(Path.Combine(_world.Generated, "masterdata"), "127.0.0.1", 0, ReadOnly: true) { World = _world.Directory }, []);
+        await app.StartAsync();
+        using var http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+
+        Assert.Contains("달맞이장", await Page("/places/village"), StringComparison.Ordinal);
+
+        // 제작법에는 이름이 없다. 만들어 내는 물건의 이름으로 부른다.
+        string baker = await Page("/archetypes/baker");
+        Assert.Contains("떡장수", baker, StringComparison.Ordinal);
+        Assert.Matches("""class="chip on">\s*보리떡""", baker);
+
+        await app.StopAsync();
+
+        async Task<string> Page(string path) => WebUtility.HtmlDecode(await http.GetStringAsync(path));
     }
 
     /// <summary>선언을 쓴 뒤에 생성물을 만들지 못하면 선언도 되돌린다. 둘이 어긋난 채로 남지 않는다.</summary>

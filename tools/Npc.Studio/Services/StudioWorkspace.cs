@@ -912,6 +912,7 @@ public sealed class StudioWorkspace(StudioOptions options) : IDisposable
                 instances,
                 issues)
             {
+                Data = data,
                 PoiCount = data.Pois.Count,
                 ZoneCount = data.Zones.Count,
                 InterruptCount = data.Interrupts.Count,
@@ -1245,7 +1246,7 @@ public sealed class StudioWorkspace(StudioOptions options) : IDisposable
                     p.Code == workplace)
                 {
                     Kind = p.Type,
-                    Label = Lexicon.PlaceName(p),
+                    Label = Lexicon.PlaceName(data, p),
                 }),
         ];
     }
@@ -1299,7 +1300,7 @@ public sealed class StudioWorkspace(StudioOptions options) : IDisposable
                         p.Code == npc.Workplace)
                     {
                         Kind = p.Type,
-                        Label = Lexicon.PlaceName(p),
+                        Label = Lexicon.PlaceName(data, p),
                     })])
             {
                 Stamp = StampLocked([NpcInstanceTable.OverrideFileName]),
@@ -1592,12 +1593,14 @@ public sealed class StudioWorkspace(StudioOptions options) : IDisposable
                 || !string.Equals(after.Zone, zone, StringComparison.Ordinal))
             {
                 lines.Add(
-                    $"#{npc} 이(가) {Lexicon.Archetype(archetype)}({zone}) 에서 "
-                    + $"{Lexicon.Archetype(after.Archetype)}({after.Zone}) 가 됐다.");
+                    $"#{npc} 이(가) {Name(archetype)}({zone}) 에서 "
+                    + $"{Name(after.Archetype)}({after.Zone}) 가 됐다.");
             }
         }
 
         return lines.ToImmutable();
+
+        string Name(string id) => WithData((data, _) => Lexicon.ArchetypeName(data, id));
     }
 
     /// <summary>사람이 편집할 수 있는 JSON 파일 원문을 읽는다.</summary>
@@ -2679,7 +2682,7 @@ public sealed class StudioWorkspace(StudioOptions options) : IDisposable
                 entries.Add(new StudioSearchEntry(
                     "장소",
                     poi.Id,
-                    Lexicon.PlaceName(poi),
+                    Lexicon.PlaceName(data, poi),
                     $"/places/{data.Zones[poi.Zone].Id}?poi={poi.Id}"));
             }
 
@@ -3475,6 +3478,9 @@ public sealed record StudioCatalog(
     int InstanceCount,
     ImmutableArray<StudioIssue> Issues)
 {
+    /// <summary>읽은 마스터데이터. 화면이 이름을 찾는 데 쓴다. 읽지 못했으면 null.</summary>
+    public MasterDataSet? Data { get; init; }
+
     /// <summary>장소 수. 시작 화면의 "마을 한눈에" 타일이 쓴다.</summary>
     public int PoiCount { get; init; }
 

@@ -109,7 +109,7 @@ else
                     <select value="@_form.HomePoiType" @onchange="e => Set(f => f with { HomePoiType = e.Value?.ToString() ?? f.HomePoiType })">
                         @foreach (string type in _choices!.HomeTypes)
                         {
-                            <option value="@type" selected="@(type == _form.HomePoiType)">@Lexicon.Place(type) (@type)</option>
+                            <option value="@type" selected="@(type == _form.HomePoiType)">@Session.PlaceType(type) (@type)</option>
                         }
                     </select>
                     <small class="field-help">@HomeVerdict</small>
@@ -121,7 +121,7 @@ else
                         <option value="">없음 — 일터로 출근하지 않는다</option>
                         @foreach (string type in _choices.WorkplaceTypes)
                         {
-                            <option value="@type" selected="@(type == _form.WorkplacePoiType)">@Lexicon.Place(type) (@type)</option>
+                            <option value="@type" selected="@(type == _form.WorkplacePoiType)">@Session.PlaceType(type) (@type)</option>
                         }
                     </select>
                     <small class="field-help">@_workplaceVerdict</small>
@@ -164,7 +164,7 @@ else
 
                 <div data-field="primary_recipes">
                     <span>주력 제작품<FieldInfo File="archetypes.json" Path="/primary_recipes" /></span>
-                    <ChipPicker Values="_form.PrimaryRecipes" Choices="_choices.Recipes" Label="제작품"
+                    <ChipPicker Values="_form.PrimaryRecipes" Choices="_choices.Recipes" Label="제작품" NameOf="Session.RecipeName"
                                 Changed="v => Set(f => f with { PrimaryRecipes = v })" />
                     <small class="field-help">목록은 <code>items.json</code> 의 레시피다 — 오타를 칠 자리가 없다.</small>
                     <FieldError Issues="Session.LastRejected" Field="primary_recipes" Show="_justRejected" />

@@ -1,4 +1,5 @@
 @* T05 — 개요 보기. JSON 원문 대신 섹션 카드로 "이 직업이 어떤 존재인가" 를 읽는다. *@
+@inject StudioSession Session
 @inject StudioWorkspace Workspace
 
 <section class="panel">
@@ -29,14 +30,14 @@
             <h3>어디서 살고 일하나</h3>
             <div class="fact-row">
                 <span>사는 곳<FieldInfo File="archetypes.json" Path="/home_poi_type" /></span>
-                <span>@Lexicon.Place(View.Facts.HomeType) (<code>@View.Facts.HomeType</code>)</span>
+                <span>@Session.PlaceType(View.Facts.HomeType) (<code>@View.Facts.HomeType</code>)</span>
             </div>
             <div class="fact-row">
                 <span>일터<FieldInfo File="archetypes.json" Path="/workplace_poi_type" /></span>
                 @if (View.Facts.WorkplaceType is { } workplace)
                 {
                     <span>
-                        @Lexicon.Place(workplace) (<code>@workplace</code>) · @View.Facts.WorkplaceSites 곳 ·
+                        @Session.PlaceType(workplace) (<code>@workplace</code>) · @View.Facts.WorkplaceSites 곳 ·
                         정원 합 @View.Facts.WorkplaceCapacity
                         @if (View.Facts.WorkplaceFits)
                         {
@@ -138,7 +139,7 @@
             }
             else
             {
-                <p>@string.Join(" · ", View.Facts.Inventory.Select(i => $"{Lexicon.Item(i.Item)} {i.Count}")) </p>
+                <p>@string.Join(" · ", View.Facts.Inventory.Select(i => $"{Session.ItemName(i.Item)} {i.Count}")) </p>
                 <p class="related">시작 상태 <code>@Flags.Format(View.Facts.StartFlags)</code></p>
             }
             @if (!View.Facts.Recipes.IsEmpty)
@@ -149,7 +150,7 @@
                         @foreach ((string Recipe, string Inputs, int Seconds, bool Exists) recipe in View.Facts.Recipes)
                         {
                             <span class="chip @(recipe.Exists ? "on" : "off")">
-                                @Lexicon.Item(recipe.Recipe)
+                                @Session.RecipeName(recipe.Recipe)
                                 @(recipe.Exists ? $"({(recipe.Inputs.Length == 0 ? "재료 없음" : recipe.Inputs)} → {StudioView.Duration(recipe.Seconds)})" : "레시피 없음 ✗")
                             </span>
                         }

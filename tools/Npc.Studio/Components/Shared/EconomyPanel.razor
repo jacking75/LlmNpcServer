@@ -43,7 +43,7 @@
                 @foreach (MarketState market in Screen.State.Markets)
                 {
                     <tr data-market="@($"{market.Account}/{market.Good}")">
-                        <td>@market.Account</td>
+                        <td>@Account(market.Account)</td>
                         <td>@Good(market.Good)</td>
                         <td><strong>@Count(market.Price)</strong></td>
                         <td>@Count(market.BasePrice)</td>
@@ -127,9 +127,9 @@
                 {
                     <tr data-flow="@source.Id">
                         <td>나는 곳</td>
-                        <td>@source.Id</td>
+                        <td>@Account(source.Id)</td>
                         <td>@Good(source.Good)</td>
-                        <td>@(Rules?.Sources.FirstOrDefault(s => s.Id == source.Id) is { } rule ? string.Join(" · ", rule.Places) : "—")</td>
+                        <td>@(Rules?.Sources.FirstOrDefault(s => s.Id == source.Id) is { } rule ? string.Join(" · ", rule.Places.Select(Account)) : "—")</td>
                         <td>@Count(source.Amount)</td>
                         <td>@Stopped(source.Stopped, "멈췄다")</td>
                     </tr>
@@ -138,7 +138,7 @@
                 {
                     <tr>
                         <td>만드는 것</td>
-                        <td>@recipe.Id</td>
+                        <td>@Lexicon.RecipeName(Screen.Data, recipe.Id)</td>
                         <td>@string.Join(" · ", recipe.Outputs.Select(o => Good(Screen.Data.Items[o.Item].Id)))</td>
                         <td>@string.Join(" + ", recipe.Inputs.Select(i => $"{Good(Screen.Data.Items[i.Item].Id)} {i.Count}")) → @string.Join(" + ", recipe.Outputs.Select(o => $"{Good(Screen.Data.Items[o.Item].Id)} {o.Count}"))</td>
                         <td></td>
@@ -151,7 +151,7 @@
                         <td>나르는 길</td>
                         <td>@route.Id</td>
                         <td>@Good(route.Good)</td>
-                        <td>@(Rules?.Routes.FirstOrDefault(r => r.Id == route.Id) is { } rule ? $"{rule.From} → {rule.To} ({rule.TravelMinutes}분)" : "—")</td>
+                        <td>@(Rules?.Routes.FirstOrDefault(r => r.Id == route.Id) is { } rule ? $"{Account(rule.From)} → {Account(rule.To)} ({rule.TravelMinutes}분)" : "—")</td>
                         <td>@Count(route.Amount)</td>
                         <td>@Stopped(route.Stopped, "막혔다")</td>
                     </tr>
@@ -160,7 +160,7 @@
                 {
                     <tr data-account="@account.Id">
                         <td>@EconomyWords.Role(account.Role)</td>
-                        <td>@account.Id</td>
+                        <td>@Account(account.Id)</td>
                         <td colspan="2">@Holdings(account.Holdings)</td>
                         <td></td>
                         <td>@Stopped(account.Closed, "닫혔다")</td>
@@ -227,7 +227,7 @@
 
         foreach (FlowState source in state.Sources.Where(s => s.Stopped))
         {
-            yield return (false, "공급이 멈췄다", $"{source.Id} — {Good(source.Good)}. 남은 {Count(source.Amount)} 를 다 쓰면 끊긴다.");
+            yield return (false, "공급이 멈췄다", $"{Account(source.Id)} — {Good(source.Good)}. 남은 {Count(source.Amount)} 를 다 쓰면 끊긴다.");
         }
 
         foreach (FlowState route in state.Routes.Where(r => r.Stopped))
@@ -237,12 +237,12 @@
 
         foreach (AccountState account in state.Accounts.Where(a => a.Closed))
         {
-            yield return (false, "닫혔다", account.Id);
+            yield return (false, "닫혔다", Account(account.Id));
         }
 
         foreach (MarketState market in state.Markets.Where(m => m.Stockout))
         {
-            yield return (false, "바닥났다", $"{market.Account} 의 {Good(market.Good)}. 지난 주기에 {Count(market.Unmet)} 을 사려다 못 샀다.");
+            yield return (false, "바닥났다", $"{Account(market.Account)} 의 {Good(market.Good)}. 지난 주기에 {Count(market.Unmet)} 을 사려다 못 샀다.");
         }
 
         if (Screen.Series.Points is [.., { Hungry: > 0 } last])
@@ -255,6 +255,8 @@
         [new TrendChart.TrendLine(name, [.. Screen.Series.Points.Select(value)])];
 
     private string Good(string good) => EconomyWords.Good(Screen.Data, good);
+
+    private string Account(string id) => EconomyWords.Account(Screen.Data, id);
 
     private static string Count(long value) => EconomyWords.Count(value);
 

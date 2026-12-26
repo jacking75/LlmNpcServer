@@ -141,7 +141,7 @@
                         <option value="">없음 — 일터로 출근하지 않는다</option>
                         @foreach (string type in _workplaceTypes)
                         {
-                            <option value="@type">@Lexicon.Place(type) (@type)</option>
+                            <option value="@type">@Session.PlaceType(type) (@type)</option>
                         }
                     </select>
                     <small class="field-help">@WorkplaceVerdict</small>
@@ -206,7 +206,7 @@
                     <div class="fact-row"><span>영어 이름</span><span>@NameEn @(_nameEn.Trim().Length == 0 ? "(id 그대로)" : string.Empty)</span></div>
                     <div class="fact-row"><span>닮은 직업</span><span>@Session.ArchetypeName(_from)</span></div>
                     <div class="fact-row"><span>인구</span><span>@_population 명 (비율 @Weight.ToString("0.####"))</span></div>
-                    <div class="fact-row"><span>일터</span><span>@(_workplace.Length == 0 ? "없음" : Lexicon.Place(_workplace))</span></div>
+                    <div class="fact-row"><span>일터</span><span>@(_workplace.Length == 0 ? "없음" : Session.PlaceType(_workplace))</span></div>
                     <div class="fact-row"><span>하루 일과</span><span>@(_planDraft?.Steps.Length ?? 0) 스텝 @(_planEdited ? "(손봤다)" : "(닮은 직업 그대로)")</span></div>
                 </div>
 

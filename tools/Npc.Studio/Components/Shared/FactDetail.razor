@@ -8,7 +8,7 @@
             <VariesMark />
         }
     </h3>
-    <p>@At(Fact.Tick) · @SocietyWords.What(Data, Fact)@(Fact.Place is { } place ? " · " + place : null)</p>
+    <p>@At(Fact.Tick) · @SocietyWords.What(Data, Fact)@(Fact.Place is { } place ? " · " + EconomyWords.Place(Data, place) : null)</p>
     @if (Fact.Npc is { } npc)
     {
         <p>
@@ -46,7 +46,7 @@
         {
             <div class="fact-row">
                 <span>@At(stopped.Tick)부터</span>
-                <span><button class="link" @onclick="() => OnPick.InvokeAsync(stopped)">@SocietyWords.Place(stopped.What)</button></span>
+                <span><button class="link" @onclick="() => OnPick.InvokeAsync(stopped)">@SocietyWords.Place(Data, stopped.What)</button></span>
             </div>
         }
         <p class="related">같은 때에 있던 일이다. 이것 때문이라는 기록은 없다. 원인인지 보려면 이것만 뺀 회차를 돌려 <a href="/runs">견준다</a>.</p>

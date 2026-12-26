@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Npc.MasterData;
 using Npc.Narrative;
 
 namespace Npc.Studio.Services;
@@ -213,8 +214,22 @@ public sealed class StudioSession : IDisposable
 
     /// <summary>직업의 표시 이름. 세계 선언이 지은 이름이 사전보다 먼저다.</summary>
     /// <param name="id">직업 id.</param>
-    public string ArchetypeName(string id) =>
-        Catalog.Archetypes.FirstOrDefault(a => a.Id == id)?.Name ?? Lexicon.Archetype(id);
+    public string ArchetypeName(string id) => Named(Lexicon.ArchetypeName, id);
+
+    /// <summary>장소 유형의 표시 이름.</summary>
+    /// <param name="subtype">유형 id.</param>
+    public string PlaceType(string subtype) => Named(Lexicon.PlaceType, subtype);
+
+    /// <summary>아이템의 표시 이름.</summary>
+    /// <param name="id">아이템 id.</param>
+    public string ItemName(string id) => Named(Lexicon.ItemName, id);
+
+    /// <summary>제작법의 표시 이름.</summary>
+    /// <param name="id">제작법 id.</param>
+    public string RecipeName(string id) => Named(Lexicon.RecipeName, id);
+
+    /// <summary>폴더를 읽지 못했으면 이름을 정한 세계가 없다. id 를 그대로 부른다.</summary>
+    private string Named(Func<MasterDataSet, string, string> name, string id) => Catalog.Data is { } data ? name(data, id) : id;
 
     /// <summary>NPC 명단. 처음 부를 때만 읽는다.</summary>
     public ImmutableArray<StudioNpcSummary> Npcs()

@@ -88,7 +88,7 @@ else
                                                     <option value="">—</option>
                                                     @foreach (string item in (name == "recipe" ? _choices.Recipes : _choices.Items))
                                                     {
-                                                        <option value="@item" selected="@(Arg(step, name) == item)">@Lexicon.Item(item) (@item)</option>
+                                                        <option value="@item" selected="@(Arg(step, name) == item)">@Session.ItemName(item) (@item)</option>
                                                     }
                                                 </select>
                                                 break;

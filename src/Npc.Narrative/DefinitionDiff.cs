@@ -56,7 +56,7 @@ public static class DefinitionDiff
 
         if (!string.Equals(before.HomePoiType, after.HomePoiType, StringComparison.Ordinal))
         {
-            lines.Add($"사는 곳 {Lexicon.Place(before.HomePoiType)} → **{Lexicon.Place(after.HomePoiType)}**");
+            lines.Add($"사는 곳 {Lexicon.PlaceType(data, before.HomePoiType)} → **{Lexicon.PlaceType(data, after.HomePoiType)}**");
         }
 
         if (Math.Abs(before.PopulationWeight - after.PopulationWeight) > 1e-9)
@@ -230,8 +230,8 @@ public static class DefinitionDiff
 
     private static string Workplace(MasterDataSet data, ArchetypeDef before, ArchetypeDef after)
     {
-        string was = before.WorkplacePoiType is { Length: > 0 } b ? Lexicon.Place(b) : "없음";
-        string now = after.WorkplacePoiType is { Length: > 0 } a ? Lexicon.Place(a) : "없음";
+        string was = before.WorkplacePoiType is { Length: > 0 } b ? Lexicon.PlaceType(data, b) : "없음";
+        string now = after.WorkplacePoiType is { Length: > 0 } a ? Lexicon.PlaceType(data, a) : "없음";
         string text = $"일터 {was} → **{now}**";
 
         if (after.WorkplacePoiType is not { Length: > 0 } type)

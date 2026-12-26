@@ -251,7 +251,7 @@ public sealed class StudioPlaces(StudioWorkspace workspace)
                 poi.Id, PoiTypeLabel(poi.Type), poi.Subtype, poi.Capacity, poi.Pos.X, poi.Pos.Z, false, false)
             {
                 Kind = poi.Type,
-                Label = Lexicon.PlaceName(poi),
+                Label = Lexicon.PlaceName(data, poi),
             },
             poi.Code.Value,
             Lexicon.Of(poi.OpenFrom),
@@ -260,9 +260,9 @@ public sealed class StudioPlaces(StudioWorkspace workspace)
             [
                 .. data.Archetypes.Archetypes
                     .Where(a => poi.AllowedArchetypeMask != 0 && poi.Allows(a.Code))
-                    .Select(a => Lexicon.Archetype(a.Id)),
+                    .Select(a => Lexicon.ArchetypeName(data, a.Id)),
             ],
-            [.. poi.Resources.Select(r => Lexicon.Item(data.Items[r].Id))],
+            [.. poi.Resources.Select(r => Lexicon.ItemName(data, data.Items[r].Id))],
             residents,
             workers);
     }

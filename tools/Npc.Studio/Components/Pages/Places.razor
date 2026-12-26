@@ -98,7 +98,7 @@ else
                 <div class="fact @(place.Poi.Id == _selected ? "selected" : string.Empty)" id="@("poi-" + place.Poi.Id)" data-field="@("poi-" + place.Poi.Id)">
                     <h3 style="color:@StudioView.PoiColor(place.Poi.Kind)">@place.Poi.Label</h3>
                     <div class="fact-row"><span>ID<FieldInfo File="pois.json" Path="/id" /></span><span><code>@place.Poi.Id</code> · code @place.Code</span></div>
-                    <div class="fact-row"><span>유형<FieldInfo File="pois.json" Path="/subtype" /></span><span>@place.Poi.Type / @Lexicon.Place(place.Poi.Subtype)</span></div>
+                    <div class="fact-row"><span>유형<FieldInfo File="pois.json" Path="/subtype" /></span><span>@place.Poi.Type / @Session.PlaceType(place.Poi.Subtype)</span></div>
                     <div class="fact-row"><span>정원<FieldInfo File="pois.json" Path="/capacity" /></span><span>@place.Poi.Capacity · 사는 @place.Residents 명 · 일하는 @place.Workers 명</span></div>
                     <div class="fact-row"><span>여는 시간<FieldInfo File="pois.json" Path="/open_hours" /></span><span>@place.OpenFrom ~ @place.OpenTo</span></div>
                     <div class="fact-row"><span>도착하면<FieldInfo File="pois.json" Path="/grants" /></span><span><code>@place.Grants</code></span></div>

@@ -46,16 +46,16 @@ internal static class SocietyWords
             "Stockout" or "Restocked" or "PriceHigh" or "PriceNormal" => EconomyWords.Subject(data, fact.What),
             "DecisionRejected" when fact.What.Split('/') is [_, { } why] => Rejection(why),
             "DecisionAdopted" => string.Empty,
-            _ => Place(fact.What),
+            _ => Place(data, fact.What),
         };
     }
 
     /// <summary>멈추거나 이어진 곳. <c>route:farm_road</c> 꼴이다.</summary>
-    public static string Place(string what) => what.Split(':', 2) switch
+    public static string Place(MasterDataSet data, string what) => what.Split(':', 2) switch
     {
-        ["zone", { } zone] => "지역 " + zone,
-        ["account", { } account] => account,
-        _ => EconomyWords.Account(what),
+        ["zone", { } zone] => "지역 " + Lexicon.Zone(data, zone),
+        ["account", { } account] => EconomyWords.Account(data, account),
+        _ => EconomyWords.Account(data, what),
     };
 
     /// <summary>고른 까닭이나 못 산 까닭.</summary>

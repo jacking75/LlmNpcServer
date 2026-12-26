@@ -585,7 +585,7 @@ else if (_problems.IsEmpty)
     private string? NoteOf(LedgerEntry entry) => entry.Kind != "Shock"
         ? null
         : string.Join(" · ", _facts.Where(f => f.Cause == entry.Seq && f.Kind is "Stopped" or "Resumed")
-            .Select(f => $"{SocietyWords.Place(f.What)} — {SocietyWords.Fact(f.Kind)}"));
+            .Select(f => $"{SocietyWords.Place(_data!, f.What)} — {SocietyWords.Fact(f.Kind)}"));
 
     private void Stop()
     {

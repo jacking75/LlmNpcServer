@@ -63,7 +63,7 @@
                                 }
                                 @(row.Other is { } other ? " ↔ " + NameOf(other) : null)
                             </td>
-                            <td>@row.Place</td>
+                            <td>@(row.Place is { } place ? EconomyWords.Place(Data, place) : null)</td>
                             <td>
                                 @Summary(row)
                                 @if (row.Why is { } why)
@@ -335,5 +335,5 @@
     private string Moved(LedgerPosting posting) =>
         $"{EconomyWords.Good(Data, posting.Good)} {(posting.Amount > 0 ? "+" : "−")}{EconomyWords.Count(Math.Abs(posting.Amount))}";
 
-    private string Account(string account) => EconomyWords.Party(account, NameOf);
+    private string Account(string account) => EconomyWords.Party(Data, account, NameOf);
 }

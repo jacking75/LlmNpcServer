@@ -173,17 +173,17 @@ public sealed class DialogueTableTests
 
         foreach (ArchetypeDef archetype in s_data.Archetypes.Archetypes)
         {
-            Assert.Equal(Npc.Narrative.Lexicon.Archetype(archetype.Id), ko[$"npc.{archetype.Id}"]);
+            Assert.Equal(Npc.Narrative.Lexicon.Archetypes[archetype.Id], ko[$"npc.{archetype.Id}"]);
         }
 
         foreach (ItemDef item in s_data.Items.Items)
         {
-            Assert.Equal(Npc.Narrative.Lexicon.Item(item.Id), ko[$"item.{item.Id}"]);
+            Assert.Equal(Npc.Narrative.Lexicon.Items[item.Id], ko[$"item.{item.Id}"]);
         }
 
         foreach (PoiDef poi in s_data.Pois.Pois)
         {
-            Assert.Equal(Npc.Narrative.Lexicon.Place(poi.Subtype), ko[$"poi.{poi.Subtype}"]);
+            Assert.Equal(Npc.Narrative.Lexicon.Places[poi.Subtype], ko[$"poi.{poi.Subtype}"]);
         }
     }
 

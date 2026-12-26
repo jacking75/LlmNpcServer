@@ -333,7 +333,7 @@ public static class ArchetypeCard
         foreach ((string recipe, string inputs, int seconds, bool exists) in facts.Recipes)
         {
             parts.Add(exists
-                ? $"{Lexicon.ItemName(data, recipe)}({(inputs.Length == 0 ? "재료 없음" : inputs)} → {Md.Seconds(seconds)})"
+                ? $"{Lexicon.RecipeName(data, recipe)}({(inputs.Length == 0 ? "재료 없음" : inputs)} → {Md.Seconds(seconds)})"
                 : $"`{recipe}` (레시피 없음 ✗)");
         }
 

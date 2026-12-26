@@ -1,4 +1,5 @@
 @* H22 — 자유 문자열 대신 선택. 후보가 데이터에 있으면 타이핑을 시키지 않는다. *@
+@inject StudioSession Session
 
 <div class="chip-picker">
     <span class="chips">
@@ -41,6 +42,9 @@
     /// <summary>드롭다운 문구 ("제작품").</summary>
     [Parameter] public string Label { get; set; } = "항목";
 
+    /// <summary>값의 이름. 없으면 아이템으로 읽는다.</summary>
+    [Parameter] public Func<string, string>? NameOf { get; set; }
+
     /// <summary>값이 바뀌면.</summary>
     [Parameter] public EventCallback<ImmutableArray<string>> Changed { get; set; }
 
@@ -51,7 +55,7 @@
             ? []
             : Choices.Where(c => Values.IsDefaultOrEmpty || !Values.Contains(c, StringComparer.Ordinal));
 
-    private static string Name(string id) => Lexicon.Item(id);
+    private string Name(string id) => (NameOf ?? Session.ItemName)(id);
 
     private Task OnPick(ChangeEventArgs args)
     {

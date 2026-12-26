@@ -101,26 +101,33 @@ internal static class EconomyWords
         _ => role,
     };
 
-    /// <summary>원장의 계정. 선언 계정은 적은 이름 그대로다.</summary>
-    public static string Account(string account) => account switch
+    /// <summary>
+    /// 장소의 이름. 개체 id 면 세계가 정한 이름에 번호를 붙이고, 유형이면 유형의 이름이다. 둘 다 아니면 그대로 보인다.
+    /// </summary>
+    public static string Place(MasterDataSet data, string id) =>
+        data.Pois.TryGet(id, out PoiDef poi) ? Lexicon.PlaceName(data, poi) : Lexicon.PlaceType(data, id);
+
+    /// <summary>원장의 계정. 계정에는 이름이 없다. id 가 장소의 것이면 그 장소의 이름으로 부르고 아니면 적은 그대로다.</summary>
+    public static string Account(MasterDataSet data, string account) => account switch
     {
         "initial" => "처음 재고",
         "produced" => "세계 밖(생김)",
         "consumed" => "세계 밖(먹음)",
         "discarded" => "세계 밖(버림)",
-        _ when account.StartsWith("source:", StringComparison.Ordinal) => "공급원 " + account["source:".Length..],
+        _ when account.StartsWith("source:", StringComparison.Ordinal) => "공급원 " + Place(data, account["source:".Length..]),
         _ when account.StartsWith("route:", StringComparison.Ordinal) => "길 " + account["route:".Length..],
-        _ => account,
+        _ => Place(data, account),
     };
 
     /// <summary>원장의 계정. 주민이면 그 이름이다.</summary>
+    /// <param name="data">장소의 이름을 찾는 데 쓴다.</param>
     /// <param name="account">계정. 없으면 빈 문자열이다.</param>
     /// <param name="nameOf">NPC 의 이름.</param>
-    public static string Party(string? account, Func<int, string> nameOf) =>
+    public static string Party(MasterDataSet data, string? account, Func<int, string> nameOf) =>
         account is null ? string.Empty
         : account.StartsWith("npc:", StringComparison.Ordinal) && int.TryParse(account.AsSpan(4), CultureInfo.InvariantCulture, out int npc)
             ? nameOf(npc)
-            : Account(account);
+            : Account(data, account);
 
     /// <summary>두 회차에서 달라진 수치.</summary>
     public static string What(string what) => what switch
@@ -145,7 +152,7 @@ internal static class EconomyWords
 
         int slash = subject.IndexOf('/', StringComparison.Ordinal);
 
-        return slash < 0 ? Good(data, subject) : $"{Good(data, subject[(slash + 1)..])} ({subject[..slash]})";
+        return slash < 0 ? Good(data, subject) : $"{Good(data, subject[(slash + 1)..])} ({Account(data, subject[..slash])})";
     }
 
     /// <summary>재화의 이름. 통화는 아이템이 아니라 사전에 없을 수 있다.</summary>

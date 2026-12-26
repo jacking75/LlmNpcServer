@@ -103,7 +103,7 @@
                             <tr>
                                 <td>@EconomyWords.Day(row.Day)</td>
                                 <td>@Lexicon.ArchetypeName(Left.Data, row.Profession)</td>
-                                <td>@(row.Why is { } why ? $"{EconomyWords.Good(Left.Data, row.Name)} 거래 못 함 — {EconomyWords.Why(why)}" : $"{Lexicon.To(Lexicon.Place(row.Name))} 떠났다")</td>
+                                <td>@(row.Why is { } why ? $"{EconomyWords.Good(Left.Data, row.Name)} 거래 못 함 — {EconomyWords.Why(why)}" : $"{Lexicon.To(EconomyWords.Place(Left.Data, row.Name))} 떠났다")</td>
                                 <td>@EconomyWords.Count(row.Left)</td>
                                 <td>@EconomyWords.Count(row.Right)</td>
                             </tr>

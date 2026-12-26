@@ -487,15 +487,6 @@ public static partial class Lexicon
     private static bool EndsWithRieul(string noun) =>
         noun.Length > 0 && noun[^1] is >= '가' and <= '힣' && (noun[^1] - '가') % 28 == 8;
 
-    /// <summary>아키타입 id → 한국어. 모르면 id 그대로.</summary>
-    public static string Archetype(string id) => Archetypes.GetValueOrDefault(id, id);
-
-    /// <summary>POI subtype → 한국어. 모르면 subtype 그대로.</summary>
-    public static string Place(string subtype) => Places.GetValueOrDefault(subtype, subtype);
-
-    /// <summary>아이템 id → 한국어. 모르면 id 그대로.</summary>
-    public static string Item(string id) => Items.GetValueOrDefault(id, id);
-
     /// <summary>액션 id → 한국어. 모르면 id 그대로.</summary>
     public static string Action(string id) => Actions.GetValueOrDefault(id, id);
 
@@ -544,7 +535,7 @@ public static partial class Lexicon
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        return Localized(data, "npc." + id) ?? Archetype(id);
+        return Localized(data, "npc." + id) ?? Archetypes.GetValueOrDefault(id, id);
     }
 
     /// <summary>지역 표시 이름. <c>zone.&lt;id&gt;</c> → id.</summary>
@@ -560,7 +551,17 @@ public static partial class Lexicon
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        return Localized(data, "item." + id) ?? Item(id);
+        return Localized(data, "item." + id) ?? Items.GetValueOrDefault(id, id);
+    }
+
+    /// <summary>제작법의 표시 이름. 제작법에는 이름이 없으므로 결과물과 id 가 다르면 첫 결과물의 이름으로 부른다.</summary>
+    public static string RecipeName(MasterDataSet data, string id)
+    {
+        string name = ItemName(data, id);
+
+        return name != id || !data.Items.TryGetRecipe(id, out RecipeDef recipe) || recipe.Outputs.IsEmpty
+            ? name
+            : ItemName(data, data.Items[recipe.Outputs[0].Item].Id);
     }
 
     /// <summary>장소 유형의 표시 이름. <c>poi.&lt;subtype&gt;</c> → 사전 → 유형 id.</summary>
@@ -568,21 +569,12 @@ public static partial class Lexicon
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        return Localized(data, "poi." + subtype) ?? Place(subtype);
+        return Localized(data, "poi." + subtype) ?? Places.GetValueOrDefault(subtype, subtype);
     }
 
     /// <summary>
-    /// 장소의 사람 이름. <c>house_012_04</c> → "집 #12". 지역 이름을 주면 "집 #12 (동쪽 장터)".
-    /// 규칙 밖 id 는 <c>세부 유형 + id</c> 다.
+    /// 장소의 사람 이름. <c>house_012_04</c> → "집 #12". 규칙 밖 id 는 <c>세부 유형 + id</c> 다.
     /// </summary>
-    public static string PlaceName(PoiDef poi, string? zoneName = null)
-    {
-        ArgumentNullException.ThrowIfNull(poi);
-
-        return Named(poi, Place(poi.Subtype), zoneName);
-    }
-
-    /// <summary>같은 규칙을 세계가 정한 이름으로 부른다. 세계를 손에 쥐고 있으면 이쪽을 쓴다.</summary>
     public static string PlaceName(MasterDataSet data, PoiDef poi)
     {
         ArgumentNullException.ThrowIfNull(poi);
@@ -590,7 +582,7 @@ public static partial class Lexicon
         return Named(poi, PlaceType(data, poi.Subtype), null);
     }
 
-    /// <summary>같은 규칙을 마스터데이터에서 지역 이름까지 붙여 부른다.</summary>
+    /// <summary>같은 규칙에 지역 이름까지 붙인다. "집 #12 (동쪽 장터)".</summary>
     public static string PlaceName(MasterDataSet data, PoiId poi)
     {
         ArgumentNullException.ThrowIfNull(data);

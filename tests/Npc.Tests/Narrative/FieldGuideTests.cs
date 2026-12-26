@@ -155,8 +155,8 @@ public sealed class FieldGuideTests
 
         PoiDef home = s_data.Pois.Pois.First(p => p.Type == PoiType.Home);
 
-        Assert.StartsWith(Lexicon.Place(home.Subtype), Lexicon.PlaceName(home), StringComparison.Ordinal);
-        Assert.Contains("#", Lexicon.PlaceName(home), StringComparison.Ordinal);
+        Assert.StartsWith(Lexicon.PlaceType(s_data, home.Subtype), Lexicon.PlaceName(s_data, home), StringComparison.Ordinal);
+        Assert.Contains("#", Lexicon.PlaceName(s_data, home), StringComparison.Ordinal);
     }
 
     /// <summary>

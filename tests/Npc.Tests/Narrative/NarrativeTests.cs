@@ -32,7 +32,7 @@ public sealed class NarrativeTests
         {
             string card = ArchetypeCard.Render(s_data, def.Code);
 
-            Assert.StartsWith("# " + Lexicon.Archetype(def.Id), card, StringComparison.Ordinal);
+            Assert.StartsWith("# " + Lexicon.ArchetypeName(s_data, def.Id), card, StringComparison.Ordinal);
             Assert.Contains("## 허용 액션", card, StringComparison.Ordinal);
             Assert.Contains("## 걸릴 수 있는 인터럽트", card, StringComparison.Ordinal);
             Assert.Contains("## 폴백 하루", card, StringComparison.Ordinal);

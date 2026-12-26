@@ -13,7 +13,7 @@
         @foreach (StoppedPlace stopped in Item.Upstream)
         {
             <br />
-            <small class="warn-mark">! 그때 @Lexicon.With(SocietyWords.Place(stopped.What), "이", "가") 멈춰 있었다 (@At(stopped.Tick)부터) — 원인일 수 있는 것이지 증명은 아니다</small>
+            <small class="warn-mark">! 그때 @Lexicon.With(SocietyWords.Place(Data, stopped.What), "이", "가") 멈춰 있었다 (@At(stopped.Tick)부터) — 원인일 수 있는 것이지 증명은 아니다</small>
         }
     </span>
 </div>
@@ -42,8 +42,8 @@
         return Item.Outcome switch
         {
             "Refused" => $"{Lexicon.With(wanted, "을", "를")} 못 샀다 — {SocietyWords.Because(Item.Because)}",
-            "Helped" => $"{EconomyWords.Party(Item.From, NameOf)} 에게서 {got} 나눠 받았다",
-            _ => $"{EconomyWords.Party(Item.From, NameOf)}에서 {got} 샀다 — {SocietyWords.Because(Item.Because)}",
+            "Helped" => $"{EconomyWords.Party(Data, Item.From, NameOf)} 에게서 {got} 나눠 받았다",
+            _ => $"{EconomyWords.Party(Data, Item.From, NameOf)}에서 {got} 샀다 — {SocietyWords.Because(Item.Because)}",
         };
     }
 
@@ -52,7 +52,7 @@
     {
         string[] liked = [.. Item.Candidates.Zip(Item.Affinities)
             .Where(c => c.First.Seller.StartsWith("npc:", StringComparison.Ordinal))
-            .Select(c => $"{EconomyWords.Party(c.First.Seller, NameOf)} {c.Second}").Distinct()];
+            .Select(c => $"{EconomyWords.Party(Data, c.First.Seller, NameOf)} {c.Second}").Distinct()];
 
         return liked.Length == 0 ? null : " · 파는 이에게 가진 호감 " + string.Join(" · ", liked);
     }

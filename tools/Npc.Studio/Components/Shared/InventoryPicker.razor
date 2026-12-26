@@ -1,4 +1,5 @@
 @* H22 — 시작 소지품. `아이템 개수` 문자열 구문 대신 표다. *@
+@inject StudioSession Session
 
 <div class="inventory-picker">
     @if (Lines.IsDefaultOrEmpty)
@@ -14,11 +15,11 @@
             bool known = Items.IsDefaultOrEmpty || Items.Contains(line.Item, StringComparer.Ordinal);
 
             <div class="fact-row">
-                <span class="@(known ? string.Empty : "bad-mark")">@Lexicon.Item(line.Item) <code>@line.Item</code></span>
+                <span class="@(known ? string.Empty : "bad-mark")">@Session.ItemName(line.Item) <code>@line.Item</code></span>
                 <input type="number" min="1" max="99" value="@line.Count" style="width:80px"
-                       aria-label="@(Lexicon.Item(line.Item) + " 개수")"
+                       aria-label="@(Session.ItemName(line.Item) + " 개수")"
                        @onchange="e => SetCount(index, e)" />
-                <button type="button" class="secondary" aria-label="@(Lexicon.Item(line.Item) + " 빼기")" @onclick="() => Remove(index)">×</button>
+                <button type="button" class="secondary" aria-label="@(Session.ItemName(line.Item) + " 빼기")" @onclick="() => Remove(index)">×</button>
                 @if (!known)
                 {
                     <span class="bad-mark">items.json 에 없는 아이템이다</span>
@@ -32,7 +33,7 @@
             <option value="">+ 소지품 추가</option>
             @foreach (string item in Available)
             {
-                <option value="@item">@Lexicon.Item(item) (@item)</option>
+                <option value="@item">@Session.ItemName(item) (@item)</option>
             }
         </select>
     </div>
