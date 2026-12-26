@@ -568,7 +568,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>품질</td><td>골든 50건</td><td><span class="badge ok">통과</span></td><td>93.6 %</td></tr>
           <tr><td>품질</td><td>리플레이 결정론</td><td><span class="badge ok">통과</span></td><td>바이트 동일</td></tr>
           <tr><td>비용</td><td>프롬프트 캐시 ≥ 95 %</td><td><span class="badge bad">미달</span></td><td>42.6 %. 암시적 캐싱에서는 도달 불가</td></tr>
-          <tr><td>비용</td><td>일일 캡 초과 시 자동 강등</td><td><span class="badge warn">부분</span></td><td>프리베이크 캡 동작 · 런타임은 가짜 모델로 강등과 거절을 확인. 진짜 모델의 청구서와는 맞춰 보지 않았다</td></tr>
+          <tr><td>비용</td><td>일일 캡 초과 시 자동 강등</td><td><span class="badge warn">부분</span></td><td>프리베이크 캡 동작 · 런타임은 가짜 모델로 강등과 거절을 확인. 진짜 모델에서는 서버가 적은 비용이 밖에서 따로 센 합과 같았다(<a href="#v2-real-model">§15</a>). 청구서와는 맞춰 보지 않았다</td></tr>
           <tr><td>비용</td><td>T1/T2 차단에서 시나리오 A</td><td><span class="badge ok">통과</span></td><td>시나리오 C 3단계</td></tr>
           <tr><td>보고</td><td>블라인드 정량 결과</td><td><span class="badge bad">미달</span></td><td>참가자 0명</td></tr>
         </tbody>
@@ -709,7 +709,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge warn">부분</span></td><td>v1 실행 파일과 번갈아 36쌍(<code>c611628</code>). 틱 p99 중앙값 0.701ms → 0.695ms(비 0.991)로 회귀 10% 이내다. 예열이 지난 틱만 보면 0.344 → 0.265ms 다. 오버런이 난 회차는 v1 4회·v2 6회이고 틱마다 본 회차에서는 전부 첫 틱이었다. 틱 할당은 양쪽 다 0. 아래에 조건과 SDK 비용이 있다. <strong>계획의 합격선 가운데 "20ms 를 넘긴 틱 0" 은 지키지 못했다. v1 실행 파일도 같은 조건에서 지키지 못한다.</strong> 전량 매트릭스는 엔진을 부르지 않는 55셀만 돌렸고 그중 6셀은 5분 안에 완주하지 못했다. 엔진을 부르는 90셀은 미실시다</td></tr>
           <tr><td>P02 · 단계적 규모</td><td><span class="badge warn">부분</span></td><td>프로세스 하나에서 주민 1만과 5만을 72초(게임 하루)씩 한 번 돌렸다. 2천 명을 스폰하고 나머지를 거칠게 셈한 5만, 전원을 스폰한 5만 모두 원장 규칙이 서고 유실이 없었다. 아래에 분포와 밀도가 있다. <strong>5만 명이 지속되는지는 모른다</strong> — 이어 돌린 회차가 없다. 1천·5천은 다른 조건으로 쟀다(V2-506, 아래). LLM 을 켠 회차는 재지 않았다</td></tr>
           <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">부분</span></td><td>난수로 흔든 회차와 게임 6일 회차에서 재고·인구·통화의 합이 맞고 음수가 없다(<code>WorldLedgerTests</code> · <code>WorldSupplyTests</code> · <code>WorldFidelityTests</code>). 진짜 서버를 10Hz 로 65분(게임 54일) 이어 돌려 30초마다 본 131번 모두 규칙이 섰고, 예열 뒤 메모리와 줄 길이가 늘지 않았다. 아래에 있다. 저널은 끝없이 자라지만 다시 띄우는 메모리는 따라 늘지 않는다(시간은 는다). <strong>24시간 회차는 미실시다</strong></td></tr>
-          <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge ok">구현됨</span></td><td>가짜 모델로만 봤다. 킬스위치 차단·예산 소진·호출 실패·엉터리 답에서 게임 3일을 끝까지 돌고, 주민 100명의 소지품이 모델을 아예 안 쓴 회차와 같다. 기한보다 늦은 답은 버리고 틱은 기다리지 않는다. 차단과 예산 소진에서는 모델을 한 번도 부르지 않는다(<code>WorldProposalTests</code>). <strong>진짜 모델의 품질·지연·비용은 잰 적이 없다</strong></td></tr>
+          <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge ok">구현됨</span></td><td>가짜 모델로만 봤다. 킬스위치 차단·예산 소진·호출 실패·엉터리 답에서 게임 3일을 끝까지 돌고, 주민 100명의 소지품이 모델을 아예 안 쓴 회차와 같다. 기한보다 늦은 답은 버리고 틱은 기다리지 않는다. 차단과 예산 소진에서는 모델을 한 번도 부르지 않는다(<code>WorldProposalTests</code>). 진짜 모델은 60명 · 게임 하루이틀만 쟀다(<a href="#v2-real-model">아래</a>)</td></tr>
           <tr><td>P05 · 재생 해시</td><td><span class="badge ok">구현됨</span></td><td>같은 시드로 돌린 두 회차의 <code>resultHash</code>(<code>link.jsonl</code> 의 SHA-256)가 같고, 조건을 바꾸면 달라진다. <code>npc world replay</code> 는 기록을 다시 흘려 명령이 같은지 보고, 다르면 처음 갈라진 명령을 짚는다. 독립 세계는 저널을 다시 재생하면 원장·관계·기억·역사의 해시가 같고, 다른 하루를 재생하면 다르다</td></tr>
           <tr><td>P06 · 공급 중단의 인과</td><td><span class="badge ok">구현됨</span></td><td>주민 100명·게임 6일. 농장 길을 이틀 막으면 빵의 재고가 줄고 값이 오르고 덜 먹고, 주민이 장에 덜 가고 들에 더 나간다. 열면 돌아온다. 대조군은 막지 않은 회차와 끝까지 막은 회차다. <strong>방향만 판정한다</strong> — 표본 마을의 수치이지 일반화할 값이 아니다</td></tr>
           <tr><td>P08 · 소유권 이전</td><td><span class="badge ok">같은 기계</span> / <span class="badge warn">다른 기계는 미실시</span></td><td><strong>같은 기계의 프로세스 둘</strong> — 편지를 늦추고·겹치고·뒤집고·잃는 망 위에서 존을 넘기는 도중에 양쪽을 번갈아 강제 종료하고, 멈춘 순간의 저널과 다 나은 뒤의 저널을 센다. 존·주민·통화·재고의 중복과 유실이 없다. 같은 폴더의 사본 둘은 하나만 남는다(<code>ShardFaultTests</code>). 한 프로세스 안에서 샤드 2·3개를 임의의 때에 죽이는 시험과 규칙을 하나씩 뺀 대조군은 <code>WorldShardTests</code> 다. <strong>다른 기계 사이의 망 분단·시계 차이·디스크는 시험하지 않았다</strong> (V2-908)</td></tr>
@@ -897,6 +897,32 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <li>서버의 틱 p99 와 이 표는 프로세스와 게임 쪽 대역이 달라 바로 견주지 않는다.</li>
       </ul>
 
+      <h3 id="v2-real-model">실제 모델로 잰 비용과 효과 (V2-907)</h3>
+      <p>T1 자리에 <code>claude-haiku-5-5</code> 를 두고 60명을 10Hz 실시간으로 24분씩 네 번 돌려, 같은 조건에서 LLM 을 끈 회차와 견줬다. 표본 마을(<code>--world</code>)은 120배속으로 게임 이틀을 세 번, 루프백은 60배속으로 게임 하루를 한 번이다. 540번 불러 모두 답이 왔고 $1.21 이 들었다(입력 $0.10 · 출력 $0.50 / 100만 토큰). 원자료는 <code>docs/measurements/v2/real_model.csv</code> 다.</p>
+      <p><strong>이 조건에서 LLM 을 켜서 뚜렷이 나아진 것은 없다.</strong> 표본 마을에서 잠이 하루 0.7~0.8시간 늘었고, 끼니 · 일 · 생산은 같거나 조금 줄었다. 굶은 사람은 켜나 끄나 0명이다. 받은 플랜이 실제로 쓰인 시간이 하루의 5~6%(루프백 13%)뿐이다.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>항목</th><th class="num">표본 마을 끔</th><th class="num">표본 마을 켬 (세 회차)</th><th class="num">루프백 끔</th><th class="num">루프백 켬</th></tr></thead>
+        <tbody>
+          <tr><td>LLM 호출 · 비용</td><td class="num">0</td><td class="num">133~139 · $0.26~0.27</td><td class="num">0</td><td class="num">134 · $0.41</td></tr>
+          <tr><td>게임 하루 · 60명의 비용</td><td class="num">0</td><td class="num">$0.13~0.14</td><td class="num">0</td><td class="num">$0.41</td></tr>
+          <tr><td>첫 답이 네 단의 검증을 통과 — 그대로 / 자동 수선까지</td><td class="num">—</td><td class="num">326 / 354 (380건 중)</td><td class="num">—</td><td class="num">79 / 98 (116건 중)</td></tr>
+          <tr><td>한 번의 재시도까지 통과</td><td class="num">—</td><td class="num">379 (380건 중)</td><td class="num">—</td><td class="num">114 (116건 중)</td></tr>
+          <tr><td>답까지 걸린 시간의 중앙값</td><td class="num">—</td><td class="num">5.8초</td><td class="num">—</td><td class="num">7.5초</td></tr>
+          <tr><td>한 사람의 하루 — 잠 / 끼니 / 일</td><td class="num">4.36h / 8.03 / 0.24h</td><td class="num">5.08~5.18h / 7.86~7.88 / 0.24h</td><td class="num">11.90h / 1.35 / 1.96h</td><td class="num">12.15h / 1.22 / 1.92h</td></tr>
+          <tr><td>끔의 절반 아래인 사람 — 잠 / 끼니 / 일</td><td class="num">—</td><td class="num">0 / 0 / 4~5</td><td class="num">—</td><td class="num">0 / 2 / 0</td></tr>
+          <tr><td>실패한 스텝</td><td class="num">1,107</td><td class="num">1,108~1,168</td><td class="num">1,855</td><td class="num">1,646</td></tr>
+          <tr><td>구운 빵</td><td class="num">510</td><td class="num">495~501</td><td class="num">—</td><td class="num">—</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>받은 플랜은 게임 한 시간 안팎만 쓰인다</strong>(중앙값 0.7~1.1시간). 표본 마을에서 받은 380개 가운데 236개는 시간대가 바뀌어 버킷 플랜으로, 144개는 스텝이 실패해 폴백 플랜으로 돌아가며 끝났다. 실패한 스텝은 대부분 농사 · 거래 · 작업이다.</li>
+        <li><strong>늘어난 잠</strong>은 한 번도 집에서 자지 않던 사람이 27명에서 20명으로 준 것과, 주민의 잠이 7.9시간에서 9.1시간으로 는 것이다.</li>
+        <li><strong>세계가 청한 결정(V2-505)은 채택된다.</strong> 38건 중 20건이 채택되고 18건은 T1 의 초당 한도에 막혔다(<code>OverBudget</code>). 검증 실패 · 늦음 · 낡음은 0건이다. 채택된 20개는 스텝 실패(14)나 시간대(6)로 끝났고 이탈 재계획에 갈린 것은 없다.</li>
+        <li><strong>첫 답이 떨어지는 까닭은 거의 하나다.</strong> 표본 마을의 26건은 전부 <code>V4.INFINITE_LOOP</code> — 한 바퀴가 너무 짧은 하루다. 까닭을 되먹이면 25건이 고쳐 왔다. 루프백은 18건 중 11건이 그렇다.</li>
+        <li><strong>서버가 적는 비용은 맞다.</strong> 도는 중에 네 번 읽은 <code>/metrics</code> 의 <code>costUsd</code> 가, 서버 밖의 중계기가 답의 사용량으로 같은 호출까지 센 합과 소수 여섯째 자리까지 같다. 끝난 뒤의 값은 읽지 못했고 제공사의 청구서와는 맞춰 보지 않았다.</li>
+        <li><strong>재지 않은 것</strong> — 다른 모델, 60명을 넘는 회차, TCP 로 붙은 게임서버, 1배속, 플랜이 사람에게 그럴듯한가. 루프백은 한 회차뿐이다.</li>
+      </ul>
+
       <h3 id="v2-limits">알려진 한계</h3>
       <p>아래 둘은 LLM 을 <strong>켠</strong> 회차에서만 드러난다. LLM 을 끄면 재계획 요청을 처리하지 않으므로 행동에 영향이 없다 — 이탈 판정을 바꿔 돌려도 <code>link.jsonl</code> 의 해시가 같았고(60명, 5,000명), 아래의 간격을 넣기 전과 뒤의 60명 이틀은 <code>--decisions</code> 기록까지 바이트가 같다.</p>
       <h4>인지 스캔이 거의 모든 NPC 를 이탈로 본다</h4>
@@ -920,7 +946,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <li><strong>첫날은 다르다.</strong> 기동 직후에는 폴백 플랜으로 도는데, 그 사이의 짧은 낮잠(0.2~0.4시간)이 이틀 잠의 전부인 농부와 약초꾼이 있다. LLM 을 켜면 그 낮잠 전에 플랜이 바뀐다. 표의 “둘째 날만” 은 이 구간을 뺀 값이다.</li>
         <li><strong>독립 세계에서는 일의 몫이 옮겨 간다.</strong> 밭의 양이 정해져 있어 순환이 밀린 농부는 차례를 놓친다. 표본 마을 10일 회차에서 농부 넷과 주민 하나의 일이 절반 아래가 되었고 그중 농부 셋은 끼니도 하루 7번에서 4번 안팎으로 줄었다. 명령을 1% 유실시킨 LLM 끔 대조에서는 0명이었으므로 재시작의 영향이다. 농부 열두 명의 일을 더한 값은 하루 2.11시간으로 같고, LLM 을 꺼도 그중 다섯은 하루 0.1시간이 안 된다.</li>
         <li><strong>600배속 10명에서는 나아지지 않았다.</strong> 절반 아래인 두 사람은 이탈이 아니라, 받은 플랜의 먹기 스텝이 음식이 없어 실패하고 첫 스텝으로 돌아가기를 이틀에 42번과 172번 되풀이했다.</li>
-        <li><strong>재지 않은 것</strong> — 진짜 모델, TCP 로 붙은 게임서버, 1배속, 고친 뒤의 60명을 넘는 하루, 세계의 결정(<code>proposals</code>)으로 채택된 플랜이 이탈 요청에 갈리는가(가짜 엔진의 답은 하나도 채택되지 않았다).</li>
+        <li><strong>재지 않은 것</strong> — TCP 로 붙은 게임서버, 1배속, 고친 뒤의 60명을 넘는 하루. 이 표는 가짜 엔진의 값이고, 진짜 모델은 <a href="#v2-real-model">위</a>에 있다.</li>
       </ul>
       <p><strong>위협을 받은 NPC 의 즉시 반응은 늦지 않는다. 그 뒤의 재계획은 T1 의 상한 때문에 대부분 못 받는다.</strong> 즉시 반응은 규칙이라, LLM 을 켜든 끄든 존 사건과 같은 틱에 났다(1,000명에서 68건 모두). 재계획은 앞에 세워도 초당 0.39건(워커 둘)의 상한에 걸리면 그 자리에서 버려지고, 엔진이 느리면 먼저 통로에 든 256건 뒤에 선다. 못 받은 NPC 는 하던 플랜을 계속 쓴다. 아래는 12개 존에 전쟁을 차례로 일으킨 60배속 루프백이고, 가짜 엔진으로 조건마다 한 회차다. <strong>위의 간격을 넣기 전 빌드(<code>65b807d</code>)에서 쟀다.</strong> 간격이 통로를 비우므로 지금은 다를 수 있고, 다시 재지 않았다.</p>
       <div class="table-wrap"><table>

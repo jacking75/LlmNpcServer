@@ -1,0 +1,7 @@
+run,world,npcs,time_scale,game_days,engine,llm_calls,first_answers,first_valid,first_valid_after_repair,retries,retry_valid,input_tokens,output_tokens,usd,answer_s_median,plans_given,plan_hours_median,plan_share_of_day,ended_by_step_failure,ended_by_time_of_day,ended_by_replan,decisions_asked,decisions_adopted,decisions_over_budget,decisions_rejected_otherwise,adopted_ended_by_step_failure,adopted_ended_by_time_of_day,adopted_ended_by_replan,sleep_h,meals,work_h,sleep_below_half_of_off,meals_below_half_of_off,work_below_half_of_off,never_slept_at_home,step_failures,hungry,wheat_made,bread_made
+off,market-town,60,120,2,none,0,,,,,,,,,,,,,,,,,,,,,,,4.36,8.03,0.24,,,,27,1107,0,432,510
+on-1,market-town,60,120,2,claude-haiku-5-5,133,128,114,123,5,4,1716774,177396,0.2604,5.8,128,0.73,0.058,48,80,0,13,8,5,0,5,3,0,5.17,7.88,0.24,0,0,4,20,1108,0,432,501
+on-2,market-town,60,120,2,claude-haiku-5-5,139,127,101,115,12,12,1795042,182613,0.2708,5.84,127,0.69,0.053,49,78,0,17,7,10,0,6,1,0,5.08,7.86,0.24,0,0,5,20,1168,0,432,501
+on-3,market-town,60,120,2,claude-haiku-5-5,134,125,111,116,9,9,1730164,178374,0.2622,5.83,125,1.1,0.057,47,78,0,8,5,3,0,3,2,0,5.18,7.86,0.24,0,0,4,20,1109,0,432,495
+off,loopback,60,60,1,none,0,,,,,,,,,,,,,,,,,,,,,,,11.9,1.35,1.96,,,,0,1855,,,
+on-1,loopback,60,60,1,claude-haiku-5-5,134,116,79,98,18,16,3170693,194846,0.4145,7.505,116,0.9,0.13,36,78,2,,,,,,,,12.15,1.22,1.92,0,2,0,0,1646,,,

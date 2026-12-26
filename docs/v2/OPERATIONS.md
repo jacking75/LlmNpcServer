@@ -87,7 +87,7 @@ npc world unpack MyVillage.npcworld D:\worlds\MyVillage   # 옮긴 기계에서
 | 플랜을 미리 굽기 | 예제 마을 2,880건에 $5.12 였다. `npc world build` 가 내 세계의 건수와 어림값을 보여 준다. 보장이 아니다 |
 | 돌면서 LLM 부르기 | `--tier` 를 줄 때만. 하루 1,500만 토큰 또는 $2 에 닿으면 외부를 부르지 않는다. 로컬 엔진이 있으면 그쪽이 받고, 없으면 NPC 가 하던 계획을 계속 쓴다 |
 
-v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 잰 것이다.
+위 금액은 v1 에서 잰 것이다. v2 에서 진짜 모델로 60명을 돌린 비용과 효과는 [성능·한계 레퍼런스](../reference_metrics.html) §15 에 있다.
 
 외부 엔진을 켜기 전에:
 
@@ -113,6 +113,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | 저널의 확정 시간과 크기 | `docs/measurements/v2/world_storage.csv` | `WorldStorageLoadTests` |
 | 독립 세계의 65분과 다시 띄우기 | `docs/measurements/v2/world_soak/` | 그 폴더의 `soak.py` |
 | Python SDK 의 연동 회차 | `docs/measurements/v2/sidecar_python.json` | [samples/sidecar_python](../../samples/sidecar_python/README.md) |
+| 진짜 모델로 돌린 회차의 비용과 효과 | `docs/measurements/v2/real_model.csv` | 유료다. `--tier t1 --t1-engine <id> --billing-cap-usd <n>` 과 `--tier none` 을 같은 옵션으로 돌린다 |
 | 플랜 굽기의 비용 | [성능·한계 레퍼런스](../reference_metrics.html) §06 | 유료다. 예산을 정하고 한다 |
 | 처음 쓰는 사람의 시간 | `docs/measurements/v2/usability.csv` | 사람 회차는 **미실시** (V2-901) |
 
@@ -128,7 +129,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | 깨끗한 Linux 기계와 SDK 없는 Windows 에서 처음부터 끝까지 | V2-903 |
 | g++ 와 CMake 로 지은 C++ SDK | V2-904 |
 | 독립 세계를 하루(24시간) 이어 돌렸을 때. 65분은 재었다 | V2-906 |
-| v2 경로에서 유료 LLM 의 실제 비용과 품질 | V2-907 |
+| 60명을 넘는 규모에서 유료 LLM 의 비용과, 플랜이 사람에게 그럴듯한가 | V2-907 은 60명만 쟀다 |
 | 5만 명을 한 시간 넘게, 플레이어가 한곳에 몰린 채로 돌렸을 때 | V2-604 · V2-909. 하지 않기로 했다 |
 | 서로 다른 기계 사이의 존 이전과 장애 | V2-908. 하지 않기로 했다 |
 | 침투 시험, 외부 보안 검토, 법무 검토 | [위협 모델](../security/threat_model.md) §5 · §8 |
