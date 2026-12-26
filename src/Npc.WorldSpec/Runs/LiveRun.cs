@@ -39,6 +39,12 @@ public sealed record LiveRunRequest
     /// <summary>벽시계를 기다리지 않는가.</summary>
     public bool MaxSpeed { get; init; }
 
+    /// <summary>
+    /// 기록을 남길 폴더. 끝난 뒤 <see cref="WorldRunner.Adopt"/> 로 들이면 격리 회차와 똑같이 견주고 설명한다.
+    /// null 이면 남기지 않는다.
+    /// </summary>
+    public string? Record { get; init; }
+
     /// <summary>서버에 그대로 넘길 인자.</summary>
     public ImmutableArray<string> PassThrough { get; init; } = [];
 
@@ -60,8 +66,10 @@ public static class LiveRun
     /// <summary>서버가 웹을 연 뒤 찍는 줄의 앞부분.</summary>
     private const string DashboardLine = "dashboard: ";
 
-    /// <summary>서버 출력을 남기는 파일.</summary>
-    public static string LogOf(string worldDirectory) => Path.Combine(worldDirectory, WorldFolder.State, "server.log");
+    /// <summary>서버 출력을 남기는 파일. 기록을 남기면 그 폴더에 같이 둔다.</summary>
+    public static string LogOf(string worldDirectory, string? record = null) => record is null
+        ? Path.Combine(worldDirectory, WorldFolder.State, "server.log")
+        : Path.Combine(record, RunFiles.Log);
 
     /// <summary>띄우고 끝날 때까지 기다린다. 취소하면 서버가 드레인하고 끝난다.</summary>
     public static async Task<ServerResult> RunAsync(LiveRunRequest request, CancellationToken cancellationToken)
@@ -71,6 +79,11 @@ public static class LiveRun
         string directory = Path.GetFullPath(request.Directory);
         string? url = null;
 
+        if (request.Record is { } record)
+        {
+            WorldRunner.PrepareOutput(record);
+        }
+
         try
         {
             return await ServerProcess.RunAsync(
@@ -79,7 +92,7 @@ public static class LiveRun
                     Server = request.Server,
                     Arguments = ArgumentsOf(request, directory),
                     WorkingDirectory = directory,
-                    LogPath = LogOf(directory),
+                    LogPath = LogOf(directory, request.Record),
                     OnLine = line =>
                     {
                         request.OnLine?.Invoke(line);
@@ -149,10 +162,17 @@ public static class LiveRun
         // 폴더가 없으면 서버가 위로 올라가며 남의 플랜 스토어를 찾아 쓴다.
         Directory.CreateDirectory(planstore);
 
-        arguments.AddRange(
-            "--loopback",
-            "--masterdata", Path.Combine(generated, manifest.Masterdata),
+        // 둘 다 같은 대역을 붙인다. record 는 오간 것을 적을 뿐이다.
+        arguments.AddRange(request.Record is { } record
+            ? new[]
+            {
+                "--link", "record", "--trace", Path.Combine(record, RunFiles.Link),
+                "--decisions", Path.Combine(record, RunFiles.Decisions), "--report", Path.Combine(record, RunFiles.Summary),
+            }
+            : ["--loopback"]);
 
+        arguments.AddRange(
+            "--masterdata", Path.Combine(generated, manifest.Masterdata),
             "--planstore", planstore,
             "--snapshot-dir", state,
 

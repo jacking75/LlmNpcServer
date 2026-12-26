@@ -88,6 +88,23 @@ public sealed class WorldVerbTests : IDisposable
             TestPaths.At("planstore"), File.ReadAllText(Path.Combine(world, "state", "server.log")), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>지켜보며 돌린 실행도 기록하면 격리 회차와 같은 폴더를 남긴다. 재생하면 같은 명령이 나온다.</summary>
+    [Fact]
+    [Trait("Category", "TestBed")]
+    public void RunWithReport_LeavesARunThatReplays()
+    {
+        string world = Path.Combine(_root, "Recorded");
+        string report = Path.Combine(_root, "report");
+        Assert.Equal(0, DiagnosticCatalogTests.Run("world", "init", world).Code);
+
+        (int code, _, string error) = DiagnosticCatalogTests.Run(
+            "world", "run", world, "--no-dashboard", "--max-speed", "--report", report);
+        Assert.True(code == 0, error);
+
+        (code, _, error) = DiagnosticCatalogTests.Run("world", "replay", report);
+        Assert.True(code == 0, error);
+    }
+
     /// <summary>강제로 죽은 서버의 흔적을 돌고 있는 서버로 읽지 않는다.</summary>
     [Fact]
     public void LeftoverServerFile_IsNotARunningServer()

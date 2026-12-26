@@ -14,7 +14,7 @@ namespace Npc.Cli.World;
 internal static class RunVerb
 {
     public static ImmutableArray<string> Options { get; } =
-        ["--profile", "--days", "--npcs", "--time-scale", "--port", "--seed", "--tier", "--server"];
+        ["--profile", "--days", "--npcs", "--time-scale", "--port", "--seed", "--tier", "--server", "--report"];
 
     public static ImmutableArray<string> Flags { get; } = ["--no-llm", "--no-dashboard", "--max-speed"];
 
@@ -50,6 +50,7 @@ internal static class RunVerb
         }
 
         ServerLocation server = ServerLocator.Find(context.Option("--server"));
+        string? record = context.Option("--report") is { } report ? Path.GetFullPath(report) : null;
         string? port = null;
         string? url = null;
 
@@ -89,6 +90,7 @@ internal static class RunVerb
                     Days = context.Option("--days"),
                     Port = port,
                     MaxSpeed = context.Has("--max-speed"),
+                    Record = record,
                     PassThrough = context.PassThrough,
                     OnLine = context.Say,
                     OnUrl = found =>
@@ -110,6 +112,11 @@ internal static class RunVerb
                 $"서버가 종료 코드 {result.ExitCode} 로 끝났다. 마지막 출력:\n{string.Join('\n', result.Tail)}");
         }
 
+        if (record is not null && result.ExitCode == 0)
+        {
+            WorldRunner.Adopt(record, RunTarget.Open(directory));
+        }
+
         return context.Complete(
             new JsonObject
             {
@@ -118,8 +125,11 @@ internal static class RunVerb
                 ["url"] = url,
                 ["exitCode"] = result.ExitCode,
                 ["cancelled"] = result.Cancelled,
-                ["log"] = LiveRun.LogOf(directory),
+                ["log"] = LiveRun.LogOf(directory, record),
+                ["report"] = record,
             },
-            $"끝났다 — 기록 {LiveRun.LogOf(directory)}");
+            record is null
+                ? $"끝났다 — 기록 {LiveRun.LogOf(directory)}"
+                : $"끝났다 — 회차 {record}\n다음: npc world explain \"{record}\" --npc <이름>");
     }
 }

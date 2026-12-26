@@ -355,7 +355,7 @@ public static class WorldRunner
         };
     }
 
-    private static void PrepareOutput(string output)
+    internal static void PrepareOutput(string output)
     {
         if (Directory.Exists(output)
             && Directory.EnumerateFileSystemEntries(output)
