@@ -121,6 +121,24 @@ public sealed class AdminAuth
             || value.StartsWith("/stream", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// 브라우저로 연 다른 사이트가 보낸 변경 요청인가. 토큰 없이 연 제어 API(<c>--dev-control</c>)에만 본다 —
+    /// 그때는 이 PC 에서 열어 둔 아무 페이지나 여기로 POST 를 보낼 수 있고, 응답은 못 읽어도 스위치는 눌린다.
+    /// 브라우저가 아닌 호출자는 <c>Origin</c> 을 보내지 않으므로 걸리지 않는다.
+    /// </summary>
+    /// <param name="request">요청.</param>
+    public static bool IsFromAnotherSite(HttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        string origin = request.Headers.Origin.ToString();
+
+        return !HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)
+            && origin.Length > 0
+            && !(Uri.TryCreate(origin, UriKind.Absolute, out Uri? from)
+                && string.Equals(from.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static bool TryReadBearer(string? header, out byte[] token)
     {
         token = [];

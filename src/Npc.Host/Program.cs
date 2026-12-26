@@ -428,6 +428,21 @@ if (adminAuth.Enabled || options.DevControl)
     string Client(HttpContext context) =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
+    if (!adminAuth.Enabled)
+    {
+        app.Use(async (context, next) =>
+        {
+            if (AdminAuth.IsFromAnotherSite(context.Request))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(new { error = "cross-origin" });
+                return;
+            }
+
+            await next(context);
+        });
+    }
+
     // 되돌릴 수 있다 (A-11). 예전에는 한 번 켜면 재기동뿐이었고 재기동은 상태 전손이었다.
     app.MapPost(AdminEndpoints.KillSwitchRoute, (
         HttpContext context, string? target, string? state, string? reason) =>

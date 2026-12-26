@@ -75,7 +75,7 @@ public static class HostOptionCatalog
         new(Group.Security, "--link-tls-host", "<name>", "TLS SNI 이름"),
         new(Group.Security, "--require-link-auth", "", "인증 없는 게임서버 연결을 거절"),
 
-        new(Group.Development, "--dev-control", "", "데모용 제어 API 활성화"),
+        new(Group.Development, "--dev-control", "", "데모용 제어 API 활성화. 토큰이 없으므로 다른 사이트의 웹페이지가 보낸 요청은 403 으로 거절한다"),
         new(Group.Development, "--watch", "", "플랜·데이터 변경 시 자동 리로드"),
         new(Group.Development, "--start-hour", "N", "시작 게임 시각 0~23 (기본 6). 게임서버가 시각을 알려 주면 그쪽을 따른다"),
         new(Group.Development, "--fail-rate", "<0~1>", "게임 대역의 액션 실패 주입"),

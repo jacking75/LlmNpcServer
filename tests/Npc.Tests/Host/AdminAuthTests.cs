@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Npc.Host.Api;
 
 namespace Npc.Tests.Host;
@@ -114,5 +115,29 @@ public sealed class AdminAuthTests
     {
         // 프로브와 수집기는 상태를 바꾸지 않는다. 토큰을 들고 다니게 하면 사방에 퍼진다.
         Assert.Equal(expected, AdminAuth.IsProtected(path));
+    }
+
+    /// <summary>
+    /// <c>--dev-control</c> 은 토큰이 없다. Studio 의 플레이가 늘 그렇게 띄우므로, 같은 PC 에서 열어 둔 웹페이지가
+    /// 킬스위치나 시계를 누를 수 있으면 안 된다.
+    /// </summary>
+    [Theory]
+    [InlineData("POST", null, false)]
+    [InlineData("POST", "http://127.0.0.1:5080", false)]
+    [InlineData("POST", "https://evil.example", true)]
+    [InlineData("POST", "null", true)]
+    [InlineData("GET", "https://evil.example", false)]
+    public void OpenControls_RefuseOtherSites(string method, string? origin, bool refused)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = method;
+        context.Request.Host = new HostString("127.0.0.1", 5080);
+
+        if (origin is not null)
+        {
+            context.Request.Headers.Origin = origin;
+        }
+
+        Assert.Equal(refused, AdminAuth.IsFromAnotherSite(context.Request));
     }
 }
