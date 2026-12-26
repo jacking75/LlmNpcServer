@@ -62,6 +62,23 @@ public sealed class AdminAuthTests
         Assert.Equal(429, auth.Check($"Bearer {Token}", "1.2.3.4"));
     }
 
+    /// <summary>
+    /// 토큰을 들고 오지 않은 요청은 추측이 아니다. 그것까지 세면 토큰 없이 수치를 읽는 수집기 하나가 같은 기계의
+    /// 바른 호출자를 1분씩 막는다 — 나눠 맡은 세계의 프로세스끼리 말이 끊긴 적이 있다.
+    /// </summary>
+    [Fact]
+    public void RequestsWithoutAToken_AreNotGuesses()
+    {
+        var auth = new AdminAuth(Token, () => 0);
+
+        for (int i = 0; i < AdminAuth.FailuresPerMinute * 2; i++)
+        {
+            Assert.Equal(401, auth.Check(i % 2 == 0 ? null : string.Empty, "1.2.3.4"));
+        }
+
+        Assert.Null(auth.Check($"Bearer {Token}", "1.2.3.4"));
+    }
+
     [Fact]
     public void Throttle_IsPerClient()
     {

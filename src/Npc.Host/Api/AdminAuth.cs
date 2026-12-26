@@ -26,7 +26,9 @@ public sealed class AdminAuth
     /// <summary>토큰 환경변수 이름.</summary>
     public const string TokenEnvironmentVariable = "NPC_ADMIN_TOKEN";
 
-    /// <summary>분당 허용 실패 수. 넘으면 429.</summary>
+    /// <summary>
+    /// 분당 허용하는 틀린 토큰 수. 넘으면 429. 토큰을 들고 오지 않은 요청은 추측이 아니므로 세지 않는다.
+    /// </summary>
     public const int FailuresPerMinute = 5;
 
     private readonly byte[] _token;
@@ -69,6 +71,12 @@ public sealed class AdminAuth
         {
             Rejected++;
             return StatusCodes.Status429TooManyRequests;
+        }
+
+        if (string.IsNullOrWhiteSpace(header))
+        {
+            Rejected++;
+            return StatusCodes.Status401Unauthorized;
         }
 
         if (!TryReadBearer(header, out byte[] presented))
