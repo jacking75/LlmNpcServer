@@ -255,6 +255,7 @@ internal sealed class TierWiring : IAsyncDisposable
                 store, queue, handoff, snapshots, pool, swapper, data, () => clock.TimeOfDay)
             {
                 ZoneStates = zoneStates,
+                DeviationInterval = clock.TicksPerGameDay,
             };
 
             wiring._workers.Add(

@@ -32,6 +32,11 @@ internal sealed class IndividualReplanSource : IReplanSource
     private readonly MasterDataSet _data;
     private readonly Func<TimeOfDay> _timeOfDay;
 
+    // 이탈로 개체 플랜을 만들어 준 때와 그 상대 (첨자는 슬롯). 워커들만 읽고 쓴다.
+    // 상대를 같이 두는 것은 슬롯을 물려받은 다음 거주자가 앞사람의 간격까지 물려받지 않게 하려는 것이다.
+    private readonly long[] _servedTick;
+    private readonly int[] _servedNpc;
+
     private long _discarded;
 
     /// <summary>공급원을 만든다. 기동 시 1회.</summary>
@@ -62,7 +67,23 @@ internal sealed class IndividualReplanSource : IReplanSource
         _swapper = swapper;
         _data = data;
         _timeOfDay = timeOfDay;
+        _servedTick = new long[store.Count];
+        _servedNpc = new int[store.Count];
+        Array.Fill(_servedTick, Never);
     }
+
+    private const long Never = -1;
+
+    /// <summary>
+    /// 이탈만으로 청한 재계획을 같은 NPC 에게 다시 해 주기까지의 틱. 호스트는 게임 하루를 준다.
+    ///
+    /// 이탈 판정은 플랜 안의 장소 조건을 한꺼번에 요구해 여러 곳을 도는 플랜이면 거의 늘 참이다. 간격이 없으면
+    /// 받은 플랜도 곧바로 이탈로 보여 다시 줄을 서고, 갈아탈 때마다 첫 스텝부터라 뒤쪽 스텝(귀가 · 자기)에
+    /// 닿지 못한다. 사람이 적고 배속이 낮을수록 심하다.
+    ///
+    /// 인터럽트와 스텝 실패가 청한 것은 이 간격을 보지 않는다.
+    /// </summary>
+    public required long DeviationInterval { get; init; }
 
     /// <summary>
     /// 존 상태 표. 붙이면 버킷 키의 지역상태·기후가 정확해진다 (T4-13).
@@ -93,6 +114,17 @@ internal sealed class IndividualReplanSource : IReplanSource
         // 통로에서만 가져오고, 되돌릴 것도 통로에 놓는다.
         while (_handoff.TryClaim(out int npc, out float score))
         {
+            bool deviation = IsDeviation(score);
+
+            // 자거나 쉬는 중에는 묻지 않는다. 스왑은 그것이 끝나기를 기다리지 않아 하루 한 번도 잠을 끊는다.
+            // 통로에서 꺼낸 뒤에 거르므로 버리는 값이 거의 없다. 급한 요청 앞에 이런 것이 몇이 쌓여 있어도
+            // 워커 하나가 한 번에 훑고 지나가고, 버린 NPC 는 다음 인지 스캔이 다시 넣는다.
+            if (deviation && (IsResting(npc) || ServedRecently(npc, now)))
+            {
+                _snapshots.Clear(npc);
+                continue;
+            }
+
             // WorldFlags 는 8바이트 enum 이라 x64 에서 원자적으로 읽힌다.
             // Volatile.Read<T> 는 참조 형식만 받으므로 배열을 그대로 읽는다 — 틱 루프가 쓰고
             // 우리는 읽기만 하며, 한 틱 낡은 값을 봐도 스냅샷 판정이 받아준다.
@@ -106,6 +138,12 @@ internal sealed class IndividualReplanSource : IReplanSource
                 _snapshots.Capture(npc, flags, now, score);
                 _handoff.TryReturn(npc, score);
                 continue;
+            }
+
+            // 답을 기다리는 동안에도 스캔은 같은 NPC 를 또 넣는다. 부르기 전에 적어 다른 워커가 겹쳐 부르지 않게 한다.
+            if (deviation)
+            {
+                Serve(npc, now.Value);
             }
 
             job = new ReplanJob(
@@ -126,6 +164,26 @@ internal sealed class IndividualReplanSource : IReplanSource
 
         job = default;
         return false;
+    }
+
+    /// <summary>이탈만으로 청한 것인가. 스텝 실패와 인터럽트는 점수가 이보다 높다.</summary>
+    private static bool IsDeviation(float score) => score < PlanExecutor.ReplanOnFailScore;
+
+    private bool IsResting(int npc) => (StepStatus)_store.StepStatus[npc] == StepStatus.Holding;
+
+    private bool ServedRecently(int npc, Tick now)
+    {
+        long served = Volatile.Read(ref _servedTick[npc]);
+
+        return served != Never
+            && now.Value - served < DeviationInterval
+            && Volatile.Read(ref _servedNpc[npc]) == _store.GlobalOf(npc);
+    }
+
+    private void Serve(int npc, long tick)
+    {
+        Volatile.Write(ref _servedNpc[npc], _store.GlobalOf(npc));
+        Volatile.Write(ref _servedTick[npc], tick);
     }
 
     /// <summary>
@@ -158,6 +216,10 @@ internal sealed class IndividualReplanSource : IReplanSource
 
         // 워커가 건드리는 런타임 상태는 이 한 칸뿐이다 (AGENTS.md §2.1 · §7).
         _swapper.Request(job.Npc, new PlanId(planId));
+
+        // 모델의 답이 검증에 떨어지면 컴파일러가 이웃 버킷이나 폴백의 플랜을 채워 준다. 그것도 센다 —
+        // 갈아타면 똑같이 첫 스텝부터이고, 세지 않으면 답이 늘 떨어지는 NPC 를 쉬지 않고 부른다.
+        Serve(job.Npc, now.Value);
     }
 
     /// <inheritdoc />
@@ -165,7 +227,11 @@ internal sealed class IndividualReplanSource : IReplanSource
     {
         _ = now;
 
-        // 아무것도 하지 않는다. 그 NPC 는 기존 플랜을 계속 쓰고, 여전히 이탈 상태면
+        // 플랜이 아예 없다 = 예산이나 킬스위치가 막아 부르지도 못했다. 받은 것으로 치지 않는다.
+        // 인터럽트가 청한 것이 막혔을 때도 그렇다 — 다시 청하지 않으므로, 뒤이은 이탈 요청이 유일한 다음 기회다.
+        Volatile.Write(ref _servedTick[job.Npc], Never);
+
+        // 다시 넣지는 않는다. 그 NPC 는 기존 플랜을 계속 쓰고, 여전히 이탈 상태면
         // 다음 인지 스캔이 다시 큐에 넣는다. 여기서 재삽입하면 실패가 무한 루프가 된다.
         _snapshots.Clear(job.Npc);
     }

@@ -80,7 +80,10 @@ public sealed class PendingPlanHandoffTests
         var handoff = new ReplanHandoff();
 
         var source = new IndividualReplanSource(
-            store, queue, handoff, snapshots, pool, swapper, s_data, () => TimeOfDay.Morning);
+            store, queue, handoff, snapshots, pool, swapper, s_data, () => TimeOfDay.Morning)
+        {
+            DeviationInterval = 0,
+        };
 
         return new Rig(store, plans, pool, swapper, executor, queue, handoff, snapshots, source);
     }

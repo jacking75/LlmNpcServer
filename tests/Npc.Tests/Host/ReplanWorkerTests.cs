@@ -73,6 +73,8 @@ public sealed class ReplanWorkerTests
         IndividualReplanSource Source,
         PlanStore Plans);
 
+    private const long Day = 14_400;
+
     private static Rig NewRig(int npcs = 8)
     {
         var store = new NpcStore();
@@ -94,7 +96,10 @@ public sealed class ReplanWorkerTests
         var handoff = new ReplanHandoff();
 
         var source = new IndividualReplanSource(
-            store, queue, handoff, snapshots, pool, swapper, s_data, () => TimeOfDay.Morning);
+            store, queue, handoff, snapshots, pool, swapper, s_data, () => TimeOfDay.Morning)
+        {
+            DeviationInterval = Day,
+        };
 
         return new Rig(store, queue, handoff, snapshots, pool, swapper, source, plans);
     }
@@ -309,6 +314,89 @@ public sealed class ReplanWorkerTests
 
         // 실패를 다시 큐에 넣지 않는다 — 넣으면 실패가 무한 루프가 된다.
         Assert.False(rig.Queue.Contains(1));
+    }
+
+    /// <summary>
+    /// 이탈은 플랜을 받자마자도 참이다. 간격이 없던 때는 같은 NPC 가 하루에 수십 번 첫 스텝으로 되돌아가
+    /// 잠자리에 닿지 못했다 (docs/reference_metrics.html §15).
+    /// </summary>
+    [Fact]
+    public async Task Deviation_DoesNotReplanTheSameNpcTwiceADay()
+    {
+        Rig rig = NewRig();
+        var compiler = new StubCompiler(SomePlan(rig.Plans));
+        long now = 100;
+        var worker = new ReplanWorker(rig.Source, compiler, () => new Tick(now), workers: 1);
+
+        Assert.True(await AskAsync(rig, worker, npc: 3, score: 5f));
+
+        now += Day - 1;
+        Assert.False(await AskAsync(rig, worker, npc: 3, score: 5f));
+        Assert.True(await AskAsync(rig, worker, npc: 4, score: 5f));
+
+        now += 1;
+        Assert.True(await AskAsync(rig, worker, npc: 3, score: 5f));
+
+        // 자는 NPC 는 하루가 지났어도 깨우지 않는다.
+        rig.Store.StepStatus[5] = (byte)StepStatus.Holding;
+        Assert.False(await AskAsync(rig, worker, npc: 5, score: 5f));
+        Assert.Equal(3, compiler.Calls);
+    }
+
+    /// <summary>
+    /// 인터럽트와 스텝 실패는 간격에도 잠에도 막히지 않는다. 버려질 이탈 요청이 통로에 가득해도 그 뒤에서 기다리지 않는다.
+    /// </summary>
+    [Theory]
+    [InlineData(PlanExecutor.ReplanOnFailScore)]
+    [InlineData(ReplanQueue.UrgentBase)]
+    public async Task UrgentReplan_IsNotHeldBackByTheDeviationInterval(float score)
+    {
+        Rig rig = NewRig();
+        var compiler = new StubCompiler(SomePlan(rig.Plans));
+        var worker = new ReplanWorker(rig.Source, compiler, () => new Tick(100), workers: 1);
+
+        Assert.True(await AskAsync(rig, worker, npc: 3, score: 5f));
+
+        while (rig.Handoff.PendingCount < 200)
+        {
+            rig.Queue.TryEnqueue(3, 5f);
+            rig.Handoff.Pump(rig.Queue);
+        }
+
+        rig.Store.StepStatus[3] = (byte)StepStatus.Holding;
+
+        Assert.True(await AskAsync(rig, worker, npc: 3, score));
+        Assert.Equal(2, compiler.Calls);
+    }
+
+    /// <summary>플랜을 못 받은 NPC 는 하루를 기다리지 않는다 — 예산이 거절했거나, 그 슬롯에 새로 온 NPC 다.</summary>
+    [Fact]
+    public async Task DeviationInterval_StartsOnlyForWhoGotAPlan()
+    {
+        Rig rig = NewRig();
+        var refused = new ReplanWorker(rig.Source, new StubCompiler(plan: null), () => new Tick(100), workers: 1);
+        var worker = new ReplanWorker(rig.Source, new StubCompiler(SomePlan(rig.Plans)), () => new Tick(101), workers: 1);
+        Assert.True(rig.Store.Bind(3, 1));
+
+        Assert.True(await AskAsync(rig, refused, npc: 3, score: 5f));
+        Assert.True(await AskAsync(rig, worker, npc: 3, score: 5f));
+
+        // 인터럽트가 청한 것이 거절되면, 뒤이은 이탈 요청이 그 NPC 의 유일한 다음 기회다.
+        Assert.True(await AskAsync(rig, refused, npc: 3, ReplanQueue.UrgentBase));
+        Assert.True(await AskAsync(rig, worker, npc: 3, score: 5f));
+
+        rig.Store.ClearSlot(3);
+        Assert.True(rig.Store.Bind(3, 2));
+        Assert.True(await AskAsync(rig, worker, npc: 3, score: 5f));
+    }
+
+    /// <summary>요청 하나를 틱 루프가 하듯 통로에 놓고 워커를 한 번 돌린다. 모델을 불렀으면 true.</summary>
+    private static ValueTask<bool> AskAsync(Rig rig, ReplanWorker worker, int npc, float score)
+    {
+        rig.Queue.TryEnqueue(npc, score);
+        rig.Handoff.Pump(rig.Queue);
+
+        return worker.PumpOnceAsync(CancellationToken.None);
     }
 
     /// <summary>플래그에서 지역상태·기후를 읽는다. 버킷 키 4차원이 다 채워진다.</summary>

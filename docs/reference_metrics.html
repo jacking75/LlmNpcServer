@@ -897,21 +897,33 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
       </ul>
 
       <h3 id="v2-limits">알려진 한계</h3>
-      <p>아래 둘은 LLM 을 <strong>켠</strong> 회차에서만 드러난다. LLM 을 끄면 재계획 요청을 처리하지 않으므로 행동에 영향이 없다 — 이탈 판정을 바꿔 돌려도 <code>link.jsonl</code> 의 해시가 같았다(60명, 5,000명).</p>
+      <p>아래 둘은 LLM 을 <strong>켠</strong> 회차에서만 드러난다. LLM 을 끄면 재계획 요청을 처리하지 않으므로 행동에 영향이 없다 — 이탈 판정을 바꿔 돌려도 <code>link.jsonl</code> 의 해시가 같았고(60명, 5,000명), 아래의 간격을 넣기 전과 뒤의 60명 이틀은 <code>--decisions</code> 기록까지 바이트가 같다.</p>
       <h4>인지 스캔이 거의 모든 NPC 를 이탈로 본다</h4>
       <p>이탈 판정은 플랜 전체의 전제조건을 지금 상태와 한꺼번에 견준다. 플랜을 컴파일할 때 이동이 도착해서 세우는 장소 플래그를 세지 않으므로, 집과 일터를 오가는 플랜은 <code>AtHome</code> 과 <code>AtWorkplace</code> 를 동시에 요구하게 되어 어디에 있든 걸린다. 구운 플랜(<code>75a41c7f</code>) 242개 중 151개, 폴백 플랜 40개 중 23개가 그렇다. v1 부터 있던 동작이다.</p>
-      <p>그래서 이탈은 플랜이 정말 어긋난 NPC 를 골라내지 못하고, 예산이 거의 모든 NPC 에게 나뉘어 쓰인다. 인터럽트가 청한 재계획은 따로 앞세우므로 여기에 묻히지 않는다. 아래는 표본 마을 60명 · 600배속 · 게임 하루를 로컬 가짜 엔진(폴백 플랜을 1초 뒤에 돌려준다)으로 돌린 값이다. <strong>조건마다 한 회차뿐이고 진짜 모델로는 잰 적이 없다.</strong> 실패의 재시도 간격을 넣기(V2-912) 전의 빌드라 명령 수는 지금과 다를 수 있다.</p>
+      <p>그래서 이탈은 플랜이 정말 어긋난 NPC 를 골라내지 못한다. 전에는 받은 플랜도 곧바로 이탈로 보여 예산이 남는 만큼 다시 갈아탔고, 갈아탈 때마다 첫 스텝부터라 뒤쪽 스텝(귀가 · 자기)에 닿지 못했다. 앞쪽에 있는 먹기는 거꾸로 하루 한 끼에서 일곱 끼로 늘기도 했다. 사람이 적고 배속이 낮을수록 심했다. 판정은 그대로 두고 피해를 막았다 — <strong>이탈만으로 청한 재계획은 같은 NPC 에게 게임 하루에 한 번이고, 자거나 쉬는 중에는 묻지 않는다.</strong> 인터럽트와 스텝 실패가 청한 것은 막지 않는다.</p>
+      <p>아래는 게임 이틀을 돌려 한 사람의 하루로 나눈 값이다. LLM 은 답을 0.5초 뒤에 주는 로컬 가짜 엔진이고, 고친 뒤의 60배속과 12배속은 세 회차의 범위다. 잠은 집에서 잔 시간이다. 원자료는 <code>docs/measurements/v2/deviation_replan.csv</code> 다(<code>before</code> 는 <code>c1ab0ea</code>, <code>after</code> 는 지금, <code>interval_only</code> 는 쉬는 중에도 묻던 중간 빌드).</p>
       <div class="table-wrap"><table>
-        <thead><tr><th>조건</th><th class="num">이탈로 본 스캔 / 86,400</th><th class="num">LLM 호출</th><th class="num">재계획으로 바뀐 플랜</th><th class="num">명령</th></tr></thead>
+        <thead><tr><th>조건</th><th class="num">LLM 호출<br>전 → 후</th><th class="num">하루에 갈아탄 횟수<br>전 → 후</th><th class="num">잠(시간)<br>LLM 끔 / 전 / 후</th><th class="num">잠이 끔의 절반 아래인 사람<br>전 → 후 (둘째 날만)</th></tr></thead>
         <tbody>
-          <tr><td>LLM 끔</td><td class="num">86,400</td><td class="num">0</td><td class="num">0</td><td class="num">660</td></tr>
-          <tr><td>LLM 켬 — 지금의 판정</td><td class="num">86,400</td><td class="num">93</td><td class="num">33</td><td class="num">780</td></tr>
-          <tr><td>LLM 켬 — 도착이 세우는 플래그를 세어 본 실험</td><td class="num">56,353</td><td class="num">62</td><td class="num">57</td><td class="num">901</td></tr>
+          <tr><td>루프백 10명 · 60배속</td><td class="num">1,123 → 29~30</td><td class="num">44.6 → 1.4</td><td class="num">13.4 / 4.8 / 13.0</td><td class="num">7 → 1 (7 → 0)</td></tr>
+          <tr><td>루프백 10명 · 12배속</td><td class="num">4,631 → 30</td><td class="num">139 → 1.4</td><td class="num">13.4 / 2.0 / 13.3</td><td class="num">10 → 1 (9 → 0)</td></tr>
+          <tr><td>루프백 60명 · 60배속</td><td class="num">1,124 → 172~175</td><td class="num">8.1 → 1.4</td><td class="num">12.6 / 9.9 / 12.5~12.6</td><td class="num">12 → 3~4 (10 → 0)</td></tr>
+          <tr><td>표본 마을 60명 · 60배속 (<code>--world</code>)</td><td class="num">2,248 → 256~258</td><td class="num">8.7~8.8 → 1.0</td><td class="num">4.5 / 3.7~4.1 / 4.5</td><td class="num">1~4 → 0 (5~8 → 0)</td></tr>
+          <tr><td>루프백 10명 · 600배속 (한 회차)</td><td class="num">113 → 23</td><td class="num">5.7 → 1.2</td><td class="num">14.6 / 11.5 / 11.6</td><td class="num">2 → 2 (3 → 2)</td></tr>
+          <tr><td>루프백 60명 · 600배속 (한 회차)</td><td class="num">113 → 87</td><td class="num">0.9 → 0.7</td><td class="num">13.5 / 12.5 / 12.8</td><td class="num">6 → 2 (5 → 2)</td></tr>
         </tbody>
       </table></div>
-      <p>실험은 제품에 넣지 않았다. 도착을 세어도 이탈의 65% 가 남으며, 나머지가 무엇 때문인지는 가르지 않았다.</p>
+      <p>남은 것이다.</p>
+      <ul>
+        <li><strong>하루에 한 번은 여전히 까닭 없이 갈아탄다.</strong> 그때 하던 플랜을 첫 스텝부터 다시 한다. 루프백 60명의 이틀에서 플랜을 한 번도 끝까지 못 돈 사람은 LLM 을 끄면 4명, 고치기 전 6명, 지금 7~10명이다. 둘째 날만 보면 끈 회차와 같은 11명이다.</li>
+        <li><strong>첫날은 다르다.</strong> 기동 직후에는 폴백 플랜으로 도는데, 그 사이의 짧은 낮잠(0.2~0.4시간)이 이틀 잠의 전부인 농부와 약초꾼이 있다. LLM 을 켜면 그 낮잠 전에 플랜이 바뀐다. 표의 “둘째 날만” 은 이 구간을 뺀 값이다.</li>
+        <li><strong>독립 세계에서는 일의 몫이 옮겨 간다.</strong> 밭의 양이 정해져 있어 순환이 밀린 농부는 차례를 놓친다. 표본 마을 10일 회차에서 농부 넷과 주민 하나의 일이 절반 아래가 되었고 그중 농부 셋은 끼니도 하루 7번에서 4번 안팎으로 줄었다. 명령을 1% 유실시킨 LLM 끔 대조에서는 0명이었으므로 재시작의 영향이다. 농부 열두 명의 일을 더한 값은 하루 2.11시간으로 같고, LLM 을 꺼도 그중 다섯은 하루 0.1시간이 안 된다.</li>
+        <li><strong>600배속 10명에서는 나아지지 않았다.</strong> 절반 아래인 두 사람은 이탈이 아니라, 받은 플랜의 먹기 스텝이 음식이 없어 실패하고 첫 스텝으로 돌아가기를 이틀에 42번과 172번 되풀이했다.</li>
+        <li><strong>재지 않은 것</strong> — 진짜 모델, TCP 로 붙은 게임서버, 1배속, 고친 뒤의 60명을 넘는 하루, 세계의 결정(<code>proposals</code>)으로 채택된 플랜이 이탈 요청에 갈리는가(가짜 엔진의 답은 하나도 채택되지 않았다).</li>
+      </ul>
+      <p>덤으로 T1 예산이 비어 세계의 결정이 덜 막힌다. 표본 마을 10일에서 예산에 막힌 결정이 142건 중 128건에서 92건 중 24건이 되었다. 플랜 컴파일러가 도착이 세우는 플래그를 세게 한 실험에서는 이탈의 65% 가 남아 제품에 넣지 않았다.</p>
       <h4>LLM 을 켜고 <code>--decisions</code> 를 쓰면 기록이 빨리 커진다</h4>
-      <p>예산에 막힌 요청도 하나마다 <code>PlanRejected</code>(<code>budget_exhausted</code>) 한 줄을 남긴다. 위의 60명 · 게임 하루 회차에서 85,760줄이었다. 오래 돌릴 때는 기록을 켜 둘 구간을 정한다.</p>
+      <p>예산에 막힌 요청도 하나마다 <code>PlanRejected</code>(<code>budget_exhausted</code>) 한 줄을 남긴다. 위의 간격을 넣은 뒤로 루프백 60명 · 60배속 이틀에서 199,891줄이 1,800줄 안팎으로 줄었다. 사람이 예산보다 많으면 여전히 쌓인다 — 전쟁을 두 번 일으킨 500명 하루에 6,590줄이었다(전에는 34,376줄). 오래 돌릴 때는 기록을 켜 둘 구간을 정한다.</p>
     </section>
 
     <p class="footer">LlmNpcServer — 실측 데이터 레퍼런스 · 측정 2026-07-25 ~ 07-28 KST</p>

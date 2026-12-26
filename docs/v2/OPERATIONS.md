@@ -106,6 +106,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | 주민 1만과 5만의 회차 | `docs/measurements/v2/world_scale/` | `WorldScaleLoadTests` (`Load`) |
 | 독립 세계의 경제가 NPC 틱에 주는 영향 | `docs/measurements/v2/world_cost.csv` | `WorldCostLoadTests` (`Load`) |
 | 둘로 나눈 세계의 하루 | `docs/measurements/v2/world_shards.json` | 옵션이 그 파일에 있다 |
+| LLM 을 켰을 때 NPC 의 하루(잠 · 식사 · 일) | `docs/measurements/v2/deviation_replan.csv` | 같은 옵션을 `--tier none` 과 `--tier t1` 로 한 번씩 돌려 `--link record` 기록을 견준다 |
 | 저널의 확정 시간과 크기 | `docs/measurements/v2/world_storage.csv` | `WorldStorageLoadTests` |
 | 독립 세계의 65분과 다시 띄우기 | `docs/measurements/v2/world_soak/` | 그 폴더의 `soak.py` |
 | Python SDK 의 연동 회차 | `docs/measurements/v2/sidecar_python.json` | [samples/sidecar_python](../../samples/sidecar_python/README.md) |
