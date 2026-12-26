@@ -1,6 +1,7 @@
 using EmbeddedGame;
 using Npc.Contracts;
 using Npc.Sdk;
+using Npc.Tests.WorldSpec;
 
 namespace Npc.Tests.Samples;
 
@@ -36,6 +37,24 @@ public sealed class EmbeddedGameTests
         GameResult second = await Game.RunAsync(s_world, npcs: 20, days: 1, TextWriter.Null);
 
         Assert.Equal(first.ToString(), second.ToString());
+    }
+
+    /// <summary>
+    /// 손으로 쓴 계획도 4단 검증기를 통과한다. 하루를 채우지 못하는 반복 계획을 넣은 적이 있는데,
+    /// 적재할 때는 모의 실행을 하지 않아 샘플은 멀쩡히 돌았다.
+    /// </summary>
+    [Fact]
+    public void PinnedPlans_PassTheValidator()
+    {
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(s_world, "planstore", "pinned"), "*.json"))
+        {
+            (int code, string output, string error) = DiagnosticCatalogTests.Run(
+                "plan", "validate", file,
+                "--bucket", Path.GetFileNameWithoutExtension(file),
+                "--masterdata", Path.Combine(s_world, "masterdata"));
+
+            Assert.True(code == 0, output + error);
+        }
     }
 
     /// <summary>
