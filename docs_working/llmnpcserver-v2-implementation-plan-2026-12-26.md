@@ -97,7 +97,7 @@
 
 **M6 — 대규모 실증 및 선택적 분산화 (P2)** · [상세](#m6)
 
-- [ ] V2-601: 단일 프로세스 1만/5만 주민 계획된 active/fidelity 분포와 실제 데이터 규모, queue/backlog/GC/snapshot/LLM 비용 측정.
+- [x] V2-601: 단일 프로세스 1만/5만 주민 계획된 active/fidelity 분포와 실제 데이터 규모, queue/backlog/GC/snapshot/LLM 비용 측정. — **완료 2026-12-26 19:59 KST** · docs/measurements/v2/world_scale/ 네 회차 · tests/Npc.Tests/World/WorldScaleLoadTests.cs · docs/reference_metrics.html P02. 1만·5만을 등급을 두고, 전원 스폰으로 한 번씩, 10Hz 72초(1200배속 게임 하루). 5만·등급(스폰 2,000/원격 8,000/집계 40,000) NPC 틱 p99 6.2ms · 세계 갱신 p99 22.9ms, 5만·전원 스폰 13.1ms · 56.6ms. 원장 규칙 전부 섬, 유실 0. 남은 것: 20ms 를 넘긴 틱이 세 회차에 1~3건, 5만·전원 스폰의 세계 갱신 최대 255.9ms 가 틱 간격을 넘음. 미실시: 1천·5천 단계, LLM 을 켠 비용, 지속 회차, 낮은 배속
 - [ ] V2-602: zone partition 및 소유권 handoff, shard epoch/watermark, idempotent transfers, split-brain 방지. 지역 내 행위와 교역/이동의 일관성 규칙.
 - [ ] V2-603: 프로세스 간 writer 충돌·재연결·지연/순서 역전·장애 복구 fault suite. 동일 머신 복수 프로세스와 실제 다중 머신을 별도로 보고.
 - [ ] V2-604: 단일 50,000 목표/별도 노드의 확장, 장기 soak, peak AOI/재계획 storm/저장 장애 실측. 목표 미달 원인과 제한 기록. — **하지 않음 (2026-12-26 사용자 지시: 진행 중이 아닌 M6 는 하지 않는다).** 통과로 세지 않는다
