@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npc.MasterData.Authoring;
@@ -50,9 +53,12 @@ public sealed class WorldVerbTests : IDisposable
         Assert.Equal(0, DiagnosticCatalogTests.Run("world", "init", world).Code);
         Assert.Equal(0, DiagnosticCatalogTests.Run("world", "build", world).Code);
 
+        // 기본 포트를 쓰면 같이 도는 다른 서버와 겹친다. 확인하고 띄우는 사이에 빼앗긴 적이 있다.
+        string port = FreePort();
+
         // 배속 7200 이면 게임 하루가 12초다.
         Task<(int Code, string Output, string Error)> run = Task.Run(
-            () => DiagnosticCatalogTests.Run("world", "run", world, "--days", "1", "--time-scale", "7200", "--json"));
+            () => DiagnosticCatalogTests.Run("world", "run", world, "--days", "1", "--time-scale", "7200", "--port", port, "--json"));
 
         JsonNode? server = null;
 
@@ -133,4 +139,12 @@ public sealed class WorldVerbTests : IDisposable
     }
 
     private static WorldDiff Diff(WorldFixture world) => WorldDiff.Of(world.Directory, world.Compile());
+
+    private static string FreePort()
+    {
+        using var any = new TcpListener(IPAddress.Loopback, 0);
+        any.Start();
+
+        return ((IPEndPoint)any.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture);
+    }
 }
