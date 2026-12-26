@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -119,6 +120,33 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
 
         Assert.Equal(Certainty.Unknown, explanation.Certainty);
         Assert.Contains("설명 불가", explanation.Cause.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 이탈 판정은 플랜이 나중에 찾아갈 곳까지 한꺼번에 따져 하루의 첫 틱부터 걸린다. 그것을 NPC 가 한 일의
+    /// 이유로 대지 않고, 스캔마다 되풀이해 적지도 않는다.
+    /// </summary>
+    [Fact]
+    public void ReplanRequest_IsNotTheReasonForWhatTheNpcDid()
+    {
+        string copy = fixture.CopyOf(fixture.Normal, "first-ticks");
+        string path = Path.Combine(copy, RunFiles.Decisions);
+        ImmutableArray<DecisionRow> rows = fixture.Normal.Decisions!.Rows;
+        DecisionRow request = rows.First(d => d.Cause == DecisionCause.Deviation);
+
+        // 청한 것이 마지막 결정인 회차를 만든다.
+        File.WriteAllLines(path, [.. File.ReadLines(path).Take(1 + (int)request.Id)]);
+        RunRecord run = RunRecord.Open(copy);
+        string npc = run.Names.Of(request.Npc);
+
+        Assert.Equal(nameof(DecisionKind.PlanSwap), DecisionExplainer.Explain(run, npc, decisionId: null).Kind);
+        Assert.Contains(
+            "행동은", DecisionExplainer.Explain(run, npc, DecisionExplainer.IdOf(request.Id)).Cause.Detail, StringComparison.Ordinal);
+
+        Assert.All(
+            rows.Where(d => d.Kind is DecisionKind.PlanSwap || d.Cause == DecisionCause.Deviation).GroupBy(d => d.Npc),
+            own => Assert.True(
+                own.Count(d => d.Cause == DecisionCause.Deviation) <= own.Count(d => d.Kind == DecisionKind.PlanSwap)));
     }
 
     /// <summary>남의 결정 번호를 이 NPC 의 이유로 설명하지 않는다.</summary>

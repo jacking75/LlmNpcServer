@@ -172,6 +172,8 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `event` · `rule` · `reason` · `policy` | 인터럽트의 이벤트와 규칙 · 실패 사유 · 실패 정책 |
 | `flags` | 결정한 순간의 월드 플래그 |
 
+`Deviation` 은 플랜 전체의 전제조건을 지금 상태와 한꺼번에 견준 결과다. 플랜이 나중에 찾아갈 장소(`At…`)도 조건에 들므로 두 곳 이상을 들르는 플랜은 어디에 있든 걸린다. 그래서 같은 플랜을 따르는 동안 한 번만 적는다. LLM 을 끈 회차에서는 청한 것을 처리하지 않으므로 행동이 달라지지 않는다.
+
 재계획 워커의 채택·거절(`PlanAccepted` · `PlanRejected`)은 `id` 대신 `worker` 번호를 쓴다. 스레드 순서에 따라 달라지는 줄이라 결정 번호와 섞지 않는다.
 
 `summary.json`(`npc.world.summary/1`)은 `conditions` · `counts` · `timing` · `process` · `decisions` · `verdict` 다. 같은 입력이면 같은 것은 `counts` 까지이고, `timing` · `process` 는 실행마다 다르다.
@@ -192,7 +194,7 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null. `certainty` 는 게임서버나 독립 세계가 답했으면 `confirmed`, 대역이 답했으면 `assumed` 다 |
 | `divergence` | `--against` 를 준 때만. 그 회차와 이 NPC 가 처음 갈라진 곳 |
 | `trade` | 그 명령이 부른 거래의 원장 줄. `candidates` 는 **세계가 그 순간에 실제로 견준 것**이라 값 때문인지 재고 때문인지 돈 때문인지 나온다. 독립 세계의 회차에만 있다 |
-| `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 마지막 것을 설명한다 |
+| `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 할 일을 정한 마지막 것을 설명한다 — 재계획을 청한 것(`ReplanRequested`)은 행동을 정한 것이 아니라 치지 않는다 |
 
 `npc world compare <회차> <회차>`(`npc.world.compare/1`)
 

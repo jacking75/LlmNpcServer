@@ -83,6 +83,7 @@ public sealed class DecisionRing
     private readonly long[] _failure;           // 마지막 실패의 결정 번호
     private readonly uint[] _forcedCorrelation; // 인터럽트가 강제한 명령
     private readonly ushort[] _forcedAction;
+    private readonly bool[] _deviated;          // 지금 플랜에서 이탈을 이미 적었는가
 
     private long _head;   // 생산자가 다음에 쓸 번호 (0 부터). 결정 id 는 여기에 1 을 더한 값이다
     private long _tail;   // 소비자가 다음에 읽을 번호
@@ -112,6 +113,7 @@ public sealed class DecisionRing
         _failure = new long[store.Count];
         _forcedCorrelation = new uint[store.Count];
         _forcedAction = new ushort[store.Count];
+        _deviated = new bool[store.Count];
     }
 
     /// <summary>칸 수.</summary>
@@ -188,6 +190,8 @@ public sealed class DecisionRing
     {
         int plan = _store.PlanId[npc];
 
+        _deviated[npc] = false;
+
         // 스텝 경계의 교체는 누가 요청했는지를 여기서 되짚는다. 워커의 플랜은 음수 id 이고,
         // 버킷 전환은 요청할 때 번호를 남겨 뒀다. 둘 다 아니면 모르는 것이다.
         if (cause == DecisionCause.Unknown)
@@ -260,9 +264,22 @@ public sealed class DecisionRing
             _correlations.NextId, (ushort)policy, 0, step, ActionOf(npc, step));
     }
 
-    /// <summary>재계획 큐에 새로 들어갔다.</summary>
+    /// <summary>
+    /// 재계획 큐에 새로 들어갔다. 이탈은 플랜마다 한 번만 적는다 — 큐의 앞부분은 워커에게 넘기는 통로로 바로
+    /// 옮겨지므로, 이탈한 채로 있는 NPC 는 통로가 찰 때까지 스캔마다 "새로" 들어간다.
+    /// </summary>
     internal void ReplanRequested(int npc, long tick, DecisionCause cause, long parent)
     {
+        if (cause == DecisionCause.Deviation)
+        {
+            if (_deviated[npc])
+            {
+                return;
+            }
+
+            _deviated[npc] = true;
+        }
+
         byte step = _store.StepIndex[npc];
 
         Append(npc, tick, DecisionKind.ReplanRequested, cause, parent, 0, _store.PlanId[npc], 0, 0, 0,

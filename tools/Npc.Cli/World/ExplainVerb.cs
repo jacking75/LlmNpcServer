@@ -141,7 +141,7 @@ internal static class ExplainVerb
 
         if (!decisions.IsEmpty)
         {
-            text.Append($"\n마지막 결정을 설명했다. 이 NPC 의 결정 {decisions.Length}건 중 뒤에서 {Math.Min(Recent, decisions.Length)}건:\n");
+            text.Append($"\n할 일을 정한 마지막 결정을 설명했다. 이 NPC 의 결정 {decisions.Length}건 중 뒤에서 {Math.Min(Recent, decisions.Length)}건:\n");
 
             foreach (ExplainedLink link in decisions.TakeLast(Recent))
             {

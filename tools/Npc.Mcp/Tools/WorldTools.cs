@@ -132,12 +132,12 @@ public sealed class WorldTools
     /// <param name="against">견줄 회차.</param>
     [McpServerTool(Name = "world_explain")]
     [Description(
-        "그 NPC 가 왜 그렇게 했는지 기록으로 설명한다. decision 을 비우면 마지막 결정을 설명하고 결정 목록을 같이 낸다. "
+        "그 NPC 가 왜 그렇게 했는지 기록으로 설명한다. decision 을 비우면 할 일을 정한 마지막 결정을 설명하고 결정 목록을 같이 낸다. "
         + "certainty 가 confirmed 가 아닌 것은 기록에 없는 가정이다 — 사실처럼 옮기지 않는다.")]
     public string Explain(
         [Description("회차 폴더, 또는 세계 폴더(가장 최근 회차)")] string run,
         [Description("NPC 이름. 예: blacksmith_02")] string npc,
-        [Description("결정 번호. 비우면 마지막 결정")] string? decision = null,
+        [Description("결정 번호. 비우면 할 일을 정한 마지막 결정")] string? decision = null,
         [Description("견줄 회차 폴더. 주면 어디서 달라졌는지도 말한다")] string? against = null) =>
         CliShell.World(
             _options, "explain", [run], "--npc", npc,

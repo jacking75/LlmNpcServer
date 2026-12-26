@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Npc.Contracts;
 using Npc.Core;
+using Npc.Core.Plan;
 using Npc.MasterData;
 using Npc.WorldSpec.Diagnostics;
 
@@ -111,7 +112,7 @@ public static class DecisionExplainer
     /// <summary>설명한다.</summary>
     /// <param name="run">회차.</param>
     /// <param name="npc">NPC 이름이나 번호.</param>
-    /// <param name="decisionId">결정 번호. 없으면 그 NPC 의 마지막 결정이다.</param>
+    /// <param name="decisionId">결정 번호. 없으면 그 NPC 가 할 일을 정한 마지막 결정이다. 재계획을 청한 것은 치지 않는다.</param>
     /// <param name="against">견줄 회차. 없으면 갈라진 곳을 말하지 않는다.</param>
     /// <exception cref="WorldSpecException">그런 NPC 나 결정이 없다.</exception>
     public static DecisionExplanation Explain(RunRecord run, string npc, string? decisionId, RunRecord? against = null)
@@ -132,7 +133,7 @@ public static class DecisionExplainer
         DecisionRow decision = Find(log, instance.Id, npc, decisionId);
         var evidence = new RunEvidence(run);
         ImmutableArray<DecisionRow> chain = log.ChainOf(decision);
-        RunCause cause = CauseOf(evidence, chain);
+        RunCause cause = CauseOf(evidence, chain, instance.Archetype);
         LinkRow? command = CommandOf(run, decision);
         RunDivergence? divergence = against is null ? null : RunComparison.DivergenceOf(against, run, instance.Id);
 
@@ -163,7 +164,8 @@ public static class DecisionExplainer
     {
         if (decisionId is null)
         {
-            return log.Rows.LastOrDefault(d => d.Npc == npc)
+            return log.Rows.LastOrDefault(d => d.Npc == npc && d.Kind != DecisionKind.ReplanRequested)
+                ?? log.Rows.LastOrDefault(d => d.Npc == npc)
                 ?? throw Fail("W658", $"{name} 의 결정이 이 회차에 없다. 회차의 로스터에 들지 않았을 수 있다.");
         }
 
@@ -184,7 +186,7 @@ public static class DecisionExplainer
     }
 
     /// <summary>뿌리까지 올라가 원인을 찾는다.</summary>
-    private static RunCause CauseOf(RunEvidence evidence, ImmutableArray<DecisionRow> chain)
+    private static RunCause CauseOf(RunEvidence evidence, ImmutableArray<DecisionRow> chain, ArchetypeId archetype)
     {
         DecisionRow root = chain[^1];
 
@@ -209,7 +211,39 @@ public static class DecisionExplainer
 
         return root.Cause == DecisionCause.Unknown
             ? RunCause.Unexplained("런타임이 원인을 남기지 않았다.")
-            : new RunCause(root.Cause.ToString(), Describe(root), Certainty.Confirmed);
+            : new RunCause(
+                root.Cause.ToString(),
+                root.Cause == DecisionCause.Deviation ? DescribeDeviation(evidence.Run, root, archetype) : Describe(root),
+                Certainty.Confirmed);
+    }
+
+    /// <summary>
+    /// 이탈 판정이 실제로 본 것을 말한다. 판정은 플랜 전체의 조건을 한꺼번에 견주므로 두 곳을 들르는 플랜은
+    /// 어디에 있든 걸린다. "상황이 달라졌다" 고만 하면 멀쩡한 하루를 사고로 읽는다.
+    /// </summary>
+    private static string DescribeDeviation(RunRecord run, DecisionRow root, ArchetypeId archetype)
+    {
+        // 조건을 아는 플랜은 마스터데이터에 든 폴백뿐이다. 구운 플랜과 개체 플랜은 이름만 기록에 있다.
+        CompiledPlan? plan = run.Data.Fallbacks?.For(archetype) is { } fallback && fallback.Goal == root.Goal
+            && root.Origin == nameof(PlanOrigin.Fallback) ? fallback : null;
+        WorldFlags state = StateOf(run.Data, root);
+        string detail = "플랜 전체의 조건을 지금 상태와 한꺼번에 견주는 검사에 걸려 새 플랜을 청했다";
+
+        if (plan is not null && (plan.RequiredFlags & ~state) is var missing && missing != default)
+        {
+            detail += $" (지금 없는 것: {run.Data.Flags.Format(missing)})";
+        }
+
+        if (plan is not null && (plan.ForbiddenFlags & state) is var blocking && blocking != default)
+        {
+            detail += $" (없어야 하는 것: {run.Data.Flags.Format(blocking)})";
+        }
+
+        detail += ". 플랜이 나중에 찾아갈 곳도 조건에 들어 시작하자마자 걸리기도 한다";
+
+        return run.Manifest.Tier == "none"
+            ? detail + ". LLM 을 끈 회차라 청한 것을 처리하지 않았고 행동은 그대로다"
+            : detail;
     }
 
     private static string Describe(DecisionRow root) => root.Cause switch
@@ -220,7 +254,6 @@ public static class DecisionExplainer
         DecisionCause.ZoneState => "있는 구역의 상태가 바뀌었다",
         DecisionCause.Weather => "날씨가 바뀌었다",
         DecisionCause.NoResponse => "게임서버가 제시간에 답하지 않아 실패로 쳤다",
-        DecisionCause.Deviation => "플랜이 기대한 것과 상황이 달라졌다",
         DecisionCause.Replan => "재계획한 플랜이 도착했다",
         DecisionCause.PlanReclaimed => "쓰던 플랜이 회수됐다",
         _ => root.Cause.ToString(),
@@ -254,12 +287,7 @@ public static class DecisionExplainer
     private static ImmutableArray<ExplainedCandidate> CandidatesOf(
         MasterDataSet data, ArchetypeId archetype, DecisionRow decision)
     {
-        WorldFlags state = default;
-
-        foreach (string name in decision.Flags)
-        {
-            state |= data.Flags.TryParse(name, out WorldFlags flag) ? flag : default;
-        }
+        WorldFlags state = StateOf(data, decision);
 
         return [.. data.Archetypes[archetype].AllowedActions.Select(id =>
         {
@@ -277,6 +305,19 @@ public static class DecisionExplainer
 
             return new ExplainedCandidate(action.Id, reason is null, reason);
         })];
+    }
+
+    /// <summary>결정한 순간의 상태.</summary>
+    private static WorldFlags StateOf(MasterDataSet data, DecisionRow decision)
+    {
+        WorldFlags state = default;
+
+        foreach (string name in decision.Flags)
+        {
+            state |= data.Flags.TryParse(name, out WorldFlags flag) ? flag : default;
+        }
+
+        return state;
     }
 
     /// <summary>실패와 버킷 변경은 고른 것이 아니라 겪은 것이다. 그때는 null 이다.</summary>

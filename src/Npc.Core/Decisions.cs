@@ -31,7 +31,10 @@ public enum DecisionKind : byte
     /// <summary>스텝 실패 뒤 <c>on_step_fail</c> 을 적용했다.</summary>
     FailPolicy = 6,
 
-    /// <summary>재계획 큐에 새로 넣었다. 이미 대기 중인 NPC 는 다시 적지 않는다.</summary>
+    /// <summary>
+    /// 재계획을 청했다. 행동을 고른 것이 아니다 — 플랜이 오면 그때 <see cref="PlanSwap"/> 이 된다.
+    /// <see cref="DecisionCause.Deviation"/> 은 같은 플랜을 따르는 동안 한 번만 적는다.
+    /// </summary>
     ReplanRequested = 7,
 }
 
@@ -74,7 +77,10 @@ public enum DecisionCause : byte
     /// <summary>응답이 시한 안에 오지 않았다.</summary>
     NoResponse = 11,
 
-    /// <summary>지금 상태가 플랜의 전제조건과 어긋났다.</summary>
+    /// <summary>
+    /// 지금 상태가 플랜의 전제조건과 어긋났다. 전제조건은 플랜 전체의 것을 모은 것이라, 플랜이 스스로 찾아갈
+    /// 장소도 든다 — 어긋났다고 일이 틀어진 것은 아니다.
+    /// </summary>
     Deviation = 12,
 
     /// <summary>인터럽트 규칙이 재계획을 요구했다.</summary>
