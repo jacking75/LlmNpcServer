@@ -233,7 +233,7 @@ public sealed class PlanExecutorTests
             h.Executor.Step(new Tick(t), sink);
             for (int i = 0; i < h.Store.Count; i++)
             {
-                h.Store.StepStatus[i] = (byte)StepStatus.Ready;
+                h.Store.MakeReady(i);
             }
         }
 
@@ -247,7 +247,7 @@ public sealed class PlanExecutorTests
                     h.Executor.Step(new Tick(t), sink);
                     for (int i = 0; i < h.Store.Count; i++)
                     {
-                        h.Store.StepStatus[i] = (byte)StepStatus.Ready;
+                        h.Store.MakeReady(i);
                     }
                 }
 

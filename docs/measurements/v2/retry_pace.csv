@@ -1,0 +1,10 @@
+scenario,time_scale,build,failures,unreachable,insufficient_resource,precondition_failed,commands,moves,completed,max_failures_per_tick
+market_closed_from_30,600,before,76830,74074,2756,0,103305,86918,9746,151
+market_closed_from_30,600,after,9605,6776,2829,0,34711,19113,9838,151
+market_closed_300_2500,60,before,241456,218963,22493,0,334147,274488,33734,157
+market_closed_300_2500,60,after,25697,3304,22393,0,115410,57778,33620,157
+fail_rate_1,600,v1.0.0,273443,0,0,273443,276222,272727,2462,500
+fail_rate_1,600,before,273443,0,0,273443,276222,272727,2462,500
+fail_rate_1,600,after,20567,0,0,20567,23176,19464,2584,500
+plain_day,600,v1.0.0,4451,0,4451,0,32722,14192,10368,11
+plain_day,600,after,4451,0,4451,0,32722,14192,10368,11

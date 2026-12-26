@@ -42,6 +42,14 @@ public sealed class PlanExecutor
     private const double DeadlineFactor = 1.5;
     private const int DeadlineGraceSeconds = 30;
 
+    // NpcStore.StepRetries 의 칸 (V2-912). 네 비트면 어느 배속에서도 상한까지 센다 (2^14 틱 > RetryPace.MaxRealTicks).
+    private const byte RetriedBit = 1;
+    private const byte IdleBit = 1 << 5;
+    private const int FailuresShift = 1;
+    private const int MostFailures = 15;
+
+    private readonly RetryPace _pace;
+
     /// <summary>
     /// 마지막으로 처리한 틱. <see cref="AssignPlan"/> 이 배정 시각을 남길 때 쓴다 (docs/14 §2).
     /// 실행기가 벽시계를 읽지 않도록 <see cref="Step"/>이 들고 온 틱만 기억한다.
@@ -81,6 +89,7 @@ public sealed class PlanExecutor
         _correlations = correlations;
         _emitter = emitter;
         _timeScale = timeScale;
+        _pace = new RetryPace(timeScale);
         _clock = clock;
 
         int actionSlots = data.Actions.MaxCode + 1;
@@ -162,6 +171,9 @@ public sealed class PlanExecutor
     /// <summary>명령 유실을 막으려고 로컬에서 합성한 ActionFailed(Timeout) 수.</summary>
     public long TimeoutsSynthesized { get; private set; }
 
+    /// <summary>실패가 이어져 바로 다시 하지 않고 쉰 횟수 (<see cref="RetryPace"/>).</summary>
+    public long RetriesDelayed { get; private set; }
+
     /// <summary>재계획 요청을 받아 갈 큐. 없으면 요청을 세기만 한다.</summary>
     public ReplanQueue? ReplanQueue { get; init; }
 
@@ -219,7 +231,8 @@ public sealed class PlanExecutor
                     break;
             }
 
-            if ((StepStatus)_store.StepStatus[i] == StepStatus.Ready)
+            // 실패가 이어진 NPC 는 Ready 인 채로 그 틱까지 쉰다. 플랜 교체와 인터럽트는 Ready 를 기다리지 않는다.
+            if ((StepStatus)_store.StepStatus[i] == StepStatus.Ready && tick.Value >= _store.StepDeadlineTick[i])
             {
                 Emit(i, tick, link);
             }
@@ -259,6 +272,9 @@ public sealed class PlanExecutor
         }
 
         CommandsEmitted += count;
+
+        // 돌발 반응을 해내면 한 일이 있는 것이다.
+        _store.StepRetries[npc] &= unchecked((byte)~IdleBit);
 
         // 인터럽트 액션이 끝나면 원래 플랜의 현재 스텝을 다시 낸다.
         _store.StepStatus[npc] = (byte)StepStatus.Waiting;
@@ -323,83 +339,146 @@ public sealed class PlanExecutor
         return _plans[_store.PlanId[npc]];
     }
 
-    private void AdvanceStep(int npc)
+    /// <summary>다음 스텝으로 간다.</summary>
+    /// <param name="npc">슬롯.</param>
+    /// <param name="failures">실패해서 건너뛰는 것이면 이어진 실패 수, 해낸 것이면 0.</param>
+    /// <returns>쓰던 플랜 안에서 나아갔으면 true, 걸려 있던 새 플랜으로 갈아탔으면 false.</returns>
+    private bool AdvanceStep(int npc, int failures = 0)
     {
-        _store.StepRetries[npc] = 0;
         StepsAdvanced++;
+
+        // 해냈으면 이어지던 실패가 끊긴다. 시간이 들지 않은 것은 예외다 — 막힌 스텝 앞의 "이미 있는 일터로 가기" 와
+        // "소지품 꺼내기" 는 되돌아올 때마다 성공해서, 그것까지 세면 이 고리는 언제나 첫 실패다.
+        if (failures == 0 && (_store.StepRetries[npc] & IdleBit) != 0)
+        {
+            failures = FailuresOf(npc);
+        }
+
+        _store.StepRetries[npc] = (byte)(failures << FailuresShift);
 
         // 스텝 경계다. 워커가 걸어둔 새 플랜이 있으면 여기서 갈아끼운다 (docs/03 §6).
         // 스텝 중간에 바꾸면 직전 스텝의 응답이 새 스텝의 완료로 오인된다.
         if (Swapper is not null && Swapper.TryTake(npc, out PlanId swapped))
         {
             AssignPlan(npc, swapped);
-            return;
+            return false;
         }
 
         CompiledPlan plan = PlanOf(npc);
         int next = _store.StepIndex[npc] + 1;
 
-        if (next < plan.Steps.Length)
+        if (next < plan.Steps.Length || plan.Loop)
         {
-            _store.StepIndex[npc] = (byte)next;
-            _store.StepStatus[npc] = (byte)StepStatus.Ready;
-            return;
-        }
-
-        if (plan.Loop)
-        {
-            _store.StepIndex[npc] = 0;
-            _store.StepStatus[npc] = (byte)StepStatus.Ready;
-            return;
+            _store.StepIndex[npc] = (byte)(next < plan.Steps.Length ? next : 0);
+            _store.MakeReady(npc);
+            return true;
         }
 
         _store.StepIndex[npc] = (byte)(plan.Steps.Length - 1);
         _store.StepStatus[npc] = (byte)StepStatus.Done;
+        return true;
+    }
+
+    /// <summary>이어진 실패 수. 그 사이에 한 일이 없다는 뜻이다.</summary>
+    private int FailuresOf(int npc) => (_store.StepRetries[npc] >> FailuresShift) & MostFailures;
+
+    /// <summary>
+    /// 방금 만든 명령들이 게임 시간을 들이지 않는가. 이미 있는 곳으로 가는 이동과, 계약이 즉시 끝난다고 적은 것
+    /// (소지품 바꾸기)이다. 장소 없는 이동(<c>Wander</c>)은 어딘가로 움직이므로 한 일이다.
+    /// </summary>
+    private bool TakesNoTime(int npc, int commands)
+    {
+        for (int c = 0; c < commands; c++)
+        {
+            ref readonly NpcCommand command = ref _batch[c];
+            bool standing = command.Kind == NpcCommandKind.MoveTo
+                && command.TargetPoi.Value != 0
+                && command.TargetPoi.Value == _store.CurrentPoi[npc];
+
+            if (!standing && CommandResponses.For(command.Kind).TimeOwner != CommandTimeOwner.Instant)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void ApplyFailPolicy(int npc)
     {
         CompiledPlan plan = PlanOf(npc);
 
+        if (plan.OnFail == StepFailPolicy.RetryOnce && (_store.StepRetries[npc] & RetriedBit) == 0)
+        {
+            _store.StepRetries[npc] |= RetriedBit;
+            _store.MakeReady(npc);
+            Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.RetryOnce);
+            return;
+        }
+
+        int failures = Math.Min(FailuresOf(npc) + 1, MostFailures);
+        long policy;
+
         switch (plan.OnFail)
         {
-            case StepFailPolicy.RetryOnce when _store.StepRetries[npc] == 0:
-                _store.StepRetries[npc] = 1;
-                _store.StepStatus[npc] = (byte)StepStatus.Ready;
-                Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.RetryOnce);
-                return;
-
             case StepFailPolicy.Replan:
                 ReplansRequested++;
                 bool queued = ReplanQueue?.TryEnqueue(npc, ReplanOnFailScore) ?? false;
-                AdvanceStep(npc);
+                bool replanning = AdvanceStep(npc, failures);
+                policy = Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Replan) ?? 0;
 
-                if (Decisions is { } replanned)
+                if (queued)
                 {
-                    long policy = replanned.PolicyApplied(npc, _tick, StepFailPolicy.Replan);
+                    Decisions?.ReplanRequested(npc, _tick, DecisionCause.StepFailed, policy);
+                }
 
-                    if (queued)
-                    {
-                        replanned.ReplanRequested(npc, _tick, DecisionCause.StepFailed, policy);
-                    }
+                if (replanning)
+                {
+                    Pause(npc, failures, policy);
                 }
 
                 return;
 
             case StepFailPolicy.Skip:
-                AdvanceStep(npc);
-                Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Skip);
+                bool skipped = AdvanceStep(npc, failures);
+                policy = Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Skip) ?? 0;
+
+                if (skipped)
+                {
+                    Pause(npc, failures, policy);
+                }
+
                 return;
 
             case StepFailPolicy.RetryOnce:
             case StepFailPolicy.Fallback:
             default:
-                SwitchToFallback(
-                    npc,
-                    DecisionCause.StepFailed,
-                    Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Fallback) ?? 0);
+                policy = Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Fallback) ?? 0;
+                SwitchToFallback(npc, DecisionCause.StepFailed, policy);
+                _store.StepRetries[npc] = (byte)(failures << FailuresShift);
+                Pause(npc, failures, policy);
                 return;
         }
+    }
+
+    /// <summary>
+    /// 실패가 이어졌으면 다음 명령을 미룬다 (V2-912). Ready 인 채로 두므로 플랜 교체와 인터럽트는 바로 듣는다.
+    /// 응답이 없어 실패로 친 것은 미루지 않는다 — 이미 마감까지 기다렸고, 연결이 돌아왔을 때 늦게 움직일 뿐이다.
+    /// </summary>
+    private void Pause(int npc, int failures, long decision)
+    {
+        int ticks = _pace.TicksFor(_store.GlobalOf(npc), _tick, failures);
+
+        if (ticks == 0
+            || (StepStatus)_store.StepStatus[npc] != StepStatus.Ready
+            || (ActionFailReason)_store.LastFailReason[npc] == ActionFailReason.Timeout)
+        {
+            return;
+        }
+
+        _store.StepDeadlineTick[npc] = _tick + ticks;
+        RetriesDelayed++;
+        Decisions?.RetryDelayed(npc, _tick, ticks, failures, decision);
     }
 
     /// <summary>아키타입 폴백으로 전환한다. PlanStore.Resolve 는 절대 null 이 아니다.</summary>
@@ -432,6 +511,14 @@ public sealed class PlanExecutor
 
         CorrelationId correlation = _correlations.Next(npc);
         int count = _emitter.Emit(step, ContextOf(npc, tick, correlation), _store.ReadInventoryOf(npc), _batch);
+
+        // 이어진 실패가 있을 때만 본다. 없으면 무엇을 해내든 0 에서 0 이다.
+        if (_store.StepRetries[npc] != 0)
+        {
+            _store.StepRetries[npc] = TakesNoTime(npc, count)
+                ? (byte)(_store.StepRetries[npc] | IdleBit)
+                : (byte)(_store.StepRetries[npc] & ~IdleBit);
+        }
 
         for (int c = 0; c < count; c++)
         {

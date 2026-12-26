@@ -52,6 +52,11 @@ public sealed record ExplainedResult(string Event, string? Reason, long Tick, Ce
 /// <param name="Tick">답이 반영되거나 버려진 틱.</param>
 public sealed record ExplainedAnswer(string Status, string? Reason, long? Tick);
 
+/// <summary>실패가 이어져 다음 행동을 미룬 것. NPC 가 그동안 가만히 있는 까닭이다.</summary>
+/// <param name="Failures">이번까지 이어진 실패 수.</param>
+/// <param name="UntilTick">이 틱에 다시 움직인다. 그 전에 플랜이 바뀌거나 돌발 반응이 오면 더 일찍 움직인다.</param>
+public sealed record ExplainedWait(int Failures, long UntilTick);
+
 /// <summary>다른 회차와 이 NPC 가 갈라진 곳.</summary>
 /// <param name="Against">견준 회차의 이름.</param>
 /// <param name="FirstTick">처음 갈라진 틱.</param>
@@ -78,6 +83,7 @@ public sealed record ExplainedLink(string DecisionId, long Tick, string Kind, st
 /// <param name="Reproducible">
 /// 같은 조건으로 다시 돌려도 이 결정이 나오는가. 모델이 돌면서 세운 계획을 따른 것이면 아니다.
 /// </param>
+/// <param name="Wait">실패가 이어져 미룬 결정이면 언제까지인가. 다른 결정이면 null.</param>
 public sealed record DecisionExplanation(
     string DecisionId,
     string NpcId,
@@ -98,7 +104,8 @@ public sealed record DecisionExplanation(
     LedgerEntry? Trade = null,
     WorldChoice? Choice = null,
     ExplainedAnswer? Answer = null,
-    bool Reproducible = true);
+    bool Reproducible = true,
+    ExplainedWait? Wait = null);
 
 /// <summary>
 /// 결정 기록과 링크 기록을 이어 한 결정을 설명한다. 없는 것은 null 이나 <c>unknown</c> 이고 짐작으로 채우지 않는다.
@@ -178,7 +185,8 @@ public static class DecisionExplainer
             trade,
             trade is null ? null : run.Choices?.Of(trade),
             AnswerOf(run, log, decision),
-            run.Manifest.LlmCalls == 0 || decision.Origin is not ("Runtime" or "Repaired"));
+            run.Manifest.LlmCalls == 0 || decision.Origin is not ("Runtime" or "Repaired"),
+            decision is { Failures: { } failures, UntilTick: { } until } ? new ExplainedWait(failures, until) : null);
     }
 
     /// <summary>
@@ -370,7 +378,8 @@ public static class DecisionExplainer
     /// <summary>실패와 버킷 변경은 고른 것이 아니라 겪은 것이다. 그때는 null 이다.</summary>
     private static ExplainedChoice? ChosenOf(RunRecord run, DecisionRow decision, LinkRow? command)
     {
-        bool chose = decision.Kind is DecisionKind.PlanSwap or DecisionKind.FailPolicy or DecisionKind.Interrupt;
+        bool chose = decision.Kind
+            is DecisionKind.PlanSwap or DecisionKind.FailPolicy or DecisionKind.RetryDelayed or DecisionKind.Interrupt;
 
         return !chose || decision.Action is not { } action
             ? null
@@ -383,7 +392,7 @@ public static class DecisionExplainer
     }
 
     /// <summary>
-    /// 이 결정의 명령. 플랜 교체와 실패 정책은 다음에 발급될 번호를 적어 두므로 그 뒤의 첫 명령이고,
+    /// 이 결정의 명령. 플랜 교체 · 실패 정책 · 미룬 것은 다음에 발급될 번호를 적어 두므로 그 뒤의 첫 명령이고,
     /// 나머지는 그 번호의 명령 자체다.
     /// </summary>
     private static LinkRow? CommandOf(RunRecord run, DecisionRow decision)
@@ -393,7 +402,7 @@ public static class DecisionExplainer
             return null;
         }
 
-        bool next = decision.Kind is DecisionKind.PlanSwap or DecisionKind.FailPolicy;
+        bool next = decision.Kind is DecisionKind.PlanSwap or DecisionKind.FailPolicy or DecisionKind.RetryDelayed;
 
         foreach (LinkRow row in run.Link.Rows)
         {

@@ -270,6 +270,11 @@ internal sealed class DecisionRecorder : IAsyncDisposable
             case DecisionKind.FailPolicy:
                 _json.WriteString("policy", ((StepFailPolicy)record.Detail).ToString());
                 break;
+
+            case DecisionKind.RetryDelayed:
+                _json.WriteNumber("failures", record.Code);
+                _json.WriteNumber("untilTick", record.Tick + record.Detail);
+                break;
         }
 
         _json.WriteStartArray("flags");

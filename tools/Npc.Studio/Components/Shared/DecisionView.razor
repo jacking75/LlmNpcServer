@@ -14,6 +14,10 @@
         {
             <pre class="md-code">@line</pre>
         }
+        @if (Item.Wait is { } wait)
+        {
+            <p>실패가 @(wait.Failures)번 이어져 @RunWords.Clock(Run.Manifest, wait.UntilTick) 까지 쉰다. 계획이 바뀌거나 돌발 반응이 오면 그 전에 움직인다.</p>
+        }
         @foreach (ExplainedLink link in Item.Chain)
         {
             <div class="fact-row">

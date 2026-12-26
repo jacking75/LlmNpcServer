@@ -152,6 +152,29 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
         Assert.True(explanation.Divergence.FirstTick <= decision.Tick);
     }
 
+    /// <summary>
+    /// 실패가 이어져 가만히 서 있는 NPC 에게 "왜 안 움직이나" 를 물으면 언제까지 쉬는지와 무엇 때문인지가 나온다 (V2-912).
+    /// 기록이 말하는 때에 실제로 다시 움직였는지도 견준다.
+    /// </summary>
+    [Fact]
+    public void Explain_SaysWhyAnNpcStandsStill()
+    {
+        DecisionLog log = fixture.Closed.Decisions!;
+        DecisionRow resting = log.Rows.First(d => d.Kind == DecisionKind.RetryDelayed
+            && log.Rows.FirstOrDefault(n => n.Npc == d.Npc && n.Id > d.Id) is { } next && next.Tick > d.UntilTick);
+
+        DecisionExplanation explanation = DecisionExplainer.Explain(
+            fixture.Closed, fixture.Closed.Names.Of(resting.Npc), DecisionExplainer.IdOf(resting.Id));
+
+        Assert.Equal("ClosePlace", explanation.Cause.Kind);
+        Assert.Equal(Certainty.Confirmed, explanation.Certainty);
+        Assert.True(explanation.Wait!.Failures > 1);
+        Assert.Equal(resting.UntilTick, explanation.Wait.UntilTick);
+        Assert.Equal(
+            explanation.Wait.UntilTick,
+            fixture.Closed.Link.Rows.First(r => r.IsCommand && r.Npc == resting.Npc && r.Tick > resting.Tick).Tick);
+    }
+
     /// <summary>부모 결정을 잃은 기록은 원인을 모른다고 한다. 중간에서 멈춘 것을 뿌리라고 하지 않는다.</summary>
     [Fact]
     public void Explain_LostParentIsUnknown()

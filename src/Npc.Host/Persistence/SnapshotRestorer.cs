@@ -213,7 +213,7 @@ public sealed class SnapshotRestorer
                 // 0번에 그것을 등록한다 — 다음 스텝 경계에서 버킷 플랜으로 갈아탄다.
                 _store.PlanId[npc] = PlanStore.IdlePlanId;
                 _store.StepIndex[npc] = 0;
-                _store.StepStatus[npc] = (byte)StepStatus.Ready;
+                _store.MakeReady(npc);
             }
         }
     }
@@ -259,7 +259,7 @@ public sealed class SnapshotRestorer
 
                 _store.PlanId[record.Npc] = PlanStore.IdlePlanId;
                 _store.StepIndex[record.Npc] = 0;
-                _store.StepStatus[record.Npc] = (byte)StepStatus.Ready;
+                _store.MakeReady(record.Npc);
             }
         }
 

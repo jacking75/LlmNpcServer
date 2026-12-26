@@ -69,7 +69,10 @@ public sealed class NpcStore
     /// <summary>스텝 실행 상태.</summary>
     public byte[] StepStatus = [];
 
-    /// <summary>현재 스텝 상태가 끝나는 틱. Waiting에서는 응답 마감, Holding에서는 지속 시간 종료.</summary>
+    /// <summary>
+    /// 현재 스텝 상태가 끝나는 틱. Waiting에서는 응답 마감, Holding에서는 지속 시간 종료,
+    /// Ready에서는 명령을 내도 되는 틱(0 = 바로)이다. Ready 로 바꿀 때는 <see cref="MakeReady"/> 를 부른다.
+    /// </summary>
     public long[] StepDeadlineTick = [];
 
     /// <summary>인지 LOD 등급 0..3.</summary>
@@ -261,7 +264,11 @@ public sealed class NpcStore
     /// <summary>마지막 스텝 실패 사유. on_step_fail 정책 적용과 로깅에 쓴다.</summary>
     public byte[] LastFailReason = [];
 
-    /// <summary>현재 스텝을 몇 번 재시도했는가. on_step_fail = retry_once 가 본다.</summary>
+    /// <summary>
+    /// 실패를 센 것. 맨 아래 비트는 지금 스텝을 다시 해 봤는가(on_step_fail = retry_once 가 본다),
+    /// 그 위 네 비트는 이어진 실패 수(<see cref="RetryPace"/> 가 본다), 그 위 한 비트는 지금 스텝이 게임 시간을 들이지
+    /// 않는 것인가다. <see cref="PlanExecutor"/> 만 읽고 쓴다.
+    /// </summary>
     public byte[] StepRetries = [];
 
     /// <summary>핫 배열 한 NPC 당 바이트 수. docs/11 §3 의 ~100KB 근거.</summary>
@@ -451,6 +458,22 @@ public sealed class NpcStore
     }
 
     /// <summary>
+    /// 다음 틱에 명령을 낼 차례로 둔다. <b>마감도 같이 지운다</b> — 앞 상태의 마감이 남으면 그때까지 쉬는 것으로 읽힌다.
+    /// </summary>
+    /// <param name="slot">슬롯.</param>
+    public void MakeReady(int slot)
+    {
+        StepStatus[slot] = (byte)Runtime.StepStatus.Ready;
+        StepDeadlineTick[slot] = 0;
+    }
+
+    /// <summary>실패가 이어져 쉬고 있으면 다시 움직이는 틱, 아니면 0.</summary>
+    /// <param name="slot">슬롯.</param>
+    /// <param name="now">지금 틱.</param>
+    public long RetryTickOf(int slot, long now) =>
+        StepStatus[slot] == (byte)Runtime.StepStatus.Ready && StepDeadlineTick[slot] > now ? StepDeadlineTick[slot] : 0;
+
+    /// <summary>
     /// 진행 중이던 스텝을 재발행 대기로 되돌린다 (A-01 복원 5단계).
     /// </summary>
     /// <returns>되돌린 수.</returns>
@@ -462,8 +485,7 @@ public sealed class NpcStore
         {
             if (StepStatus[i] == (byte)Runtime.StepStatus.Waiting)
             {
-                StepStatus[i] = (byte)Runtime.StepStatus.Ready;
-                StepDeadlineTick[i] = 0;
+                MakeReady(i);
                 reissued++;
             }
         }

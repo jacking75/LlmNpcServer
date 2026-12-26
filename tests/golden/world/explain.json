@@ -143,6 +143,10 @@
     "tick": null
   },
   "reproducible": true,
+  "wait": {
+    "failures": 7,
+    "untilTick": 268
+  },
   "decisions": [
     {
       "decisionId": "d-000049",

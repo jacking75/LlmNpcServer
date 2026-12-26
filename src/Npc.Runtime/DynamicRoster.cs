@@ -141,7 +141,7 @@ public sealed class DynamicRoster : IDynamicRoster
         _applier.Seed(slot, in def);
 
         _store.Bind(slot, def.Id);
-        _store.StepStatus[slot] = (byte)StepStatus.Ready;
+        _store.MakeReady(slot);
         _store.PlanAssignedTick[slot] = now.Value;
 
         _executor.AssignPlan(

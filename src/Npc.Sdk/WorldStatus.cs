@@ -45,7 +45,7 @@ public enum NpcActivity
     /// <summary>자세나 시간이 드는 동작을 유지하고 있다. 게임이 할 일은 없다.</summary>
     Holding = 1,
 
-    /// <summary>다음 틱에 다음 행동을 고른다.</summary>
+    /// <summary>다음 행동을 고른다. 보통 다음 틱이고, 실패가 이어졌으면 실제 30초 · 게임 30분 안에서 쉬었다가 고른다.</summary>
     Deciding = 2,
 
     /// <summary>세계에 없다.</summary>

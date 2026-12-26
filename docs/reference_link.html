@@ -448,6 +448,7 @@ public enum ProximityChange : byte { Enter = 0, Leave = 1 }</code></pre>
       <ul>
         <li>상관 없는 이벤트(<code>NpcTransform</code>, <code>DamageTaken</code> 등)는 <code>Correlation = default</code>다.</li>
         <li><code>timeout_s</code>는 응답 마감의 하한이다. 게임서버가 시간을 소유하는 이동·상호작용은 <code>max(timeout_s, ceil(예상 소요 초 × 1.5) + 30)</code>초를 마감으로 쓴다. 이동은 현재 POI와 목표 POI 사이 거리(마지막으로 받은 <code>NpcTransform</code>의 자리에서 재는 직선거리가 더 멀면 그쪽), 상호작용은 레시피 <code>duration_s × max(count, 1)</code>을 예상 소요에 반영한다. 마감까지 대응 이벤트가 없으면 <strong>NPC 서버가 로컬에서 <code>ActionFailed(Timeout)</code>을 합성</strong>한다.</li>
+        <li><strong>실패를 받으면 NPC 는 바로 다른 것을 하거나 다시 해 본다. 실패가 이어지면 점점 뜸하게 한다.</strong> 한 NPC 가 그 사이에 한 일 없이(이미 있는 곳으로 가는 이동과 <code>InventoryChange</code> 는 게임 시간이 들지 않아 한 일로 치지 않는다) 두 번째로 실패하면 그때부터 1~2틱, 2~4틱, 4~8틱… 을 쉬고 나서 다음 명령을 낸다. 한 번에 실제 30초나 게임 30분 가운데 짧은 쪽보다 오래 쉬지 않으므로, 막혔던 곳이 다시 열리면 게임서버가 따로 알리지 않아도 그 안에 다시 온다. 쉬는 길이는 NPC 마다 달라 같이 막힌 NPC 들이 같은 틱에 몰려오지 않는다. 쉬는 중에도 인터럽트와 존 상태 · 시간대 변화는 바로 듣는다. 답이 없어 로컬에서 합성한 <code>Timeout</code> 뒤에는 더 쉬지 않는다.</li>
         <li>따라서 <code>ActionFailReason.Timeout</code>은 <strong>게임서버가 보내는 값이 아니다.</strong></li>
       </ul>
       <div class="callout bad"><strong>명령은 유실된다고 가정한다</strong><p>게임서버가 명령을 못 받았거나 응답을 못 보낸 경우에도 NPC는 계속 살아야 한다. 이 경로는 <code>Npc.Sim --drop-rate</code>로 상시 테스트한다.</p></div>

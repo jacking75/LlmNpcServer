@@ -69,6 +69,7 @@ public readonly record struct TraceEvent(
 /// <param name="Faction">이 NPC 의 세력 id (D-04). 빈 문자열이면 미지정.</param>
 /// <param name="AggroRadiusM">경계 반경 m (D-04). 0 이면 아키타입 기본값.</param>
 /// <param name="ScheduleOffsetMin">시간대 전환 오프셋, 게임 분 (D-04).</param>
+/// <param name="RetryAtTick">실패가 이어져 쉬고 있으면 다시 움직이는 틱. 0 이면 쉬고 있지 않다.</param>
 public readonly record struct NpcTrace(
     bool Found,
     int Npc,
@@ -97,7 +98,8 @@ public readonly record struct NpcTrace(
     string[] PatrolRoute,
     string Faction,
     ushort AggroRadiusM,
-    short ScheduleOffsetMin);
+    short ScheduleOffsetMin,
+    long RetryAtTick);
 
 /// <summary>
 /// <c>GET /npc/{id}</c>. docs/14 §8 · T4-21.
@@ -165,7 +167,8 @@ internal static class NpcTraceEndpoint
             PatrolRoute: PatrolOf(store, data, npc),
             Faction: data.Factions?.NameOf(new FactionId(store.Faction[npc])) ?? string.Empty,
             AggroRadiusM: store.AggroRadiusM[npc],
-            ScheduleOffsetMin: store.ScheduleOffsetMin[npc]);
+            ScheduleOffsetMin: store.ScheduleOffsetMin[npc],
+            RetryAtTick: store.RetryTickOf(npc, now.Value));
     }
 
     /// <summary>이 NPC 의 순찰 지점 이름들 (D-04). 순찰로가 없으면 빈 배열.</summary>

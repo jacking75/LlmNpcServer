@@ -214,7 +214,8 @@
           "patrolRoute": { "type": "array", "items": { "type": "string" } },
           "faction": { "type": "string" },
           "aggroRadiusM": { "type": "integer" },
-          "scheduleOffsetMin": { "type": "integer" }
+          "scheduleOffsetMin": { "type": "integer" },
+          "retryAtTick": { "type": "integer" }
         }
       },
       "ResidentView": {

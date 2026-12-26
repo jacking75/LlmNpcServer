@@ -97,6 +97,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | 말한 것 | 원자료 | 다시 재는 법 |
 |---|---|---|
 | 5,000 NPC 의 틱 p99, v1 과의 비 | `docs/measurements/v2/tick5000.csv` | `baseline.json` 의 인자로 두 실행 파일을 번갈아 돌린다 |
+| 실패가 이어질 때 게임서버가 받는 명령 수 | `docs/measurements/v2/retry_pace.csv` · `retry_tick5000.csv` | `npc world preview <masterdata> --scenario market-closed --npcs 500` 의 행동 완료 · 실패 줄 |
 | SDK 가 게임 스레드에 쓰는 시간 | `docs/measurements/v2/embedded_tick.csv` | `EmbeddedLoadTests` (`Load`) |
 | 주민 1만과 5만의 회차 | `docs/measurements/v2/world_scale/` | `WorldScaleLoadTests` (`Load`) |
 | 독립 세계의 경제가 NPC 틱에 주는 영향 | `docs/measurements/v2/world_cost.csv` | `WorldCostLoadTests` (`Load`) |

@@ -41,6 +41,19 @@ public sealed class WorldRunFixture : IAsyncLifetime
     {
         Copy(TestPaths.At("samples", "worlds", "minimal"), Path.Combine(World, "masterdata"));
         Directory.CreateDirectory(Path.Combine(World, "planstore", "plans"));
+
+        // 실패하면 처음으로 되돌아가는 플랜. 구운 플랜은 다 이렇고, 시장이 닫히면 같은 이동에 계속 막힌다.
+        string pinned = Path.Combine(World, "planstore", "pinned", "villager@Morning.Peace.Fair.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(pinned)!);
+        File.WriteAllText(pinned, """
+            { "schema": 1, "bucket": "villager@Morning.Peace.Fair", "archetype": "villager", "version": 1, "origin": "Pinned",
+              "plan": { "schema": 1, "goal": "market_morning", "loop": true, "on_step_fail": "fallback", "steps": [
+                { "action": "MoveTo", "args": { "poi": "$market" }, "timeout_s": 600 },
+                { "action": "Gossip", "args": { "npc": "nearest:farmer", "topic": "rumor" }, "timeout_s": 600 },
+                { "action": "Wander", "args": { "duration_s": 600 }, "timeout_s": 1200 },
+                { "action": "MoveTo", "args": { "poi": "$home" }, "timeout_s": 600 },
+                { "action": "Sleep", "args": { "until_time": "Morning" }, "timeout_s": 7200 } ] } }
+            """);
         Directory.CreateDirectory(Path.Combine(World, "state"));
         File.WriteAllText(Path.Combine(World, "state", "snapshot.bin"), "운영 상태");
 

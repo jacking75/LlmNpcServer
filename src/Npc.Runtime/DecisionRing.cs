@@ -18,7 +18,8 @@ namespace Npc.Runtime;
 /// <param name="Plan">결정한 뒤의 플랜 id. 음수는 개체 플랜이다.</param>
 /// <param name="PreviousPlan">교체 전 플랜 id. 교체가 아니면 <paramref name="Plan"/> 과 같다.</param>
 /// <param name="Correlation">
-/// 관련 명령의 상관 ID. <see cref="DecisionKind.PlanSwap"/> · <see cref="DecisionKind.FailPolicy"/> 는 아직 명령이 없으므로
+/// 관련 명령의 상관 ID. <see cref="DecisionKind.PlanSwap"/> · <see cref="DecisionKind.FailPolicy"/> ·
+/// <see cref="DecisionKind.RetryDelayed"/> 는 아직 명령이 없으므로
 /// <b>다음에 발급될 번호</b>를 담는다 — 이 값 이상인 그 NPC 의 첫 명령이 이 결정의 첫 명령이다.
 /// </param>
 /// <param name="Action">
@@ -26,9 +27,11 @@ namespace Npc.Runtime;
 /// </param>
 /// <param name="Detail">
 /// 종류별 세부 — 인터럽트는 규칙 순번, 버킷 전환은 버킷 번호, 실패는 <see cref="ActionFailReason"/>,
-/// 정책은 <see cref="StepFailPolicy"/>.
+/// 정책은 <see cref="StepFailPolicy"/>, 미룬 것은 쉬는 틱 수.
 /// </param>
-/// <param name="Code">인터럽트의 원인 이벤트 종류(<see cref="GameEventKind"/>). 그 밖에는 0.</param>
+/// <param name="Code">
+/// 인터럽트는 원인 이벤트 종류(<see cref="GameEventKind"/>), 미룬 것은 이어진 실패 수. 그 밖에는 0.
+/// </param>
 /// <param name="Step">스텝 번호. 뜻은 <paramref name="Action"/> 과 같다.</param>
 /// <param name="Kind">종류.</param>
 /// <param name="Cause">직접 원인.</param>
@@ -262,6 +265,15 @@ public sealed class DecisionRing
         return Append(
             npc, tick, DecisionKind.FailPolicy, DecisionCause.StepFailed, _failure[npc], 0, _store.PlanId[npc],
             _correlations.NextId, (ushort)policy, 0, step, ActionOf(npc, step));
+    }
+
+    /// <summary>실패가 이어져 다음 명령을 미뤘다. <c>Action</c> · <c>Step</c> 은 쉬고 나서 할 것이다.</summary>
+    internal void RetryDelayed(int npc, long tick, int ticks, int failures, long parent)
+    {
+        byte step = _store.StepIndex[npc];
+
+        Append(npc, tick, DecisionKind.RetryDelayed, DecisionCause.StepFailed, parent, 0, _store.PlanId[npc],
+            _correlations.NextId, (ushort)ticks, (byte)failures, step, ActionOf(npc, step));
     }
 
     /// <summary>

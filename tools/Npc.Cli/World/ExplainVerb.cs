@@ -102,6 +102,12 @@ internal static class ExplainVerb
             text.Append($"        ← {link.DecisionId} {link.Tick}틱 {link.Kind} ({link.Cause})\n");
         }
 
+        if (e.Wait is { } wait)
+        {
+            text.Append($"기다림  실패가 {wait.Failures}번 이어져 {wait.UntilTick}틱까지 쉰다. ");
+            text.Append("플랜이 바뀌거나 돌발 반응이 오면 그 전에 움직인다\n");
+        }
+
         text.Append($"목표    {e.Goal ?? "없음"}\n");
         text.Append($"고른 것 {Text(e.Chosen)}\n");
         text.Append($"결과    {Text(e.Result)}\n");

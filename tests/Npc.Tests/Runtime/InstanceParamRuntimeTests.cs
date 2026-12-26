@@ -214,7 +214,7 @@ public sealed class InstanceParamRuntimeTests
         for (int loop = 0; loop < route.Length; loop++)
         {
             h.Link.Commands.Clear();
-            h.Store.StepStatus[0] = (byte)StepStatus.Ready;
+            h.Store.MakeReady(0);
             h.Executor.Step(new Tick(loop + 1), h.Link);
 
             visited.Add(Assert.Single(h.Link.Commands).TargetPoi.Value);

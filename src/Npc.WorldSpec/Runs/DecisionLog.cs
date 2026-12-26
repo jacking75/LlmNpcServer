@@ -25,6 +25,8 @@ public sealed record DecisionRow(
     string? Rule,
     string? Reason,
     string? Policy,
+    int? Failures,
+    long? UntilTick,
     ImmutableArray<string> Flags);
 
 /// <summary>재계획 워커가 받은 답 한 건.</summary>
@@ -168,6 +170,8 @@ public sealed record DecisionLog(
             Text("rule"),
             Text("reason"),
             Text("policy"),
+            root.TryGetProperty("failures", out JsonElement failures) ? failures.GetInt32() : null,
+            root.TryGetProperty("untilTick", out JsonElement until) ? until.GetInt64() : null,
             [.. root.GetProperty("flags").EnumerateArray().Select(f => f.GetString()!)]);
 
         long Long(string name) => root.TryGetProperty(name, out JsonElement value) ? value.GetInt64() : 0;

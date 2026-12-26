@@ -107,6 +107,7 @@ internal static class RunWords
         "StepTimeout" => "답이 없어 실패로 쳤다",
         "FailPolicy" => "실패한 뒤를 정했다",
         "ReplanRequested" => "새 계획을 청했다",
+        "RetryDelayed" => "잠시 쉬었다 다시 하기로 했다",
         _ => kind,
     };
 

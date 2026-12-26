@@ -166,13 +166,14 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 |---|---|
 | `id` · `parent` | 순증 번호와 이 결정을 부른 결정. 같은 입력이면 같은 번호다 |
 | `tick` · `npc` | 틱과 전역 NPC id |
-| `kind` | `PlanSwap` · `BucketChange` · `Interrupt` · `StepFailed` · `StepTimeout` · `FailPolicy` · `ReplanRequested` |
+| `kind` | `PlanSwap` · `BucketChange` · `Interrupt` · `StepFailed` · `StepTimeout` · `FailPolicy` · `ReplanRequested` · `RetryDelayed`(실패가 이어져 다음 명령을 미뤘다) |
 | `cause` | `Startup` · `Spawned` · `BucketChange` · `Replan` · `StepFailed` · `PlanReclaimed` · `TimeOfDay` · `ZoneState` · `Weather` · `Event` · `NoResponse` · `Deviation` · `Interrupt` · `Unknown`(모름) |
 | `sequence` | 원인 이벤트의 시퀀스. 이벤트가 원인일 때만 있다 |
-| `correlation` | 관련 명령. `PlanSwap` · `FailPolicy` 는 다음에 발급될 번호라 이 값 이상인 그 NPC 의 첫 명령이 결과다 |
+| `correlation` | 관련 명령. `PlanSwap` · `FailPolicy` · `RetryDelayed` 는 다음에 발급될 번호라 이 값 이상인 그 NPC 의 첫 명령이 결과다 |
 | `plan` · `previousPlan` · `goal` · `origin` · `planVersion` · `bucket` | 결정한 뒤의 플랜과 그 전 플랜 |
 | `step` · `action` | 이어서 할(실패면 실패한, 인터럽트면 강제한) 스텝과 행동 |
 | `event` · `rule` · `reason` · `policy` | 인터럽트의 이벤트와 규칙 · 실패 사유 · 실패 정책 |
+| `failures` · `untilTick` | `RetryDelayed` 만. 이번까지 이어진 실패 수와 다시 움직이는 틱. 그 전에 플랜이 바뀌거나 인터럽트가 오면 더 일찍 움직인다 |
 | `flags` | 결정한 순간의 월드 플래그 |
 
 `Deviation` 은 플랜 전체의 전제조건을 지금 상태와 한꺼번에 견준 결과다. 플랜이 나중에 찾아갈 장소(`At…`)도 조건에 들므로 두 곳 이상을 들르는 플랜은 어디에 있든 걸린다. 그래서 같은 플랜을 따르는 동안 한 번만 적는다. LLM 을 끈 회차에서는 청한 것을 처리하지 않으므로 행동이 달라지지 않는다.
@@ -193,13 +194,14 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `cause` | `kind` · `detail` · `certainty` · `sequence` · `scenario`(그 일을 일으킨 시나리오의 줄). `parent` 를 뿌리까지 따라가 얻는다 |
 | `chain` | 이 결정을 부른 결정들. 가까운 것부터다 |
 | `facts[].source` | `event`(통보로 알았다) · `state`(결정한 순간의 상태) · `scenario`(**NPC 서버는 모르고 있던 것**) |
-| `chosen` | `PlanSwap` · `FailPolicy` · `Interrupt` 만 있다. 실패와 버킷 변경은 고른 것이 아니라 겪은 것이라 null 이다. `target` 은 실제로 나간 명령의 장소다 |
+| `chosen` | `PlanSwap` · `FailPolicy` · `RetryDelayed` · `Interrupt` 만 있다. 실패와 버킷 변경은 고른 것이 아니라 겪은 것이라 null 이다. `target` 은 실제로 나간 명령의 장소다 |
 | `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null. `certainty` 는 게임서버나 독립 세계가 답했으면 `confirmed`, 대역이 답했으면 `assumed` 다 |
 | `divergence` | `--against` 를 준 때만. 그 회차와 이 NPC 가 처음 갈라진 곳 |
 | `answer` | 새 계획을 청한 결정에만. `status` 는 `adopted` · `rejected`(`reason`) · `pending`(**회차가 끝날 때까지 모른다**. 거절이 아니다) · `notAsked`(이 회차는 모델을 부르지 않았다) |
 | `reproducible` | 같은 조건으로 다시 돌려도 이 결정이 나오는가. 모델이 돌면서 세운 계획을 따른 것이면 거짓이다 |
 | `choice` | 그 거래에서 무엇을 왜 골랐나. 그때의 목표와 급한 정도, 파는 이에게 가진 호감, 공급 사슬에서 멈춰 있던 곳(`upstream`). `/world/decisions` 의 한 줄이다 |
 | `trade` | 그 명령이 부른 거래의 원장 줄. `candidates` 는 **세계가 그 순간에 실제로 견준 것**이라 값 때문인지 재고 때문인지 돈 때문인지 나온다. 독립 세계의 회차에만 있다 |
+| `wait` | `failures` · `untilTick`. 실패가 이어져 가만히 있는 결정(`RetryDelayed`)에만 있다 |
 | `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 할 일을 정한 마지막 것을 설명한다 — 재계획을 청한 것(`ReplanRequested`)은 행동을 정한 것이 아니라 치지 않는다 |
 
 `npc world compare <회차> <회차>`(`npc.world.compare/1`)

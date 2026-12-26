@@ -36,6 +36,9 @@ public enum DecisionKind : byte
     /// <see cref="DecisionCause.Deviation"/> 은 같은 플랜을 따르는 동안 한 번만 적는다.
     /// </summary>
     ReplanRequested = 7,
+
+    /// <summary>실패가 이어져 다음 명령을 미뤘다. 그동안 가만히 있는 것이 이것 때문이다.</summary>
+    RetryDelayed = 8,
 }
 
 /// <summary>결정의 직접 원인. 모르면 <see cref="Unknown"/> 이다 — <b>추측해서 채우지 않는다.</b></summary>
