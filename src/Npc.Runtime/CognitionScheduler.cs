@@ -71,6 +71,9 @@ public sealed class CognitionScheduler
     /// </summary>
     public ReplanSnapshots? Snapshots { get; init; }
 
+    /// <summary>결정 기록 (V2-110). 없으면 적지 않는다. <see cref="NpcServerLoop.Decisions"/> 가 붙인다.</summary>
+    internal DecisionRing? Decisions { get; set; }
+
     /// <summary>마지막 틱에 판정한 NPC 수. 대시보드의 "인지 스캔 대상/틱".</summary>
     public int LastScanned { get; private set; }
 
@@ -150,6 +153,7 @@ public sealed class CognitionScheduler
                 if (queue.TryEnqueue(npc, score))
                 {
                     Snapshots?.Capture(npc, _store.Flags[npc], tick, score);
+                    Decisions?.ReplanRequested(npc, tick.Value, DecisionCause.Deviation, parent: 0);
                 }
             }
         }

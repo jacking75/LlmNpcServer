@@ -127,6 +127,32 @@ public sealed class NpcServerLoop
     /// </summary>
     public SnapshotPort? Snapshots { get; set; }
 
+    /// <summary>
+    /// 결정 기록 (V2-110). <b>없는 것이 기본이고 그때 비용은 0 이다.</b>
+    ///
+    /// 루프가 부품을 전부 들고 있으므로 여기 한 곳에서 나눠 준다 — 조립하는 쪽이 부품마다
+    /// 붙이면 하나를 빠뜨려도 아무 증상이 없다. 붙이는 순간 각 NPC 의 시작 플랜을 적는다.
+    /// <b>인구 배치와 복원이 끝난 뒤, 루프를 돌리기 전에 한 번만 붙인다.</b>
+    /// </summary>
+    public DecisionRing? Decisions
+    {
+        get => _executor.Decisions;
+        set
+        {
+            _executor.Decisions = value;
+            _applier.Decisions = value;
+            _interrupts.Decisions = value;
+            _cognition.Decisions = value;
+
+            if (Transition is { } transition)
+            {
+                transition.Decisions = value;
+            }
+
+            value?.RecordStart(_clock.Current.Value);
+        }
+    }
+
     /// <summary>처리한 틱 수.</summary>
     public long TicksProcessed { get; private set; }
 

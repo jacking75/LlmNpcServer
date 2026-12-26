@@ -44,6 +44,8 @@ public static class HostOptionsSource
         new("--loopback", false),
         new("--link", true),
         new("--trace", true),
+        new("--decisions", true),
+        new("--report", true),
         new("--gs-host", true),
         new("--gs-port", true),
         new("--zone", true),

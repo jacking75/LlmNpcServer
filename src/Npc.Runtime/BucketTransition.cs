@@ -113,6 +113,25 @@ public sealed class BucketTransition
     /// </summary>
     public int TimeScale { get; init; } = 1;
 
+    /// <summary>
+    /// 결정 기록 (V2-110). 없으면 적지 않는다. <see cref="NpcServerLoop.Decisions"/> 가 붙인다.
+    /// 예약과 실행 사이가 최대 601틱이라, 무엇이 예약했는지는 붙어 있을 때만 NPC 별로 기억한다.
+    /// </summary>
+    internal DecisionRing? Decisions
+    {
+        get => _decisions;
+        set
+        {
+            _decisions = value;
+            _dueCause = value is null ? [] : new DecisionCause[_store.Count];
+            _dueSequence = value is null ? [] : new long[_store.Count];
+        }
+    }
+
+    private DecisionRing? _decisions;
+    private DecisionCause[] _dueCause = [];
+    private long[] _dueSequence = [];
+
     /// <summary>전환을 겪은 횟수 (계기 수).</summary>
     public long Transitions { get; private set; }
 
@@ -192,7 +211,7 @@ public sealed class BucketTransition
                     return false;
                 }
 
-                ScheduleZone(NextTick(clock), clock.TimeOfDay, ev.Zone);
+                ScheduleZone(NextTick(clock), clock.TimeOfDay, ev.Zone, DecisionCause.ZoneState, ev.Sequence);
                 return true;
 
             case GameEventKind.WeatherChanged:
@@ -201,7 +220,7 @@ public sealed class BucketTransition
                     return false;
                 }
 
-                ScheduleZone(NextTick(clock), clock.TimeOfDay, ev.Zone);
+                ScheduleZone(NextTick(clock), clock.TimeOfDay, ev.Zone, DecisionCause.Weather, ev.Sequence);
                 return true;
 
             default:
@@ -225,7 +244,7 @@ public sealed class BucketTransition
 
         for (int npc = 0; npc < count; npc++)
         {
-            Reserve(npc, boundary.Value, target, JitterSpread);
+            Reserve(npc, boundary.Value, target, JitterSpread, DecisionCause.TimeOfDay, 0);
         }
 
         Transitions++;
@@ -239,8 +258,15 @@ public sealed class BucketTransition
     /// <b>전원을 다시 세지 않는다</b> — 공성 한 번에 존 이벤트가 여러 발 오는데
     /// 매번 5,000마리를 훑으면 완화하려던 스파이크가 그대로 돌아온다 (docs/14 §5).
     /// </summary>
+    /// <param name="boundary">경계 틱.</param>
+    /// <param name="target">그때 쓸 시간대.</param>
+    /// <param name="zone">대상 존.</param>
+    /// <param name="cause">기록에 남길 계기.</param>
+    /// <param name="sequence">계기가 된 이벤트의 시퀀스.</param>
     /// <returns>예약한 NPC 수.</returns>
-    public int ScheduleZone(Tick boundary, TimeOfDay target, ZoneId zone)
+    public int ScheduleZone(
+        Tick boundary, TimeOfDay target, ZoneId zone,
+        DecisionCause cause = DecisionCause.Unknown, long sequence = 0)
     {
         int scheduled = 0;
 
@@ -252,7 +278,7 @@ public sealed class BucketTransition
             }
 
             // 존 이벤트는 좁게 흩는다 — §7 이 "3초 내 마을 전체 스왑" 을 요구한다.
-            Reserve(npc, boundary.Value, target, ZoneJitterSpread);
+            Reserve(npc, boundary.Value, target, ZoneJitterSpread, cause, sequence);
             scheduled++;
         }
 
@@ -287,7 +313,7 @@ public sealed class BucketTransition
             if (_due[npc] == now.Value)
             {
                 Unlink(slot, previous, npc, next);
-                RequestSwap(npc, _dueTime[npc], swapper);
+                RequestSwap(npc, _dueTime[npc], swapper, now.Value);
                 fired++;
             }
             else
@@ -332,8 +358,15 @@ public sealed class BucketTransition
     /// 이 NPC 의 예약을 걸거나 옮긴다. 이미 예약이 있으면 <b>덮어쓴다</b> —
     /// 두 계기가 겹치면 나중 것이 이긴다. 어느 쪽이든 갈아탈 버킷은 지금 상태에서 다시 계산된다.
     /// </summary>
-    private void Reserve(int npc, long boundary, TimeOfDay target, int spread)
+    private void Reserve(
+        int npc, long boundary, TimeOfDay target, int spread, DecisionCause cause, long sequence)
     {
+        if (_decisions is not null)
+        {
+            _dueCause[npc] = cause;
+            _dueSequence[npc] = sequence;
+        }
+
         // D-04 — 개체 오프셋은 지터에 <b>가산</b>이다. 지터를 대체하면 같은 오프셋을 가진
         // NPC 들이 한 틱에 몰려 완화하려던 스파이크가 그대로 돌아온다.
         long due = DueTick(boundary, new NpcId(npc), spread) + OffsetTicks(npc);
@@ -409,7 +442,7 @@ public sealed class BucketTransition
         _pending--;
     }
 
-    private void RequestSwap(int npc, TimeOfDay target, PlanSwapper swapper)
+    private void RequestSwap(int npc, TimeOfDay target, PlanSwapper swapper, long now)
     {
         if ((StepStatus)_store.StepStatus[npc] == StepStatus.Unspawned)
         {
@@ -429,6 +462,8 @@ public sealed class BucketTransition
         // 스텝 경계에서 갈아탄다 (docs/03 §6). 스텝 중간에 바꾸면 직전 응답이 오인된다.
         swapper.Request(npc, plan.Id);
         Swapped++;
+
+        _decisions?.BucketChanged(npc, now, _dueCause[npc], _dueSequence[npc], key, plan.Id.Value);
     }
 
     /// <summary>

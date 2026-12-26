@@ -1,4 +1,5 @@
 using Npc.Contracts;
+using Npc.Core;
 using Npc.Core.Plan;
 using Npc.MasterData;
 using Npc.Planning;
@@ -70,6 +71,9 @@ public sealed class InterruptMatcher
     /// 인터럽트 경로는 특히 필요하다 — 전투가 끝난 뒤 도착한 "도망 계획" 은 쓸 데가 없다.
     /// </summary>
     public ReplanSnapshots? Snapshots { get; init; }
+
+    /// <summary>결정 기록 (V2-110). 없으면 적지 않는다. <see cref="NpcServerLoop.Decisions"/> 가 붙인다.</summary>
+    internal DecisionRing? Decisions { get; set; }
 
     /// <summary>
     /// 이벤트에 걸리는 규칙을 찾는다. 없으면 false.
@@ -157,6 +161,8 @@ public sealed class InterruptMatcher
         executor.ForceAction(npc, in step, tick, link, TargetOf(rule, in ev));
         Forced++;
 
+        long decision = Decisions?.Interrupted(npc, in ev, IndexOf(rule), rule.Action) ?? 0;
+
         // 후속 재계획. 즉시 반응이 먼저고 계획은 나중이다.
         // 인터럽트는 일반 점수 범위를 넘어서게 넣는다 (docs/14 §2 의 1000 + urgency).
         //
@@ -167,9 +173,26 @@ public sealed class InterruptMatcher
         if (queue?.TryEnqueueUrgent(npc, rule.Urgency) == true)
         {
             Snapshots?.Capture(npc, _store.Flags[npc], tick, ReplanQueue.UrgentBase + rule.Urgency);
+            Decisions?.ReplanRequested(npc, ev.OccurredAt.Value, DecisionCause.Interrupt, decision);
         }
 
         return true;
+    }
+
+    /// <summary>규칙의 순번. 기록에 문자열을 담지 않으려고 번호로 남긴다. 발동했을 때만 센다.</summary>
+    private int IndexOf(InterruptRule rule)
+    {
+        ReadOnlySpan<InterruptRule> rules = Rules.Rules.AsSpan();
+
+        for (int i = 0; i < rules.Length; i++)
+        {
+            if (ReferenceEquals(rules[i], rule))
+            {
+                return i;
+            }
+        }
+
+        return ushort.MaxValue;   // 방금 리로드로 표가 바뀌었다
     }
 
     /// <summary>

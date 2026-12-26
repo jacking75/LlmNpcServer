@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Npc.Host;
+using Npc.Host.Config;
 
 namespace Npc.Tests.Host;
 
@@ -15,8 +16,12 @@ public sealed class HostOptionsTests
         string shortHelp = HostOptionCatalog.Render(all: false);
         string fullHelp = HostOptionCatalog.Render(all: true);
         Assert.True(shortHelp.Split('\n').Length <= 40);
-        Assert.Equal(64, HostOptionCatalog.Options.Length);
-        Assert.Equal(64, HostOptionCatalog.Options.Select(x => x.Option).Distinct().Count());
+
+        // 도움말 표와 환경변수·설정 파일 표를 손으로 둘 유지한다. 한쪽에만 있는 옵션은 "문서에는 없는데
+        // 되는" 옵션이거나 "환경변수로는 안 되는" 옵션이다. 중복도 여기서 걸린다.
+        Assert.Equal(
+            HostOptionsSource.Options.Select(x => x.Name).Order(StringComparer.Ordinal),
+            HostOptionCatalog.Options.Select(x => x.Option).Order(StringComparer.Ordinal));
         foreach (HostOptionCatalog.Entry entry in HostOptionCatalog.Options)
             Assert.Contains(entry.Option, fullHelp, StringComparison.Ordinal);
         Assert.DoesNotMatch(InternalId, shortHelp);

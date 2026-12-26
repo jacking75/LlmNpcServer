@@ -145,6 +145,12 @@ public sealed record HostOptions
     /// <summary><c>--link record</c> 의 출력 경로 · <c>--link replay</c> 의 입력 경로.</summary>
     public string? TracePath { get; init; }
 
+    /// <summary>결정 기록 파일 (jsonl). null 이면 기록하지 않고 비용도 없다.</summary>
+    public string? DecisionsPath { get; init; }
+
+    /// <summary>종료 요약을 JSON 으로 쓸 파일. null 이면 콘솔에만 낸다.</summary>
+    public string? ReportPath { get; init; }
+
     /// <summary>게임서버 호스트. <c>--link tcp</c> 일 때만 쓴다 (docs/20 §10.3).</summary>
     public string GameServerHost { get; init; } = "127.0.0.1";
 
@@ -675,6 +681,8 @@ public sealed record HostOptions
             PlanStore = Path.GetFullPath(ResolvePlanStore()),
             Scenario = scenario,
             TracePath = trace,
+            DecisionsPath = DecisionsPath is { } decisions ? ToRepoAbsolute(decisions) : null,
+            ReportPath = ReportPath is { } report ? ToRepoAbsolute(report) : null,
         };
 
         return true;
@@ -958,6 +966,26 @@ public sealed record HostOptions
                     }
 
                     result = result with { TracePath = trace };
+                    break;
+
+                case "--decisions":
+                    if (!TryValue(args, ref i, arg, out string? decisions, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { DecisionsPath = decisions };
+                    break;
+
+                case "--report":
+                    if (!TryValue(args, ref i, arg, out string? report, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { ReportPath = report };
                     break;
 
                 case "--scenario":

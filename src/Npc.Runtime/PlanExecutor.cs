@@ -1,4 +1,5 @@
 using Npc.Contracts;
+using Npc.Core;
 using Npc.Core.Plan;
 using Npc.MasterData;
 using Npc.Planning;
@@ -170,6 +171,9 @@ public sealed class PlanExecutor
     /// </summary>
     public PlanSwapper? Swapper { get; init; }
 
+    /// <summary>결정 기록 (V2-110). 없으면 null 검사 하나로 끝난다. <see cref="NpcServerLoop.Decisions"/> 가 붙인다.</summary>
+    public DecisionRing? Decisions { get; set; }
+
     /// <summary>
     /// 한 틱. 전원을 훑으며 완료·실패를 처리하고 준비된 스텝의 명령을 낸다.
     /// </summary>
@@ -268,7 +272,12 @@ public sealed class PlanExecutor
     /// (docs/14 §2). 시각은 마지막 <see cref="Step"/> 의 틱이다. 기동 시 인구 배치처럼
     /// 틱 루프 밖에서 부르면 0 이고, 그것이 곧 "게임 시작부터 이 플랜" 이라 맞다.
     /// </summary>
-    public void AssignPlan(int npc, PlanId plan)
+    /// <param name="npc">슬롯.</param>
+    /// <param name="plan">새 플랜.</param>
+    /// <param name="cause">기록에 남길 이유. 모르면 기록기가 요청자를 되짚는다 — 동작에는 영향이 없다.</param>
+    /// <param name="decision">이 배정을 부른 결정 번호. 0 = 없음.</param>
+    public void AssignPlan(
+        int npc, PlanId plan, DecisionCause cause = DecisionCause.Unknown, long decision = 0)
     {
         int previous = _store.PlanId[npc];
 
@@ -291,6 +300,8 @@ public sealed class PlanExecutor
         {
             _store.StepStatus[npc] = (byte)StepStatus.Ready;
         }
+
+        Decisions?.PlanChanged(npc, _tick, previous, cause, decision);
     }
 
     // ---------------------------------------------------------------- 내부
@@ -308,7 +319,7 @@ public sealed class PlanExecutor
             return plan;
         }
 
-        SwitchToFallback(npc);
+        SwitchToFallback(npc, DecisionCause.PlanReclaimed);
         return _plans[_store.PlanId[npc]];
     }
 
@@ -355,28 +366,44 @@ public sealed class PlanExecutor
             case StepFailPolicy.RetryOnce when _store.StepRetries[npc] == 0:
                 _store.StepRetries[npc] = 1;
                 _store.StepStatus[npc] = (byte)StepStatus.Ready;
+                Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.RetryOnce);
                 return;
 
             case StepFailPolicy.Replan:
                 ReplansRequested++;
-                ReplanQueue?.TryEnqueue(npc, ReplanOnFailScore);
+                bool queued = ReplanQueue?.TryEnqueue(npc, ReplanOnFailScore) ?? false;
                 AdvanceStep(npc);
+
+                if (Decisions is { } replanned)
+                {
+                    long policy = replanned.PolicyApplied(npc, _tick, StepFailPolicy.Replan);
+
+                    if (queued)
+                    {
+                        replanned.ReplanRequested(npc, _tick, DecisionCause.StepFailed, policy);
+                    }
+                }
+
                 return;
 
             case StepFailPolicy.Skip:
                 AdvanceStep(npc);
+                Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Skip);
                 return;
 
             case StepFailPolicy.RetryOnce:
             case StepFailPolicy.Fallback:
             default:
-                SwitchToFallback(npc);
+                SwitchToFallback(
+                    npc,
+                    DecisionCause.StepFailed,
+                    Decisions?.PolicyApplied(npc, _tick, StepFailPolicy.Fallback) ?? 0);
                 return;
         }
     }
 
     /// <summary>아키타입 폴백으로 전환한다. PlanStore.Resolve 는 절대 null 이 아니다.</summary>
-    private void SwitchToFallback(int npc)
+    private void SwitchToFallback(int npc, DecisionCause cause, long decision = 0)
     {
         var bucket = new Core.BucketKey(
             new ArchetypeId(_store.ArchetypeCode[npc]),
@@ -387,7 +414,7 @@ public sealed class PlanExecutor
         CompiledPlan fallback = _plans.Resolve(bucket with { A = new ArchetypeId(_store.ArchetypeCode[npc]) });
 
         FallbacksTaken++;
-        AssignPlan(npc, fallback.Id);
+        AssignPlan(npc, fallback.Id, cause, decision);
     }
 
     private void Emit(int npc, Tick tick, IGameServerLink link)
@@ -466,6 +493,8 @@ public sealed class PlanExecutor
         {
             return false;
         }
+
+        Decisions?.Failed(npc, tick.Value, DecisionKind.StepTimeout, sequence: 0, ActionFailReason.Timeout);
 
         _correlations.Invalidate(npc);
         _store.StepStatus[npc] = (byte)StepStatus.Failed;

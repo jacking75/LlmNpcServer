@@ -112,7 +112,8 @@ internal sealed class TierWiring : IAsyncDisposable
         TextWriter log,
         KillSwitchState? switches = null,
         IAlarmSink? alarms = null,
-        Npc.Memory.IMemoryReader? memory = null)
+        Npc.Memory.IMemoryReader? memory = null,
+        Action<ReplanJob, PlanCompileResult, Tick>? onResult = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(log);
@@ -253,6 +254,7 @@ internal sealed class TierWiring : IAsyncDisposable
                     // D-03 — 관계 밴드는 개체 재계획에만 붙는다. 버킷 플랜은 수천 NPC 가
                     // 공유하므로 개체의 관계를 실으면 그 플랜이 그 개체의 것이 된다.
                     Memory = memory,
+                    OnResult = onResult,
                 });
         }
 
@@ -261,7 +263,10 @@ internal sealed class TierWiring : IAsyncDisposable
             wiring.Buckets = new BucketReplanSource(plans, data);
 
             wiring._workers.Add(
-                new ReplanWorker(wiring.Buckets, router, () => clock.Current, options.T2Workers));
+                new ReplanWorker(wiring.Buckets, router, () => clock.Current, options.T2Workers)
+                {
+                    OnResult = onResult,
+                });
         }
 
         wiring.EngineIds = string.Join(

@@ -88,6 +88,25 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 틱 루프는 고정 크기 구조체 링에 종류 · NPC · 틱 · 플랜 · 원인 코드 · 상관 ID 만 적고, 호스트가 루프 밖에서 비운다. 링이 없으면(기본) 비용이 0 이고, 있어도 `bytesPerTick` 은 0 이다. 링이 넘치면 덮어쓰고 **몇 건을 잃었는지** 기록에 남긴다.
 
+`decisions.jsonl` 은 한 줄에 하나다. 첫 줄은 회차 조건(`schema: npc.world.decisions/1` · `contentHash` · `seed` · `npcs` · `timeScale`), 마지막 줄은 `{"end":true,"written":…,"lost":…,"worker":…}` 다. **마지막 줄이 없으면 끝까지 쓰지 못한 기록이다.**
+
+| 필드 | 뜻 |
+|---|---|
+| `id` · `parent` | 순증 번호와 이 결정을 부른 결정. 같은 입력이면 같은 번호다 |
+| `tick` · `npc` | 틱과 전역 NPC id |
+| `kind` | `PlanSwap` · `BucketChange` · `Interrupt` · `StepFailed` · `StepTimeout` · `FailPolicy` · `ReplanRequested` |
+| `cause` | `Startup` · `Spawned` · `BucketChange` · `Replan` · `StepFailed` · `PlanReclaimed` · `TimeOfDay` · `ZoneState` · `Weather` · `Event` · `NoResponse` · `Deviation` · `Interrupt` · `Unknown`(모름) |
+| `sequence` | 원인 이벤트의 시퀀스. 이벤트가 원인일 때만 있다 |
+| `correlation` | 관련 명령. `PlanSwap` · `FailPolicy` 는 다음에 발급될 번호라 이 값 이상인 그 NPC 의 첫 명령이 결과다 |
+| `plan` · `previousPlan` · `goal` · `origin` · `planVersion` · `bucket` | 결정한 뒤의 플랜과 그 전 플랜 |
+| `step` · `action` | 이어서 할(실패면 실패한, 인터럽트면 강제한) 스텝과 행동 |
+| `event` · `rule` · `reason` · `policy` | 인터럽트의 이벤트와 규칙 · 실패 사유 · 실패 정책 |
+| `flags` | 결정한 순간의 월드 플래그 |
+
+재계획 워커의 채택·거절(`PlanAccepted` · `PlanRejected`)은 `id` 대신 `worker` 번호를 쓴다. 스레드 순서에 따라 달라지는 줄이라 결정 번호와 섞지 않는다.
+
+`summary.json`(`npc.world.summary/1`)은 `conditions` · `counts` · `timing` · `decisions` · `verdict` 다. 같은 입력이면 같은 것은 `counts` 까지이고, `timing` 은 실행마다 다르다.
+
 설명의 `certainty` 는 `confirmed` · `assumed` · `unsupported` · `unknown` 넷이다. 퍼센트를 쓰지 않는다. 런타임은 행동 후보를 견주지 않으므로 `candidates` 에는 항상 `"basis": "definition"` 이 붙는다.
 
 ## 8. Embedded 공개 API 초안 (V2-004)

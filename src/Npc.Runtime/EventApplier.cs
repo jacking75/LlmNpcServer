@@ -103,6 +103,9 @@ public sealed class EventApplier
     /// </summary>
     public IDynamicRoster? Roster { get; set; }
 
+    /// <summary>결정 기록 (V2-110). 없으면 적지 않는다. <see cref="NpcServerLoop.Decisions"/> 가 붙인다.</summary>
+    internal DecisionRing? Decisions { get; set; }
+
     /// <summary>동적 로스터가 스폰을 거절한 횟수 (B-05). <b>0 이 아니면 경보다.</b></summary>
     public long RosterRejections { get; private set; }
 
@@ -230,7 +233,7 @@ public sealed class EventApplier
                 break;
 
             case GameEventKind.NpcActionFailed:
-                FailStep(npc, ev.Correlation, (ActionFailReason)ev.Code);
+                FailStep(npc, in ev);
                 break;
 
             case GameEventKind.NpcVitalsChanged:
@@ -389,17 +392,20 @@ public sealed class EventApplier
         _store.StepStatus[npc] = (byte)StepStatus.Completed;
     }
 
-    private void FailStep(int npc, CorrelationId correlation, ActionFailReason reason)
+    private void FailStep(int npc, in GameEvent ev)
     {
-        if (_correlations.IsStale(npc, correlation))
+        if (_correlations.IsStale(npc, ev.Correlation))
         {
             StaleResponsesIgnored++;
             return;
         }
 
+        Decisions?.Failed(
+            npc, ev.OccurredAt.Value, DecisionKind.StepFailed, ev.Sequence, (ActionFailReason)ev.Code);
+
         _correlations.Invalidate(npc);
         _store.StepStatus[npc] = (byte)StepStatus.Failed;
-        _store.LastFailReason[npc] = (byte)reason;
+        _store.LastFailReason[npc] = ev.Code;
     }
 
     private void ApplyVitals(int npc, short hp, short stamina)

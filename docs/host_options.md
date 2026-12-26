@@ -1,4 +1,4 @@
-﻿# Npc.Host 실행 옵션
+# Npc.Host 실행 옵션
 
 ## 기본 실행
 
@@ -61,6 +61,8 @@
 
 | 옵션 | 설명 |
 |---|---|
+| `--decisions <path>` | 플랜 교체·인터럽트·실패의 이유를 기록한다 (jsonl) |
+| `--report <path>` | 종료 요약을 JSON 으로 쓴다 |
 | `--prometheus` | Prometheus 메트릭 라우트 활성화 |
 | `--otlp-endpoint <url>` | OpenTelemetry 수집기 주소 |
 | `--alarm-webhook <url>` | 경보 웹훅 주소 |

@@ -1,4 +1,5 @@
 using Npc.Contracts;
+using Npc.Core;
 using Npc.MasterData;
 
 namespace Npc.Runtime;
@@ -143,7 +144,8 @@ public sealed class DynamicRoster : IDynamicRoster
         _store.StepStatus[slot] = (byte)StepStatus.Ready;
         _store.PlanAssignedTick[slot] = now.Value;
 
-        _executor.AssignPlan(slot, new PlanId(_fallbackOf[def.Archetype.Value]));
+        _executor.AssignPlan(
+            slot, new PlanId(_fallbackOf[def.Archetype.Value]), DecisionCause.Spawned);
 
         Activated++;
 

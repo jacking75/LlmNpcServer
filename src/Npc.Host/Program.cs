@@ -710,6 +710,15 @@ internal sealed class NpcHost : IAsyncDisposable
     /// </summary>
     public IMemoryStore? Memory { get; init; }
 
+    /// <summary>결정 기록. <c>--decisions</c> 가 없으면 null.</summary>
+    public DecisionRecorder? Decisions { get; init; }
+
+    /// <summary>이 회차의 프리픽스 해시. 회차 요약에 적는다.</summary>
+    public string PrefixSha256 { get; init; } = string.Empty;
+
+    /// <summary>이 회차의 로스터 해시. 회차 요약에 적는다.</summary>
+    public string RosterHash { get; init; } = string.Empty;
+
     /// <summary>
     /// 무중단 리로드 (A-07). <c>POST /admin/reload</c> 와 <c>--watch</c> 가 부른다.
     ///
@@ -1175,6 +1184,21 @@ internal sealed class NpcHost : IAsyncDisposable
             Handoff = handoff,
         };
 
+        // ── 결정 기록 (--decisions) ──────────────────────────────
+        // 켜지 않으면 링이 없고 틱 루프는 null 검사만 한다. 복원까지 끝난 뒤에 붙인다 —
+        // 붙이는 순간의 플랜이 각 NPC 의 시작 플랜으로 적힌다.
+        DecisionRecorder? decisions = null;
+
+        if (options.DecisionsPath is { } decisionsPath)
+        {
+            var ring = new DecisionRing(store, plans, correlations);
+
+            decisions = new DecisionRecorder(ring, decisionsPath, data, store, plans, interrupts, options, log);
+            loop.Decisions = ring;
+
+            log.WriteLine($"decisions: {decisions.Path}");
+        }
+
         // ── 경보 싱크 (A-05) ─────────────────────────────────────
         // 텍스트가 기본이고 웹훅은 있으면 덧붙인다. 쿨다운이 바깥을 감싼다 —
         // 억제는 싱크마다가 아니라 사건마다여야 한다.
@@ -1216,7 +1240,8 @@ internal sealed class NpcHost : IAsyncDisposable
         // ── 재계획 티어 (docs/14 §4). --tier 가 결정한다 ──
         TierWiring tiers = TierWiring.Build(
             options, data, masterDataDir, store, plans, replanQueue, handoff, snapshots,
-            individualPool, swapper, zoneStates, clock, log, switches, alarms, memory);
+            individualPool, swapper, zoneStates, clock, log, switches, alarms, memory,
+            decisions is null ? null : decisions.OnReplanResult);
 
         var meter = new NpcMeter(
             store, bands, plans, replanQueue, cognition, interrupts, link, loop, clock, data,
@@ -1306,6 +1331,9 @@ internal sealed class NpcHost : IAsyncDisposable
             Webhook = webhook,
             Billing = billing,
             Memory = memory,
+            Decisions = decisions,
+            PrefixSha256 = prefix.Sha256,
+            RosterHash = rosterHash,
 
             // A-07 — 리로드는 기동 때 읽은 것과 같은 경로·같은 프리픽스를 다시 읽는다.
             // 프리픽스를 여기서 다시 만들지 않는 것이 핵심이다: 다시 만들면 그 사이에 바뀐
@@ -1393,7 +1421,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
         LastShutdown = shutdown;
 
-        return await shutdown.RunAsync(
+        int code = await shutdown.RunAsync(
             TimeSpan.FromSeconds(_options.ShutdownTimeoutSeconds),
             stopTickLoop: _ => Task.FromResult(
                 $"틱 {_loop.TicksProcessed} 처리 · 마지막 틱 {_clock.Current.Value}"),
@@ -1471,6 +1499,14 @@ internal sealed class NpcHost : IAsyncDisposable
             },
             stopWeb: stopWeb ?? (_ => Task.FromResult("웹 호스트 없음")),
             log).ConfigureAwait(false);
+
+        // 루프와 워커가 멈춘 뒤라 남은 기록이 전부 링에 있다.
+        if (Decisions is { } decisions)
+        {
+            await decisions.CompleteAsync().ConfigureAwait(false);
+        }
+
+        return code;
     }
 
     private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
@@ -1655,6 +1691,13 @@ internal sealed class NpcHost : IAsyncDisposable
         log.WriteLine(issue is null
             ? $"판정: 정상 — 틱 p99 {m.Tick.P99Ms:0.###}ms (예산 {RunVerdict.TickBudgetMs:0}ms) · 틱 할당 {m.Tick.BytesPerTick}B · 링크 드롭 0 · 이벤트 갭 0"
             : $"판정: 주의 — {issue}");
+
+        if (_options.ReportPath is { } reportPath)
+        {
+            RunReport.Write(reportPath, new RunReport.Inputs(
+                _options, s, m, _data.ContentHash, _data.StructuralHash, PrefixSha256, RosterHash,
+                _driver?.CommandsDropped ?? 0, issue, Decisions));
+        }
     }
 
     /// <inheritdoc />
@@ -1675,6 +1718,11 @@ internal sealed class NpcHost : IAsyncDisposable
 
         await _tiers.DisposeAsync().ConfigureAwait(false);
         await _link.DisposeAsync().ConfigureAwait(false);
+
+        if (Decisions is { } decisions)
+        {
+            await decisions.DisposeAsync().ConfigureAwait(false);
+        }
 
         if (_driver is not null)
         {

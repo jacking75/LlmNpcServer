@@ -55,6 +55,8 @@ public static class HostOptionCatalog
         new(Group.Persistence, "--memory-ttl-days", "N", "기억 보존 게임 일. 0은 무제한"),
         new(Group.Persistence, "--planstore-sha", "<sha8>", "특정 프리픽스 회차 플랜을 선택"),
 
+        new(Group.Observe, "--decisions", "<path>", "플랜 교체·인터럽트·실패의 이유를 기록한다 (jsonl)"),
+        new(Group.Observe, "--report", "<path>", "종료 요약을 JSON 으로 쓴다"),
         new(Group.Observe, "--prometheus", "", "Prometheus 메트릭 라우트 활성화"),
         new(Group.Observe, "--otlp-endpoint", "<url>", "OpenTelemetry 수집기 주소"),
         new(Group.Observe, "--alarm-webhook", "<url>", "경보 웹훅 주소"),

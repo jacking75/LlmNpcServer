@@ -139,6 +139,9 @@ internal sealed class ReplanWorker : BackgroundService
     /// </summary>
     public IMemoryReader? Memory { get; init; }
 
+    /// <summary>채택·거절을 알릴 곳 (결정 기록). 워커 스레드에서 부른다.</summary>
+    public Action<ReplanJob, PlanCompileResult, Tick>? OnResult { get; init; }
+
     /// <summary>기억 조회가 밴드를 준 횟수 (D-03). 0 이면 아무 관계도 못 찾았다는 뜻이다.</summary>
     public long BandsAttached => Interlocked.Read(ref _bandsAttached);
 
@@ -236,6 +239,8 @@ internal sealed class ReplanWorker : BackgroundService
         Tick applied = _now();
 
         Interlocked.Add(ref _latencyTicks, Math.Max(0, applied.Value - now.Value));
+
+        OnResult?.Invoke(job, result, applied);
 
         if (result.Plan is { } plan)
         {
