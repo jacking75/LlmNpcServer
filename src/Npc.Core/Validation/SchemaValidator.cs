@@ -49,7 +49,7 @@ public readonly record struct ValidationResult(
 /// 검증기 1단 — 스키마. docs/03 §3.
 ///
 /// <b>강제 디코딩을 신뢰하지 않고 재검증한다.</b> 외부 API 의 strict 지원 수준이 제공사마다 다르다
-/// (CLAUDE.md §2.6). 여기를 건너뛰면 2단·3단이 이상한 입력에서 터진다.
+/// (AGENTS.md §2.6). 여기를 건너뛰면 2단·3단이 이상한 입력에서 터진다.
 /// </summary>
 public static partial class SchemaValidator
 {

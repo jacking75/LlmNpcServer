@@ -808,7 +808,7 @@ public static class MasterDataValidator
     /// <summary>
     /// V12 — <c>duty_hours</c> 없이 <c>Guard</c>/<c>Patrol</c> 을 허용하지 않는다 (F-04).
     ///
-    /// <b>CLAUDE.md §7 의 함정을 규칙으로 옮긴 것이다.</b> <c>OnDuty</c> 를 세우는 것은
+    /// <b>AGENTS.md §7 의 함정을 규칙으로 옮긴 것이다.</b> <c>OnDuty</c> 를 세우는 것은
     /// <c>duty_hours</c> 뿐이라, 비어 있는데 근무 액션을 허용하면 그 액션의 전제조건이
     /// 영원히 충족되지 않는다 — 인지 스캔이 매 틱 이탈로 읽어 재계획 큐가 포화된다.
     /// 문서에만 적혀 있으면 다음 사람이 또 밟는다.

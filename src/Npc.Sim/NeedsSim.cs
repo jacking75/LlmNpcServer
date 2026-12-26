@@ -10,7 +10,7 @@ namespace Npc.Sim;
 /// 배고픔·피로가 시간에 따라 오르지 않으면 NPC 가 계획을 바꿀 이유가 없고,
 /// 재계획도 인터럽트도 영원히 발동하지 않는다.
 ///
-/// 개체 편차는 <c>npcId</c> 해시로 준다 — 난수를 쓰면 리플레이가 깨진다 (CLAUDE.md §2.3).
+/// 개체 편차는 <c>npcId</c> 해시로 준다 — 난수를 쓰면 리플레이가 깨진다 (AGENTS.md §2.3).
 /// </summary>
 public sealed class NeedsSim
 {

@@ -23,10 +23,10 @@ public enum Tier
 /// 재계획 예산 계약. docs/14 §3.
 ///
 /// <b>구현(<c>ReplanBudget</c>)은 <c>Npc.Planning</c> 에 있고 <c>Npc.Llm</c> 은 그것을 참조하지 않는다</b>
-/// (CLAUDE.md §3 — 둘은 형제 프로젝트다). <c>IDryRunValidator</c>(T2-13)·
+/// (AGENTS.md §3 — 둘은 형제 프로젝트다). <c>IDryRunValidator</c>(T2-13)·
 /// <c>IPlanReuseSource</c>(T2-11) 와 같은 방법이다.
 ///
-/// <b>이 계약을 우회하는 경로를 만들지 않는다</b> (CLAUDE.md §2.7). 캡을 넘으면
+/// <b>이 계약을 우회하는 경로를 만들지 않는다</b> (AGENTS.md §2.7). 캡을 넘으면
 /// T2 → T1 강등이고, T1 마저 소진되면 거절이다.
 /// </summary>
 public interface IReplanBudget
@@ -36,7 +36,7 @@ public interface IReplanBudget
     /// </summary>
     /// <param name="tier">쓰려는 티어.</param>
     /// <param name="estimatedTokens">이 요청의 예상 토큰(프리픽스 + 서픽스 + 출력).</param>
-    /// <param name="now">현재 틱. <see cref="System.DateTime"/> 을 쓰지 않는다 (CLAUDE.md §2.3).</param>
+    /// <param name="now">현재 틱. <see cref="System.DateTime"/> 을 쓰지 않는다 (AGENTS.md §2.3).</param>
     bool TryAcquire(Tier tier, int estimatedTokens, Tick now);
 
     /// <summary>

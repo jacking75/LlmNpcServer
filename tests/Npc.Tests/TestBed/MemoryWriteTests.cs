@@ -57,7 +57,7 @@ public sealed class MemoryWriteTests
         Assert.Equal(3, relationship.Interactions);
         Assert.Equal(RelationshipTags.Talked, relationship.Tags);
 
-        // 기억도 같이 남는다. <b>자연어가 아니라 키다</b> (CLAUDE.md §2.5).
+        // 기억도 같이 남는다. <b>자연어가 아니라 키다</b> (AGENTS.md §2.5).
         Assert.All(
             await store.EpisodesAsync(npc, 10),
             e => Assert.StartsWith("dialogue.", e.SummaryKey, StringComparison.Ordinal));

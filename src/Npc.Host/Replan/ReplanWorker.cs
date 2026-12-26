@@ -53,7 +53,7 @@ internal interface IReplanSource
     /// <summary>일감 하나를 꺼낸다. 없으면 false.</summary>
     bool TryTake(Tick now, out ReplanJob job);
 
-    /// <summary>완성된 플랜을 반영한다. <b>틱 루프 상태를 직접 고치지 않는다</b> (CLAUDE.md §2.1).</summary>
+    /// <summary>완성된 플랜을 반영한다. <b>틱 루프 상태를 직접 고치지 않는다</b> (AGENTS.md §2.1).</summary>
     void Apply(in ReplanJob job, CompiledPlan plan, Tick now);
 
     /// <summary>플랜을 못 만들었다. 필요하면 되돌리거나 다시 넣는다.</summary>
@@ -61,17 +61,17 @@ internal interface IReplanSource
 }
 
 /// <summary>
-/// 재계획 워커 풀. docs/14 §4 · CLAUDE.md §2.1.
+/// 재계획 워커 풀. docs/14 §4 · AGENTS.md §2.1.
 ///
 /// <b>틱 루프 밖에서 돈다.</b> <see cref="BackgroundService"/> 이고, 완성된 플랜은
 /// <see cref="IReplanSource.Apply"/> 를 통해 <c>Volatile.Write</c> 로만 건넨다 —
-/// 워커가 런타임 상태를 직접 고치면 데이터 레이스와 비결정성이 생긴다 (CLAUDE.md §7).
+/// 워커가 런타임 상태를 직접 고치면 데이터 레이스와 비결정성이 생긴다 (AGENTS.md §7).
 ///
 /// <para><b>이 클래스가 <c>Npc.Planning</c> 이 아니라 <c>Npc.Host</c> 에 있는 이유.</b>
 /// <c>docs/14 §4</c> 는 <c>Npc.Planning/ReplanWorker.cs</c> 라고 적었지만, 워커는
 /// <see cref="IPlanCompiler"/>(<c>Npc.Llm</c>)와 <c>NpcStore</c>(<c>Npc.Runtime</c>)를 둘 다 필요로 한다.
 /// <c>Npc.Planning</c> 에 두면 <c>Npc.Runtime → Npc.Planning → Npc.Llm</c> 경로가 생겨
-/// <b>"틱 루프에 LLM 이 들어올 길"</b> 이 열린다 (CLAUDE.md §3). 조립 루트가 유일하게 전부를 아는 곳이다.</para>
+/// <b>"틱 루프에 LLM 이 들어올 길"</b> 이 열린다 (AGENTS.md §3). 조립 루트가 유일하게 전부를 아는 곳이다.</para>
 ///
 /// <b>워커 수는 설정값이다.</b> T1 기본 2 · T2 기본 8. W1 실측에서 로컬은 동시 2 에서 처리량이
 /// 크게 오르고 4 까지 평평하며 <b>8B 는 동시 8 에서 0.36 req/s 로 붕괴한다</b>(VRAM 8GB 부족,

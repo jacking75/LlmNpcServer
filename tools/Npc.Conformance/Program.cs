@@ -140,7 +140,7 @@ internal static class Cli
 
         ImmutableArray<CheckResult> results = Report.Run(observation);
 
-        // 시각은 밖에서 넣는다. 보고서 안에서 DateTime 을 부르면 결정론이 깨진다 (CLAUDE.md §7).
+        // 시각은 밖에서 넣는다. 보고서 안에서 DateTime 을 부르면 결정론이 깨진다 (AGENTS.md §7).
         string stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         string target = $"{host}:{port}";
 

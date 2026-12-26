@@ -4,7 +4,7 @@
 #
 # 이미지에 넣는 것:   masterdata/ · planstore/pinned/ · planstore/manifest.json
 # 볼륨으로 두는 것:   planstore/plans/(생성물·재현 가능) · state/(A-01 스냅샷) · logs/
-# 넣지 않는 것:       dotllm(GPLv3 — 별도 배포. CLAUDE.md §2.7) · models/(GGUF)
+# 넣지 않는 것:       dotllm(GPLv3 — 별도 배포. AGENTS.md §2.7) · models/(GGUF)
 #
 # 빌드:  docker build -f deploy/Dockerfile -t npc-server:dev .
 #        (컨텍스트는 저장소 루트다)
@@ -49,7 +49,7 @@ COPY masterdata/ ./masterdata/
 COPY planstore/pinned/ ./planstore/pinned/
 COPY planstore/manifest.json ./planstore/manifest.json
 
-# plans/ 는 생성물이라 이미지에 넣지 않는다 (CLAUDE.md §6). 볼륨으로 마운트한다.
+# plans/ 는 생성물이라 이미지에 넣지 않는다 (AGENTS.md §6). 볼륨으로 마운트한다.
 RUN mkdir -p ./planstore/plans ./state ./logs \
     && chown -R npc:npc /opt/npc
 

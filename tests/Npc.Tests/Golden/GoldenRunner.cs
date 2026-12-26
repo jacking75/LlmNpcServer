@@ -33,7 +33,7 @@ public static class GoldenSuite
     /// <summary>동시 요청 수. 32 는 실측 근거가 없어 8 로 둔다 (docs/13 §4 재검토).</summary>
     public const int Concurrency = 8;
 
-    /// <summary>실측 산출물의 자리. CLAUDE.md §6 — 실측치는 커밋한다.</summary>
+    /// <summary>실측 산출물의 자리. AGENTS.md §6 — 실측치는 커밋한다.</summary>
     public static string ResultPath => TestPaths.At("docs", "measurements", "W11_golden.md");
 
     /// <summary>마스터데이터. 픽스처 로딩과 검증이 같은 것을 본다.</summary>
@@ -227,7 +227,7 @@ public sealed class GoldenFilterCanary
 /// <summary>
 /// T5-04 골든 러너 — 픽스처 50건 × 3회 생성. docs/15 §2.
 ///
-/// <b>비용이 발생한다.</b> CLAUDE.md §5 에 따라 Golden 카테고리이며 CI 기본 실행에서 빠진다.
+/// <b>비용이 발생한다.</b> AGENTS.md §5 에 따라 Golden 카테고리이며 CI 기본 실행에서 빠진다.
 ///
 /// 3회를 도는 이유는 LLM 출력이 확률적이기 때문이다. 1회로 판정하면 테스트가 산발적으로
 /// 깨져서 아무도 안 믿게 된다. 집계는 <b>단언 단위</b>로 한다 —
@@ -245,7 +245,7 @@ public sealed class GoldenRunner
         LlmEngineOptions engine = LlmPlanCompilerTests.Options.PreferredEngine();
 
         // xunit 2.x 에는 동적 skip 이 없다. 키가 없으면 부를 수 없으므로 그냥 끝낸다 —
-        // 이 카테고리는 어차피 CI 기본 실행에서 빠진다 (CLAUDE.md §5).
+        // 이 카테고리는 어차피 CI 기본 실행에서 빠진다 (AGENTS.md §5).
         if (!engine.IsConfigured)
         {
             return;

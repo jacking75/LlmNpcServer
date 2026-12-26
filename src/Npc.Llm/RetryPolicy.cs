@@ -12,7 +12,7 @@ namespace Npc.Llm;
 ///
 /// <para>
 /// <b>지터는 결정론이다.</b> <c>Random</c> 을 쓰면 같은 입력이 같은 회차를 내지 못한다
-/// (CLAUDE.md §2.3). <c>(bucketIndex, attempt)</c> 해시를 쓴다 —
+/// (AGENTS.md §2.3). <c>(bucketIndex, attempt)</c> 해시를 쓴다 —
 /// 런타임의 버킷 전환 지터가 <c>(npcId, salt)</c> 해시를 쓰는 것과 같은 방법이다.
 /// </para>
 /// </summary>

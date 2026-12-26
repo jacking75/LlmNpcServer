@@ -205,7 +205,7 @@ public sealed class NpcStore
     /// 돌아오고, 그러면 그 NPC 는 순찰로의 한 지점만 오간다 — "순찰" 이 아니라 "두 번째 일터" 다.
     /// </para>
     ///
-    /// <para><b>난수가 아니다.</b> 순증 카운터라 리플레이가 일치한다 (CLAUDE.md §2.3).</para>
+    /// <para><b>난수가 아니다.</b> 순증 카운터라 리플레이가 일치한다 (AGENTS.md §2.3).</para>
     /// </summary>
     public byte[] PatrolCursor = [];
 

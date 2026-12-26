@@ -24,7 +24,7 @@ namespace Npc.Runtime;
 /// 존 전체 승격이 한 틱에 밴드 배열을 다시 짜면 그 자체가 스파이크다 (docs/11 §4).
 /// </para>
 ///
-/// <b>할당 0.</b> 틱 루프의 이벤트 배수 구간에서 돈다 (CLAUDE.md §2.1).
+/// <b>할당 0.</b> 틱 루프의 이벤트 배수 구간에서 돈다 (AGENTS.md §2.1).
 /// </summary>
 public sealed class LodUpdater
 {

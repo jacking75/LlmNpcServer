@@ -6,13 +6,13 @@ namespace Npc.Core;
 /// <para>
 /// <b>서픽스에 들어가는 것은 이 enum 하나다.</b> 호감도 원값(-100~100)을 실으면 모델이
 /// 그 숫자를 플랜에 되쓰려 하고, 상호작용 횟수·마지막 시각까지 실으면 300토큰 예산이
-/// 금방 없어진다 (CLAUDE.md §2.5). 3단이면 4토큰이다.
+/// 금방 없어진다 (AGENTS.md §2.5). 3단이면 4토큰이다.
 /// </para>
 ///
 /// <para>
 /// <b><see cref="Npc.Core"/> 에 두는 이유.</b> 밴드를 읽는 쪽은 <c>Npc.Llm</c>(서픽스)이고
 /// 만드는 쪽은 <c>Npc.Memory</c>(저장소)다. 둘 중 하나에 두면 다른 하나가 그것을 참조해야 하고,
-/// 그러면 CLAUDE.md §3 의 의존 그래프에 없는 간선이 생긴다.
+/// 그러면 AGENTS.md §3 의 의존 그래프에 없는 간선이 생긴다.
 /// </para>
 /// </summary>
 public enum RelationshipBand : byte

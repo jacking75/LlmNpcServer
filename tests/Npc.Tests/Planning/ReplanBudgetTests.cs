@@ -125,7 +125,7 @@ public sealed class ReplanBudgetTests
 
     /// <summary>
     /// T4-06 완료 조건 — 일일 토큰 캡을 넘으면 T2 요청이 T1 으로 자동 강등된다.
-    /// P4 게이트 항목 7 이 이것이다. CLAUDE.md §2.7 — 캡을 우회하는 경로를 만들지 않는다.
+    /// P4 게이트 항목 7 이 이것이다. AGENTS.md §2.7 — 캡을 우회하는 경로를 만들지 않는다.
     /// </summary>
     [Fact]
     public void Budget_DowngradesT2ToT1OnCap()
@@ -285,7 +285,7 @@ public sealed class ReplanBudgetTests
         Assert.Equal(0.39, m.ForWorkers(2).T1RequestsPerSecond, 3);
     }
 
-    /// <summary><see cref="Tier.None"/> 은 언제나 거절이다. 우회 경로를 만들지 않는다 (CLAUDE.md §2.7).</summary>
+    /// <summary><see cref="Tier.None"/> 은 언제나 거절이다. 우회 경로를 만들지 않는다 (AGENTS.md §2.7).</summary>
     [Fact]
     public void Budget_NoneTierIsAlwaysRejected()
     {

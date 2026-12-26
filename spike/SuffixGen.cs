@@ -55,7 +55,7 @@ internal static class SuffixGen
     // ---------------------------------------------------------------- 샘플링
     /// <summary>
     /// 288 조합에서 <paramref name="count"/> 종을 결정론적으로 고른다.
-    /// 91 과 288 은 서로소라 인덱스가 겹치지 않는다 — 난수를 쓰면 재현이 안 된다 (CLAUDE.md §2.3).
+    /// 91 과 288 은 서로소라 인덱스가 겹치지 않는다 — 난수를 쓰면 재현이 안 된다 (AGENTS.md §2.3).
     /// </summary>
     public static Bucket[] Sample(int count)
     {

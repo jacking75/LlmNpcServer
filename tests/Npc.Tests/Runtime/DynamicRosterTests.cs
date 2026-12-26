@@ -54,7 +54,7 @@ public sealed class DynamicRosterTests
         Assert.Equal(def.Zone.Value, rig.Store.ZoneCode[slot]);
         Assert.Equal((byte)StepStatus.Ready, rig.Store.StepStatus[slot]);
 
-        // 폴백 플랜이 붙어야 계획 없이도 산다 (CLAUDE.md §2.6).
+        // 폴백 플랜이 붙어야 계획 없이도 산다 (AGENTS.md §2.6).
         Assert.NotEqual(0, rig.Store.PlanId[slot]);
     }
 
@@ -364,7 +364,7 @@ public sealed class DynamicRosterTests
             var lod = new LodUpdater(store) { ZoneStates = zoneStates };
             var applier = new EventApplier(s_data, store, clock, correlations, lod);
 
-            // 폴백 플랜만 있는 최소 스토어. 아키타입마다 하나다 (CLAUDE.md §2.6).
+            // 폴백 플랜만 있는 최소 스토어. 아키타입마다 하나다 (AGENTS.md §2.6).
             // Npc.Host 의 BuildPlanStore 에서 planstore 로드를 뺀 것과 같다.
             PlanStore plans = PlanStore.CreateIdleOnly(s_data);
             int[] fallbackOf = new int[s_data.Archetypes.Count];

@@ -31,7 +31,7 @@ namespace Npc.Tests.Gates;
 /// <b>실측 산출물이 있어야 판정되는 항목이 둘 있다</b> — 캐시 히트율(프리베이크한
 /// <c>planstore/</c> 가 근거)과 GPU 사용률(<c>docs/measurements/W10_load.csv</c> 의
 /// <c>gpu_util_percent</c> 가 근거). 둘은 <c>Category=Gate</c> 라 기본 CI 에서 빠지고,
-/// 산출물이 없으면 <b>실패한다</b> — 없는 것을 통과로 세면 게이트가 거짓이 된다 (CLAUDE.md §5).
+/// 산출물이 없으면 <b>실패한다</b> — 없는 것을 통과로 세면 게이트가 거짓이 된다 (AGENTS.md §5).
 /// </para>
 /// </summary>
 /// <param name="output">
@@ -290,7 +290,7 @@ public sealed class Phase4GateTests(Xunit.Abstractions.ITestOutputHelper output)
 
     // ── 7. 일일 토큰 캡 초과 시 T2 → T1 자동 강등 ──────────────────
 
-    /// <summary>캡을 넘으면 T2 요청이 T1 으로 내려간다. 우회 경로는 없다 (CLAUDE.md §2.7).</summary>
+    /// <summary>캡을 넘으면 T2 요청이 T1 으로 내려간다. 우회 경로는 없다 (AGENTS.md §2.7).</summary>
     [Fact]
     public void Gate_DowngradesT2ToT1OnDailyCap()
     {

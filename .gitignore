@@ -428,7 +428,7 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-# ---- LlmNpcServer (CLAUDE.md §6) ----
+# ---- LlmNpcServer (AGENTS.md §6) ----
 # 생성물. 재현 가능하다
 planstore/plans/
 planstore/rejected/

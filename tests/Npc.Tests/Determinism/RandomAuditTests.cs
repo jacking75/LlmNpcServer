@@ -22,7 +22,7 @@ public readonly record struct MemberUse(string Assembly, string Location, string
 }
 
 /// <summary>
-/// 컴파일된 어셈블리의 IL 을 훑어 금지된 API 호출을 찾는다. docs/15 §3 · CLAUDE.md §2.3.
+/// 컴파일된 어셈블리의 IL 을 훑어 금지된 API 호출을 찾는다. docs/15 §3 · AGENTS.md §2.3.
 ///
 /// <b>소스 문자열 검색으로는 안 된다.</b> 이 저장소는 주석이 한국어로 길고
 /// <c>"new Random"</c> 같은 문자열이 주석·문서 주석·테스트 단언에 그대로 나온다 —
@@ -279,7 +279,7 @@ public static class IlScanner
 }
 
 /// <summary>
-/// T5-05 — 난수 봉인 감사. docs/15 §3 · CLAUDE.md §2.3.
+/// T5-05 — 난수 봉인 감사. docs/15 §3 · AGENTS.md §2.3.
 ///
 /// 게임 로직에 시드 없는 <see cref="Random"/> 이 하나라도 있으면 리플레이가 어긋난다.
 /// <c>Npc.Sim</c> 은 뺀다 — 게임서버 대역이고 <c>SimOptions.Seed</c> 로 이미 시드가 고정돼 있다.
@@ -310,7 +310,7 @@ public sealed class RandomAuditTests
             found.AddRange(IlScanner.FindUses(assembly, IsRandom));
         }
 
-        // 시드 있는 Random 도 통과시키지 않는다. CLAUDE.md §2.3 의 대체는 (npcId, tick) 해시(PlanHash)이고,
+        // 시드 있는 Random 도 통과시키지 않는다. AGENTS.md §2.3 의 대체는 (npcId, tick) 해시(PlanHash)이고,
         // Random 을 하나 허용하면 다음 사람이 시드 없는 것을 옆에 놓는다.
         Assert.True(found.Count == 0, Report(found));
     }

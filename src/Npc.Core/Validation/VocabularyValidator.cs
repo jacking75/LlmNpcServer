@@ -9,7 +9,7 @@ namespace Npc.Core.Validation;
 /// 검증기 2단·3단이 필요로 하는 어휘. docs/03 §3.
 ///
 /// <see cref="IPlanVocabulary"/> 와 마찬가지로, <c>Npc.Core</c> 가 <c>Npc.MasterData</c> 를
-/// 참조할 수 없어서(CLAUDE.md §3) Core 가 선언하고 MasterData 가 구현한다.
+/// 참조할 수 없어서(AGENTS.md §3) Core 가 선언하고 MasterData 가 구현한다.
 /// <see cref="ValidateArgs"/> 를 어휘 쪽에 둔 이유는 액션별 파라미터 정의를 아는 쪽이 거기이기 때문이다.
 /// </summary>
 public interface IPlanValidationVocabulary : IPlanVocabulary

@@ -9,7 +9,7 @@ namespace Npc.MasterData;
 /// <param name="Id">주제 id. <c>actions.json</c> 의 <c>emits.map.Dialogue</c> 심볼과 같은 문자열이다.</param>
 /// <param name="Code">
 /// <see cref="DialogueId"/>. <b>절대 재배치하지 않는다</b> — 프리베이크된 플랜과 게임서버의
-/// 대사 표가 이 번호로 이어져 있다 (CLAUDE.md §2.4).
+/// 대사 표가 이 번호로 이어져 있다 (AGENTS.md §2.4).
 /// </param>
 /// <param name="Tags">묶음 태그. 표시·검수용이고 런타임은 읽지 않는다.</param>
 /// <param name="Priority">이 주제의 발화 우선순위. 게임서버가 쓴다. 기본 <c>Normal</c>.</param>
@@ -67,7 +67,7 @@ public sealed class DialogueTable
     /// <param name="id">주제 id.</param>
     public bool Contains(string id) => _byId.TryGet(id, out _);
 
-    /// <summary>읽고 검증한다. <b>어긋나면 던진다</b> — 기동 실패다 (CLAUDE.md §2.4).</summary>
+    /// <summary>읽고 검증한다. <b>어긋나면 던진다</b> — 기동 실패다 (AGENTS.md §2.4).</summary>
     /// <param name="path">파일 경로.</param>
     public static DialogueTable Load(string path)
     {

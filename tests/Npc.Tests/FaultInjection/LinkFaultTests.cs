@@ -123,7 +123,7 @@ public sealed class LinkFaultTests
     /// <summary>
     /// 명령이 조용히 사라져도 타임아웃 합성으로 진행이 재개된다. docs/03 §6.
     /// <b>이 경로가 깨지면 NPC 가 영원히 멈춘다</b> — 평소에는 아무 일도 안 일어나므로
-    /// 일부러 깨뜨려야 보인다 (CLAUDE.md §2.2).
+    /// 일부러 깨뜨려야 보인다 (AGENTS.md §2.2).
     /// </summary>
     [Fact]
     public async Task Link_FivePercentCommandDropStillMakesProgress()
@@ -202,7 +202,7 @@ public sealed class LinkFaultTests
     [Fact]
     public async Task External_TimeoutStormOpensTheCircuitAndFailsOver()
     {
-        // 시계는 Tick 이다 (CLAUDE.md §2.3). 10Hz 이므로 30초 = 300틱 · 60초 = 600틱.
+        // 시계는 Tick 이다 (AGENTS.md §2.3). 10Hz 이므로 30초 = 300틱 · 60초 = 600틱.
         long tick = 0;
         var breaker = new CircuitBreaker(
             failureThreshold: CircuitBreaker.DefaultFailureThreshold,

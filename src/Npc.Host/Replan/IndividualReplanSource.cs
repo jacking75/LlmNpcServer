@@ -13,7 +13,7 @@ namespace Npc.Host.Replan;
 ///
 /// <see cref="ReplanQueue"/>(점수순 힙)에서 가장 급한 NPC 를 꺼내 <see cref="PlanRequest"/> 를 만든다.
 /// 품질은 항상 <see cref="PlanQuality.Individual"/> 이라 티어 라우터가 T1(로컬·저지연·무비용)로 보낸다 —
-/// 1회용 플랜에 T2 예산을 쓰지 않는다 (CLAUDE.md §8).
+/// 1회용 플랜에 T2 예산을 쓰지 않는다 (AGENTS.md §8).
 ///
 /// <b>낡은 요청은 꺼내는 자리에서 폐기한다</b> (T4-04). 큐 대기 + 생성이 실측 37~51틱이라
 /// 그 사이 상황이 바뀐 요청을 그대로 처리하면 LLM 예산이 왕복만 하고 진전이 없다.
@@ -156,7 +156,7 @@ internal sealed class IndividualReplanSource : IReplanSource
         // PlanStore 레지스트리에 1회용 플랜을 쌓으면 65,536 상한에 닿는다.
         int planId = _pool.Assign(plan, job.Npc, now.Value);
 
-        // 워커가 건드리는 런타임 상태는 이 한 칸뿐이다 (CLAUDE.md §2.1 · §7).
+        // 워커가 건드리는 런타임 상태는 이 한 칸뿐이다 (AGENTS.md §2.1 · §7).
         _swapper.Request(job.Npc, new PlanId(planId));
     }
 

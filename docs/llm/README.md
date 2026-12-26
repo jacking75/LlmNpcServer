@@ -39,4 +39,4 @@ dotLLM은 별도 프로세스와 별도 라이선스다. 실행 파일을 이 �
 
 ## 개발 에이전트에게 콘텐츠 작업을 맡길 때
 
-`npc card archetype <id>`로 현 상태를 읽고, `CODEMAP.md`에서 편집할 파일을 찾는다. 코드를 새로 쓰기 전에 데이터 변경으로 가능한지 확인한다. 번호는 `npc next-code`로 받고, 수정 뒤 `npc validate --json`, `npc diff`, `npc regen --check` 결과를 사람에게 보고한다. 플랜 품질은 `npc plan validate`의 종료 코드로 판단한다. [작업별 절차](RECIPES/), [안티패턴](ANTIPATTERNS.md), [검증 코드 사전](VALIDATION.md), [요청 템플릿](PROMPTS.md)이 있다.
+`npc card archetype <id>`로 현 상태를 읽고, [CONTEXT §4](CONTEXT.md)에서 편집할 파일을 찾는다. 코드를 새로 쓰기 전에 데이터 변경으로 가능한지 확인한다. 번호는 `npc next-code`로 받고, 수정 뒤 `npc validate --json`, `npc diff`, `npc regen --check` 결과를 사람에게 보고한다. 플랜 품질은 `npc plan validate`의 종료 코드로 판단한다. [작업별 절차](RECIPES/), [안티패턴](ANTIPATTERNS.md), [검증 코드 사전](VALIDATION.md), [요청 템플릿](PROMPTS.md)이 있다.

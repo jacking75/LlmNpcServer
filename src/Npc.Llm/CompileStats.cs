@@ -29,7 +29,7 @@ public readonly record struct FailureKey(ValidationStage Stage, string Code, int
 /// 계측 누계. P3 의 프리베이크 manifest(docs/03 §7)와 W12 보고서의 원자료다.
 ///
 /// 여러 워커가 동시에 기록하므로 잠금으로 묶는다. <b>이 코드는 틱 루프 밖이다</b> —
-/// CLAUDE.md §2.1 의 lock 금지는 틱 루프 규칙이고, 여기는 재계획 워커·프리베이크 쪽이다.
+/// AGENTS.md §2.1 의 lock 금지는 틱 루프 규칙이고, 여기는 재계획 워커·프리베이크 쪽이다.
 /// </summary>
 public sealed class CompileStatsCollector : ICompileStatsSink
 {
@@ -162,7 +162,7 @@ public sealed class CompileStatsCollector : ICompileStatsSink
 /// <summary>
 /// OpenTelemetry 계측기. docs/12 §5 의 태그 구성을 그대로 쓴다.
 ///
-/// <b>모든 요청에 <c>prefix_sha</c> 태그를 붙인다</b> (CLAUDE.md §2.5) —
+/// <b>모든 요청에 <c>prefix_sha</c> 태그를 붙인다</b> (AGENTS.md §2.5) —
 /// 대시보드에서 유니크 해시가 1개인지 상시 확인하기 위해서다. 2개 이상이면 캐시가 깨진 것이다.
 /// </summary>
 public sealed class CompileMeter : ICompileStatsSink, IDisposable

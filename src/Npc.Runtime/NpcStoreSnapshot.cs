@@ -7,7 +7,7 @@ namespace Npc.Runtime;
 /// 스냅샷 그림자 버퍼 (A-01).
 ///
 /// <b>기동 시 1회 할당한다.</b> 틱 루프는 여기에 <see cref="Array.Copy(Array, Array, int)"/> 만
-/// 하므로 복사 틱의 힙 할당이 0 이다 (CLAUDE.md §2.1). 직렬화는 별도 스레드가 이 버퍼를 읽는다 —
+/// 하므로 복사 틱의 힙 할당이 0 이다 (AGENTS.md §2.1). 직렬화는 별도 스레드가 이 버퍼를 읽는다 —
 /// 단일 생산자·단일 소비자이고, 소유권은 <see cref="SnapshotPort"/> 의 <c>ReadyTick</c> 이 가른다.
 ///
 /// 복사량은 NPC 5,000 기준 핫 배열 ~100KB + 인벤토리 ~1.6MB + Recent ~1.3MB 다.
@@ -167,7 +167,7 @@ public sealed class ShadowBuffer
 /// 스냅샷 요청·완료 신호 (A-01).
 ///
 /// <b><c>Npc.Runtime</c> 은 파일을 모른다.</b> 틱 루프는 "요청이 서 있으면 복사하고 완료를 알린다"
-/// 까지만 하고, 그것을 파일로 쓰는 것은 호스트다 (CLAUDE.md §3 — Runtime 에 NuGet 을 넣지 않는다).
+/// 까지만 하고, 그것을 파일로 쓰는 것은 호스트다 (AGENTS.md §3 — Runtime 에 NuGet 을 넣지 않는다).
 ///
 /// 락이 없다. 생산자(틱 루프)와 소비자(쓰기 스레드)가 하나씩이고 소유권은
 /// <see cref="ReadyTick"/> 하나가 가른다 — 0 이면 틱 루프의 것, 0 이 아니면 쓰기 스레드의 것이다.

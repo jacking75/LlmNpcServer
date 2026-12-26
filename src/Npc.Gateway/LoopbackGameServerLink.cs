@@ -7,7 +7,7 @@ namespace Npc.Gateway;
 /// 명령을 받아 처리하는 쪽. <c>Npc.Sim</c> 의 <c>SimWorld.ApplyCommand</c> 가 여기 들어간다.
 ///
 /// 인터페이스가 아니라 델리게이트인 이유는 의존 방향 때문이다 —
-/// <c>Npc.Gateway</c> 는 <c>Npc.Contracts</c> 만 참조하므로 <c>SimWorld</c> 를 알 수 없다 (CLAUDE.md §3).
+/// <c>Npc.Gateway</c> 는 <c>Npc.Contracts</c> 만 참조하므로 <c>SimWorld</c> 를 알 수 없다 (AGENTS.md §3).
 /// 조립은 <c>Npc.Host</c> 가 한다.
 /// </summary>
 public delegate void CommandSink(in NpcCommand command, Tick now);

@@ -78,7 +78,7 @@ public sealed class Phase1GateTests
 
         Assert.Equal(0, host.Metrics.Snapshot().LlmCalls);
 
-        // 틱 루프가 Npc.Llm 을 참조하면 언젠가 반드시 호출이 생긴다 (CLAUDE.md §3).
+        // 틱 루프가 Npc.Llm 을 참조하면 언젠가 반드시 호출이 생긴다 (AGENTS.md §3).
         foreach (string file in Directory.EnumerateFiles(
             TestPaths.At("src", "Npc.Runtime"), "*.cs", SearchOption.AllDirectories))
         {
@@ -237,7 +237,7 @@ public sealed class Phase1GateTests
 
     // ── 7. 마스터데이터 V1~V13 ──────────────────────────────────
 
-    /// <summary>V1~V13 전부 통과한다. 실패는 기동 실패다 (CLAUDE.md §2.4).</summary>
+    /// <summary>V1~V13 전부 통과한다. 실패는 기동 실패다 (AGENTS.md §2.4).</summary>
     [Fact]
     public void Gate_MasterDataPassesV1ToV11()
     {

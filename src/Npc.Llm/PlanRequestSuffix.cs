@@ -37,7 +37,7 @@ public enum PlanOutcome
 
 /// <summary>
 /// 최근에 이 NPC 에게 일어난 일 하나. docs/12 §3 의 <c>recent</c>.
-/// <b>문자열이 아니라 강타입이다</b> — 플레이어가 쓴 문자열이 프롬프트에 새는 길을 막는다 (CLAUDE.md §2.5).
+/// <b>문자열이 아니라 강타입이다</b> — 플레이어가 쓴 문자열이 프롬프트에 새는 길을 막는다 (AGENTS.md §2.5).
 /// </summary>
 /// <param name="Kind">이벤트 종류.</param>
 /// <param name="Poi">어디에서 일어났는가. 없으면 <see cref="PoiSymbol.None"/>.</param>
@@ -69,7 +69,7 @@ public readonly record struct NpcSnapshot(
 /// <param name="Flags">지금 서 있는 월드 플래그. 참인 것만 서픽스에 실린다.</param>
 /// <param name="Quality">아키타입 플랜인가 개체 플랜인가.</param>
 /// <param name="Individual">개체 상태. null 이면 아키타입 플랜(캐시 대상)이다.</param>
-/// <param name="PreviousFailure">재시도일 때 직전 검증 실패. 서픽스에만 붙는다 (CLAUDE.md §2.5).</param>
+/// <param name="PreviousFailure">재시도일 때 직전 검증 실패. 서픽스에만 붙는다 (AGENTS.md §2.5).</param>
 public readonly record struct PlanRequest(
     BucketKey Bucket,
     WorldFlags Flags,
@@ -118,7 +118,7 @@ public static class PlanRequestSuffix
     /// </summary>
     public const int MaxFailureDetailChars = 180;
 
-    /// <summary>docs/12 §3 · CLAUDE.md §2.5 의 서픽스 토큰 상한.</summary>
+    /// <summary>docs/12 §3 · AGENTS.md §2.5 의 서픽스 토큰 상한.</summary>
     public const int TokenBudget = 300;
 
     /// <summary>덜어내기 단계 수. <see cref="Compose"/> 의 주석에 단계별로 무엇이 빠지는지 있다.</summary>
@@ -239,7 +239,7 @@ public static class PlanRequestSuffix
         var inventory = new JsonObject();
         int written = 0;
 
-        // ItemId 오름차순. Dictionary 순회 순서에 의존하지 않는다 (CLAUDE.md §2.3).
+        // ItemId 오름차순. Dictionary 순회 순서에 의존하지 않는다 (AGENTS.md §2.3).
         foreach (InventorySlot slot in snapshot.Inventory.Sort((a, b) => a.Item.Value.CompareTo(b.Item.Value)))
         {
             if (slot.Count <= 0)
@@ -261,7 +261,7 @@ public static class PlanRequestSuffix
         }
 
         // D-03 — 관계는 3단 enum 하나다. 호감도 원값을 실으면 모델이 그 숫자를 플랜에
-        // 되쓰려 하고, 플레이어 id 를 실으면 CLAUDE.md §2.5 를 어긴다.
+        // 되쓰려 하고, 플레이어 id 를 실으면 AGENTS.md §2.5 를 어긴다.
         // <b>가장 먼저 빠진다</b> — 4토큰짜리 장식이라 예산이 빠듯하면 지킬 것이 아니다.
         if (trim < 1 && snapshot.Band != RelationshipBand.Unknown)
         {

@@ -15,7 +15,7 @@ namespace Npc.Llm;
 ///
 /// 파일명은 <c>&lt;bucket&gt;.&lt;attempt&gt;.json</c> —
 /// 같은 버킷의 시도 1과 시도 2가 서로를 덮어쓰지 않는다.
-/// <b>시각을 넣지 않는다</b> (CLAUDE.md §2.3): 같은 입력이면 같은 파일이 나와야 diff 가 의미를 갖는다.
+/// <b>시각을 넣지 않는다</b> (AGENTS.md §2.3): 같은 입력이면 같은 파일이 나와야 diff 가 의미를 갖는다.
 /// </summary>
 public sealed class RejectedStore
 {

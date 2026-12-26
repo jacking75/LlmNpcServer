@@ -14,7 +14,7 @@ namespace Npc.MasterData;
 /// </para>
 ///
 /// <para>
-/// <b>난수도 시각도 쓰지 않는다</b> (CLAUDE.md §2.3). 시계는 인자로 받는다.
+/// <b>난수도 시각도 쓰지 않는다</b> (AGENTS.md §2.3). 시계는 인자로 받는다.
 /// </para>
 /// </summary>
 public static class ActionDuration
@@ -103,7 +103,7 @@ public static class ActionDuration
 
     /// <summary>
     /// 이 스텝이 뛰는가. <b>액션 id 를 코드에 박지 않는다</b> — <c>run</c> 을 값으로 갖는
-    /// 열거 파라미터를 찾아 그 첨자를 본다 (CLAUDE.md §2.4).
+    /// 열거 파라미터를 찾아 그 첨자를 본다 (AGENTS.md §2.4).
     /// </summary>
     public static bool IsRunning(ActionDef action, in CompiledStep step)
     {

@@ -909,7 +909,7 @@ public sealed class TcpGameServerLink : IGameServerLink
     /// <summary>
     /// 센더 태스크를 띄운다. <b>틱 루프와 다른 스레드다</b> (docs/20 §6.1).
     /// 게시된 배치가 없으면 1ms 쉰다 — 10Hz 배치에 1ms 폴링은 무시할 수 있고,
-    /// <c>SemaphoreSlim</c> 을 틱 루프 쪽에서 건드리지 않아도 된다 (CLAUDE.md §2.1).
+    /// <c>SemaphoreSlim</c> 을 틱 루프 쪽에서 건드리지 않아도 된다 (AGENTS.md §2.1).
     /// </summary>
     public Task StartSenderAsync(Stream stream, CancellationToken ct)
     {

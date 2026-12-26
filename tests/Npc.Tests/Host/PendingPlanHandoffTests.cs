@@ -11,7 +11,7 @@ using Npc.Runtime;
 namespace Npc.Tests.Host;
 
 /// <summary>
-/// docs/14 §4 · CLAUDE.md §2.1 — 워커는 <c>PendingPlanId</c> 한 칸만 쓰고,
+/// docs/14 §4 · AGENTS.md §2.1 — 워커는 <c>PendingPlanId</c> 한 칸만 쓰고,
 /// 실행기가 스텝 경계에서 그것을 집어 개별 풀의 플랜으로 갈아탄다.
 /// </summary>
 public sealed class PendingPlanHandoffTests

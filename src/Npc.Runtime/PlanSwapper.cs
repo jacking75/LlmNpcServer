@@ -16,7 +16,7 @@ namespace Npc.Runtime;
 /// <b>스텝 중간에 바꾸면 상관 ID 가 꼬인다.</b> 직전 스텝의 응답이 새 스텝의 완료로 오인된다.
 ///
 /// 워커는 별도 스레드다. <c>lock</c> 을 쓰지 않고 <see cref="Volatile"/> 읽기/쓰기와
-/// 원자 교환만으로 주고받는다 (CLAUDE.md §2.1).
+/// 원자 교환만으로 주고받는다 (AGENTS.md §2.1).
 /// </summary>
 public sealed class PlanSwapper
 {
@@ -44,7 +44,7 @@ public sealed class PlanSwapper
 
     /// <summary>
     /// 재계획 워커가 새 플랜을 건다. <b>다른 스레드에서 불린다.</b>
-    /// 틱 루프의 상태를 직접 고치지 않고 여기에만 쓴다 (CLAUDE.md §7).
+    /// 틱 루프의 상태를 직접 고치지 않고 여기에만 쓴다 (AGENTS.md §7).
     /// </summary>
     public void Request(int npc, PlanId plan)
     {

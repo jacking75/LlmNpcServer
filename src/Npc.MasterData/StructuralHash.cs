@@ -27,7 +27,7 @@ namespace Npc.MasterData;
 /// </para>
 ///
 /// <para>
-/// <b>번호 재배치 금지는 여전히 강제된다</b> (CLAUDE.md §2.4) — <c>code</c>·<c>bit</c> 를 바꾸면
+/// <b>번호 재배치 금지는 여전히 강제된다</b> (AGENTS.md §2.4) — <c>code</c>·<c>bit</c> 를 바꾸면
 /// 구조 해시가 바뀌고 링크가 거절된다. 그것이 이 분할이 지키는 것이다.
 /// </para>
 ///

@@ -17,7 +17,7 @@ namespace Npc.Host.Replan;
 ///
 /// <para>
 /// 그래서 <b>호스트 쪽에 벽시계 캡을 하나 더 둔다.</b> 예산을 우회하는 것이 아니라 더하는 것이다
-/// (CLAUDE.md §2.7). 넘으면 T2 킬스위치를 걸고, 해제는 A-11 의 <c>/admin/killswitch</c> 로 한다 —
+/// (AGENTS.md §2.7). 넘으면 T2 킬스위치를 걸고, 해제는 A-11 의 <c>/admin/killswitch</c> 로 한다 —
 /// 자동 해제를 만들면 "왜 다시 돈이 나갔나" 에 답할 수 없다.
 /// </para>
 ///

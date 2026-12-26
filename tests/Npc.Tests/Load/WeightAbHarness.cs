@@ -56,7 +56,7 @@ internal readonly record struct WeightAbResult(
 /// 바뀌는 것은 가중치 하나뿐이라 결과 차이가 곧 가중치의 효과다.
 ///
 /// <b>드레이너는 틱 관측자로 붙는다.</b> 워커 스레드를 쓰면 스케줄링 요동이 결과에 섞인다 —
-/// 측정 하네스에서는 결정론이 우선이다 (CLAUDE.md §2.3).
+/// 측정 하네스에서는 결정론이 우선이다 (AGENTS.md §2.3).
 /// </summary>
 internal sealed class WeightAbDrainer : ITickObserver
 {

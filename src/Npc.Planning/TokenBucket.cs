@@ -6,7 +6,7 @@ namespace Npc.Planning;
 /// 토큰 버킷 레이트리미터. docs/14 §3.
 ///
 /// <b>시계가 <see cref="Tick"/> 이다.</b> <see cref="System.DateTime"/> 도
-/// <see cref="System.Diagnostics.Stopwatch"/> 도 쓰지 않는다 (CLAUDE.md §2.3) —
+/// <see cref="System.Diagnostics.Stopwatch"/> 도 쓰지 않는다 (AGENTS.md §2.3) —
 /// 예산 판정이 벽시계를 보면 같은 리플레이가 두 번 다르게 흐른다.
 /// 틱은 실시간 10Hz 이므로 <c>초 = 틱 / <see cref="Tick.PerSecond"/></c> 다.
 ///
@@ -16,7 +16,7 @@ namespace Npc.Planning;
 ///
 /// <b>스레드 안전하다.</b> T1 워커 2개 · T2 워커 8개가 동시에 부른다.
 /// 잔량(double)과 기준 틱(long)을 <b>같이</b> 갱신해야 해서 원자 연산 하나로는 안 되므로
-/// <c>lock</c> 을 쓴다. CLAUDE.md §2.1 의 락 금지는 <b>틱 루프 안</b> 이야기이고,
+/// <c>lock</c> 을 쓴다. AGENTS.md §2.1 의 락 금지는 <b>틱 루프 안</b> 이야기이고,
 /// 이 타입은 틱 루프에서 불리지 않는다 — 호출자는 <c>ReplanWorker</c>(BackgroundService)와
 /// 대시보드 HTTP 핸들러뿐이다. 경합도 초당 몇 건 수준이라 실질 비용이 없다.
 /// </summary>

@@ -83,7 +83,7 @@ public sealed class BucketSpaceGrowthTests : IDisposable
     /// <summary>
     /// <b>기존 40개의 첨자가 변하지 않는다.</b> 프리베이크 플랜 2,880개는 버킷 첨자로
     /// 저장·조회되므로, 아키타입을 뒤에 붙였는데 첨자가 밀리면 전량이 통째로 어긋난다
-    /// (CLAUDE.md §2.4 의 "code 재배치 금지" 와 같은 근거다).
+    /// (AGENTS.md §2.4 의 "code 재배치 금지" 와 같은 근거다).
     /// </summary>
     [Fact]
     public void ExtraArchetype_LeavesExistingIndicesUnchanged()

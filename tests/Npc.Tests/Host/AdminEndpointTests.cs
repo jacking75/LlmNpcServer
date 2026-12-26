@@ -104,7 +104,7 @@ public sealed class AdminEndpointTests : IDisposable
 
         Assert.True(root.GetProperty("audit").GetBoolean());
 
-        // 시각은 게임 틱이다 (CLAUDE.md §2.3). 리플레이·스냅샷과 같은 좌표계여야 맞춰 볼 수 있다.
+        // 시각은 게임 틱이다 (AGENTS.md §2.3). 리플레이·스냅샷과 같은 좌표계여야 맞춰 볼 수 있다.
         Assert.Equal(4_242, root.GetProperty("tick").GetInt64());
         Assert.Equal("killswitch.on", root.GetProperty("action").GetString());
         Assert.Equal("T2", root.GetProperty("target").GetString());

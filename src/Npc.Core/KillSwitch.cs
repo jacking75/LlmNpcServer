@@ -24,7 +24,7 @@ public enum KillSwitchTarget : byte
 ///
 /// 시나리오 러너(게임서버 대역 스레드)가 세우고 틱 루프·재계획 워커가 읽는다.
 /// <b>락을 쓰지 않는다</b> — 비트마스크 하나에 <c>Interlocked</c>/<c>Volatile</c> 만 쓴다
-/// (CLAUDE.md §2.1).
+/// (AGENTS.md §2.1).
 ///
 /// <para>
 /// <b>되돌릴 수 있다</b> (A-11). 예전에는 한 번 켜지면 꺼지지 않아 오조작 복구가 재기동뿐이었고,

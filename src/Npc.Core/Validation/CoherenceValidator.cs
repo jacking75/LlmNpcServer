@@ -233,7 +233,7 @@ public static class CoherenceValidator
 
     /// <summary>
     /// 실패를 재시도 프롬프트에 실을 블록으로. docs/03 §4.
-    /// <b>프리픽스는 건드리지 않는다</b> — 이 문자열은 서픽스에만 들어간다 (CLAUDE.md §2.5).
+    /// <b>프리픽스는 건드리지 않는다</b> — 이 문자열은 서픽스에만 들어간다 (AGENTS.md §2.5).
     /// </summary>
     public static string Explain(ValidationResult result)
     {

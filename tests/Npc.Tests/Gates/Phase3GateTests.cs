@@ -28,7 +28,7 @@ namespace Npc.Tests.Gates;
 ///
 /// <para>
 /// 그 다섯은 <c>Category=Gate</c> 다. 산출물이 없으면 <b>실패한다</b> —
-/// 없는 것을 통과로 세면 게이트가 거짓이 된다. 대신 기본 CI 에서는 제외한다 (CLAUDE.md §5).
+/// 없는 것을 통과로 세면 게이트가 거짓이 된다. 대신 기본 CI 에서는 제외한다 (AGENTS.md §5).
 /// 기제(mechanism)만 보는 나머지 항목은 상시 돈다.
 /// </para>
 /// </summary>

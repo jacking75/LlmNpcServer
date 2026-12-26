@@ -147,7 +147,7 @@ public static class TargetSelector
     ///
     /// <b>Peace 계열이 먼저다.</b> 중단되어도(예산 캡·429·Ctrl-C) 실제로 많이 쓰이는 버킷이
     /// 먼저 채워져 있어야 한다. 가중치는 <c>context_buckets.json</c> 에서 온다 —
-    /// 코드에 하드코딩하지 않는다 (CLAUDE.md §2.4).
+    /// 코드에 하드코딩하지 않는다 (AGENTS.md §2.4).
     ///
     /// 같은 가중치면 버킷 인덱스 오름차순이다. 순서가 흔들리면 회차 간 diff 가 의미를 잃는다.
     /// </summary>

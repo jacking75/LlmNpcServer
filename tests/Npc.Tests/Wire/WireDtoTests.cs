@@ -10,7 +10,7 @@ namespace Npc.Tests.Wire;
 /// docs/20 §5.3 — 와이어 DTO 가 계약 타입과 1:1 인가, 크기가 고정인가.
 ///
 /// <b>이 테스트가 존재하는 이유가 T6-01 의 설계 판단 그 자체다.</b>
-/// <c>Npc.Contracts</c> 에 <c>[MemoryPackable]</c> 을 붙일 수 없어(CLAUDE.md §3) DTO 를 갈랐고,
+/// <c>Npc.Contracts</c> 에 <c>[MemoryPackable]</c> 을 붙일 수 없어(AGENTS.md §3) DTO 를 갈랐고,
 /// 가른 대가로 <b>드리프트</b>가 생길 수 있다 — <c>NpcCommand</c> 에 필드를 추가하고 와이어를 잊는 것.
 /// 그것을 빌드가 아니라 여기서 잡는다.
 /// </summary>

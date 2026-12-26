@@ -9,7 +9,7 @@ using Npc.Sim;
 namespace Npc.Tests.Determinism;
 
 /// <summary>
-/// T5-06 — 시간 봉인 감사. CLAUDE.md §2.3 · docs/15 §3.
+/// T5-06 — 시간 봉인 감사. AGENTS.md §2.3 · docs/15 §3.
 ///
 /// 게임 로직이 벽시계를 읽으면 리플레이가 어긋난다. 시간은 <c>Tick</c>(long) 하나뿐이다.
 ///

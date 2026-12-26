@@ -9,7 +9,7 @@ namespace Npc.Host;
 /// 이벤트를 기다리며 살아 있고(그래서 liveness 는 200), 이벤트는 오지 않으며, 아무 로그도 없다.
 /// 하트비트 타임아웃은 소켓이 죽었을 때만 뜬다 — 소켓은 멀쩡한데 틱만 안 오는 경우가 남는다.
 ///
-/// 여기서 벽시계를 본다. <b>게임 로직이 아니라 호스트 계측이다</b> (CLAUDE.md §2.3) —
+/// 여기서 벽시계를 본다. <b>게임 로직이 아니라 호스트 계측이다</b> (AGENTS.md §2.3) —
 /// 시계를 읽어 경보를 낼 뿐, 그 값이 NPC 의 판단에 되먹여지지 않는다.
 /// </summary>
 public sealed class TickSyncWatchdog : IDisposable

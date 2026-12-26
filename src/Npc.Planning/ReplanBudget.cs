@@ -14,7 +14,7 @@ namespace Npc.Planning;
 /// <param name="DailyTokenCap">
 /// 하루 토큰 하드 캡. <b>T2 만 센다</b> — docs/14 §3 이 "T1(로컬)은 GPU 용량, T2(외부)는
 /// rate limit + 비용이 상한" 이라 했고, 토큰 캡은 비용의 대리 지표이지 GPU 시간의 지표가 아니다.
-/// T1 토큰까지 세면 캡 초과 시 T1 도 같이 막혀 CLAUDE.md §2.7 의 "T2 → T1 강등" 이 성립하지 않는다.
+/// T1 토큰까지 세면 캡 초과 시 T1 도 같이 막혀 AGENTS.md §2.7 의 "T2 → T1 강등" 이 성립하지 않는다.
 /// </param>
 /// <param name="DailyCostCapUsd">하루 비용 하드 캡(USD). T2 만 비용이 있다.</param>
 /// <param name="T2CostPerMillionTokens">T2 백만 토큰당 단가(USD). 추정 소비를 비용으로 환산한다.</param>
@@ -127,18 +127,18 @@ public readonly record struct ReplanBudgetAlarm(
     Tick At);
 
 /// <summary>
-/// 재계획 예산. docs/14 §3 · CLAUDE.md §2.7 · 리스크 R8.
+/// 재계획 예산. docs/14 §3 · AGENTS.md §2.7 · 리스크 R8.
 ///
 /// <b>상한이 4개다.</b> T1 초당 요청 · T2 초당 요청 · 일일 토큰 · 일일 비용.
 /// 앞의 둘은 <see cref="TokenBucket"/> 이고 뒤의 둘은 하루 단위 누계다.
 /// <b>뒤의 둘은 T2 만 센다</b> — 이유는 <see cref="ReplanBudgetLimits.DailyTokenCap"/> 참조.
 ///
-/// <b>캡을 우회하는 경로를 만들지 않는다</b> (CLAUDE.md §2.7). 초과 시 T2 → T1 강등이고
+/// <b>캡을 우회하는 경로를 만들지 않는다</b> (AGENTS.md §2.7). 초과 시 T2 → T1 강등이고
 /// T1 마저 소진되면 거절이다 — 거절된 NPC 는 기존 플랜을 계속 쓰므로 안전하다.
 /// 강등·거절·캡 초과는 전부 <see cref="Alarm"/> 으로 나간다.
 ///
 /// <b>하루 경계는 <see cref="Tick"/> 으로 판정한다.</b> 실시간 10Hz 이므로 하루 = 864,000 틱이다.
-/// <see cref="System.DateTime"/> 을 보면 리플레이가 깨진다 (CLAUDE.md §2.3).
+/// <see cref="System.DateTime"/> 을 보면 리플레이가 깨진다 (AGENTS.md §2.3).
 /// </summary>
 public sealed class ReplanBudget : IReplanBudget
 {
@@ -274,7 +274,7 @@ public sealed class ReplanBudget : IReplanBudget
         TryAcquireCore(tier, estimatedTokens, now, out _);
 
     /// <summary>
-    /// 요청한 티어로 못 내면 한 칸 내려서라도 낸다. docs/14 §3 · CLAUDE.md §2.7.
+    /// 요청한 티어로 못 내면 한 칸 내려서라도 낸다. docs/14 §3 · AGENTS.md §2.7.
     ///
     /// <b>캡을 우회하지 않는다.</b> T2 가 캡에 걸리면 T1(로컬·무비용)로 내려가고,
     /// T1 의 초당 요청마저 소진되면 거절이다. 거절은 실패가 아니다 —
@@ -387,7 +387,7 @@ public sealed class ReplanBudget : IReplanBudget
 
     /// <summary>
     /// 일일 캡 판정. <b>T1 은 언제나 통과한다</b> — 로컬 토큰은 무비용이고,
-    /// 여기서 막으면 CLAUDE.md §2.7 의 "T2 → T1 강등" 이 성립하지 않는다.
+    /// 여기서 막으면 AGENTS.md §2.7 의 "T2 → T1 강등" 이 성립하지 않는다.
     /// </summary>
     private Deny DenyReasonFor(Tier tier, int estimatedTokens)
     {

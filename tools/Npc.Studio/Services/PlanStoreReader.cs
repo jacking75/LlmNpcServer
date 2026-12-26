@@ -41,7 +41,7 @@ public sealed record BucketCell(BucketKey Bucket, BucketState State, string Goal
 /// 미리 구운 플랜을 읽는다 (T27).
 ///
 /// <para>
-/// <b><c>Npc.Planning</c> 을 참조하지 않는다</b> (CLAUDE.md §3). 파일을 직접 읽고
+/// <b><c>Npc.Planning</c> 을 참조하지 않는다</b> (AGENTS.md §3). 파일을 직접 읽고
 /// <c>Npc.Core</c> 의 <see cref="SchemaValidator"/>·<see cref="PlanCompiler"/> 로 컴파일한다 —
 /// 실제 서버에서 NPC 행동의 98.67% 가 여기서 나오므로, "이 직업이 폭풍 치는 전쟁 중 오후에
 /// 무엇을 하나" 의 참 답은 폴백이 아니라 이 파일들이다.

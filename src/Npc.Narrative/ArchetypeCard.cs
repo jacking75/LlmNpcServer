@@ -293,7 +293,7 @@ public static class ArchetypeCard
     /// <summary>
     /// 근무 시간대. <b>없으면 그 사실이 결론이다</b> — <c>OnDuty</c> 를 세우는 것은
     /// <c>duty_hours</c> 뿐이라, 비어 있는데 Guard·Patrol 을 허용하면 인지 스캔이
-    /// 매 틱 이탈로 읽어 재계획 큐가 포화된다 (CLAUDE.md §7).
+    /// 매 틱 이탈로 읽어 재계획 큐가 포화된다 (AGENTS.md §7).
     /// </summary>
     private static string Duty(ArchetypeFacts facts)
     {
@@ -309,7 +309,7 @@ public static class ArchetypeCard
     }
 
     /// <summary>
-    /// <c>OnDuty</c> 를 전제로 하는 액션. <b>이 조합이 CLAUDE.md §7 의 가장 흔한 실수다</b> —
+    /// <c>OnDuty</c> 를 전제로 하는 액션. <b>이 조합이 AGENTS.md §7 의 가장 흔한 실수다</b> —
     /// <c>duty_hours</c> 없이 허용하면 플랜이 영원히 전제조건을 만족하지 못한다.
     /// </summary>
     private static readonly ImmutableArray<string> DutyActionIds = ["Guard", "Patrol"];

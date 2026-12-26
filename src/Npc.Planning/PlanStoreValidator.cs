@@ -19,7 +19,7 @@ namespace Npc.Planning;
 /// <para>
 /// <b>"추가만" 은 코드가 검증하지 않는다.</b> 파일 해시 하나로는 추가와 수정을 가를 수 없다.
 /// 대신 저장소 규약이 그것을 보장한다 — <c>code</c>·<c>bit</c> 번호는 절대 재배치하지 않고
-/// 추가는 뒤에만 한다 (CLAUDE.md §2.4). 게다가 플랜에는 절대 POI id 가 들어가지 않고
+/// 추가는 뒤에만 한다 (AGENTS.md §2.4). 게다가 플랜에는 절대 POI id 가 들어가지 않고
 /// (docs/01 §2.2 의 <c>$home</c>·<c>$workplace</c> 심볼만 쓴다),
 /// <c>items.json</c> 의 레시피는 프롬프트 프리픽스에 실려 있어 내용이 바뀌면
 /// 프리픽스 해시 검사에서 먼저 걸린다.
@@ -39,7 +39,7 @@ public static class PlanStoreValidator
     ///
     /// <paramref name="prefixHash"/> 를 인자로 받는 이유는 <see cref="MasterDataSet"/> 이
     /// <c>PromptPrefix</c> 를 들고 있지 않기 때문이다 —
-    /// 프리픽스는 <c>Npc.Llm</c> 에 있고 <c>Npc.MasterData → Npc.Llm</c> 참조는 CLAUDE.md §3 이 금지한다.
+    /// 프리픽스는 <c>Npc.Llm</c> 에 있고 <c>Npc.MasterData → Npc.Llm</c> 참조는 AGENTS.md §3 이 금지한다.
     /// </summary>
     /// <param name="previous">기존 manifest. null 이면 스토어가 없다는 뜻이라 전량이다.</param>
     /// <param name="current">현재 마스터데이터.</param>

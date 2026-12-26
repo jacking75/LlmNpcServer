@@ -302,7 +302,7 @@ public readonly record struct MetricsSnapshot(
 /// 호스트 계측. docs/11 §9 · §10.
 ///
 /// <b>시계는 여기에만 있다.</b> <see cref="ITickObserver"/> 가 존재하는 이유가 이것이다 —
-/// 게임 로직이 <c>Stopwatch</c> 를 보면 리플레이가 깨진다 (CLAUDE.md §2.3).
+/// 게임 로직이 <c>Stopwatch</c> 를 보면 리플레이가 깨진다 (AGENTS.md §2.3).
 /// 측정값은 게임 상태에 되먹임되지 않는다. 읽기만 한다.
 ///
 /// <c>Meter</c> 계측기(OpenTelemetry 수집용)와 <c>/metrics</c> JSON 한 장을 같이 낸다.

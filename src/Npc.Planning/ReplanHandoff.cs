@@ -12,7 +12,7 @@ namespace Npc.Planning;
 /// </para>
 ///
 /// <para>
-/// <b>고치는 방법은 힙에 락을 거는 것이 아니다.</b> CLAUDE.md §2.1 이 틱 루프의
+/// <b>고치는 방법은 힙에 락을 거는 것이 아니다.</b> AGENTS.md §2.1 이 틱 루프의
 /// <c>lock</c>·<c>Monitor</c>·<c>SemaphoreSlim</c> 을 금지한다 — 워커 8개가 다투는 락을
 /// 틱 루프가 같이 잡으면 그 순간 p99 가 무너진다. 그래서 <b>힙은 틱 루프만 만지게 하고</b>
 /// 워커와는 이 통로로만 주고받는다.
@@ -36,7 +36,7 @@ namespace Npc.Planning;
 ///
 /// <para>
 /// <b>두 링 다 할당이 0 이다.</b> 기동 시 배열을 잡고 그 뒤로는 첨자와
-/// <see cref="Interlocked"/> 연산만 쓴다 (CLAUDE.md §2.1).
+/// <see cref="Interlocked"/> 연산만 쓴다 (AGENTS.md §2.1).
 /// </para>
 /// </summary>
 public sealed class ReplanHandoff

@@ -206,7 +206,7 @@ public static class ReviewSampler
 
     /// <summary>
     /// 시드와 이름으로 정하는 순서. <b>난수가 아니다</b> — 같은 시드면 같은 순서가 나온다
-    /// (CLAUDE.md §2.3 과 같은 원칙: 표본이 회차마다 바뀌면 재현이 안 된다).
+    /// (AGENTS.md §2.3 과 같은 원칙: 표본이 회차마다 바뀌면 재현이 안 된다).
     /// </summary>
     public static uint Rank(int seed, string name)
     {

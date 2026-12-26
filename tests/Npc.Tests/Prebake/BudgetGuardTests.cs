@@ -75,7 +75,7 @@ public sealed class BudgetGuardTests
         Assert.InRange(stopped.AttemptedCount, 1, 23);
         Assert.Equal(24, stopped.Total);
 
-        // 캡을 넘겨 쓰지 않았다 — 우회 경로가 없어야 한다 (CLAUDE.md §2.7).
+        // 캡을 넘겨 쓰지 않았다 — 우회 경로가 없어야 한다 (AGENTS.md §2.7).
         Assert.True(
             tight.SpentUsd <= tight.CapUsd + perCall,
             $"캡 ${tight.CapUsd:F6} 를 ${tight.SpentUsd:F6} 로 넘겼다.");

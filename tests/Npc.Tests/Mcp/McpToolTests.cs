@@ -120,7 +120,7 @@ public sealed class McpToolTests
     }
 
     /// <summary>
-    /// <b>예산 상한은 코드가 강제한다</b> (CLAUDE.md §2.7). 인자로 큰 값을 줘도 잘려야 한다.
+    /// <b>예산 상한은 코드가 강제한다</b> (AGENTS.md §2.7). 인자로 큰 값을 줘도 잘려야 한다.
     ///
     /// <para>실제로 프리베이크를 돌리지 않는다 — <c>only</c> 없이 부르면 거절한다는 것만 본다.</para>
     /// </summary>
@@ -170,7 +170,8 @@ public sealed class McpToolTests
     {
         var tools = new DocsTools(s_options);
 
-        Assert.Contains("CLAUDE.md", tools.Search("프리픽스"), StringComparison.Ordinal);
+        // 규칙 파일이 검색 대상에 들어 있는가. 흔한 말로 찾으면 등장 횟수 순위에 밀려 엉뚱하게 깨진다.
+        Assert.Contains("AGENTS.md", tools.Search("리뷰 반려"), StringComparison.Ordinal);
         Assert.Contains("찾지 못했다", tools.Search("zzz-없는말-zzz"), StringComparison.Ordinal);
         Assert.Contains("query 가 비어 있다", tools.Search("  "), StringComparison.Ordinal);
     }

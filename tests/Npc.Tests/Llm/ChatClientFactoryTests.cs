@@ -4,7 +4,7 @@ using Npc.MasterData;
 
 namespace Npc.Tests.Llm;
 
-/// <summary>T2-08 — IChatClient 생성. docs/10 §2 T0-2 · CLAUDE.md §2.7.</summary>
+/// <summary>T2-08 — IChatClient 생성. docs/10 §2 T0-2 · AGENTS.md §2.7.</summary>
 public sealed class ChatClientFactoryTests
 {
     private static readonly LlmOptions s_options = LlmOptions.Load(TestPaths.At(LlmOptions.FileName));

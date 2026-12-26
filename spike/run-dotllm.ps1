@@ -5,7 +5,7 @@
 .DESCRIPTION
     dotLLM 릴리스 바이너리를 tools/dotllm/ 에 준비하고 OpenAI 호환 서버를 띄운다.
     dotLLM 은 GPLv3 다. NuGet 참조로 인프로세스 임베딩하지 않고 별도 프로세스 + HTTP 로만 쓴다
-    (CLAUDE.md §2.7).
+    (AGENTS.md §2.7).
 
     -Fetch 를 주면 릴리스 zip 을 내려받아 압축을 푼다. 바이너리는 저장소에 커밋하지 않는다.
 

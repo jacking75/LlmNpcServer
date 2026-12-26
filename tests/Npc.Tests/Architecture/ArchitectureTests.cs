@@ -3,12 +3,12 @@ using System.Xml.Linq;
 namespace Npc.Tests.Architecture;
 
 /// <summary>
-/// CLAUDE.md §3 의 프로젝트 의존 규칙을 강제한다.
+/// AGENTS.md §3 의 프로젝트 의존 규칙을 강제한다.
 /// 특히 Npc.Runtime → Npc.Llm 참조는 틱 루프에 LLM 호출이 들어올 길을 여는 것이라 금지다.
 /// </summary>
 public sealed class ArchitectureTests
 {
-    /// <summary>CLAUDE.md §3 · docs/11 §2 의 의존 그래프. 값이 허용된 참조 집합이다.</summary>
+    /// <summary>AGENTS.md §3 · docs/11 §2 의 의존 그래프. 값이 허용된 참조 집합이다.</summary>
     private static readonly Dictionary<string, string[]> s_allowedReferences = new()
     {
         ["Npc.Contracts"] = [],

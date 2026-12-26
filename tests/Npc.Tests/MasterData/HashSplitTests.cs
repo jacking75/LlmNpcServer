@@ -81,7 +81,7 @@ public sealed class HashSplitTests : IDisposable
         MasterDataSet before = MasterDataLoader.Load(_dir);
         int highest = before.Items.Items.Max(i => i.Code.Value);
 
-        // code 재배치는 여전히 거절이다 (CLAUDE.md §2.4). 그것이 이 분할이 지키는 것이다.
+        // code 재배치는 여전히 거절이다 (AGENTS.md §2.4). 그것이 이 분할이 지키는 것이다.
         Rewrite("items.json", root =>
         {
             JsonNode item = root["items"]![0]!;

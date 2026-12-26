@@ -59,7 +59,7 @@ for (int i = 0; i < args.Length; i++)
         //
         // 상한은 pois.json 의 총 정원 9,238 이고 일터별로는 훨씬 적다 — 10,000 은
         // 'smithy' 배정에서 멈춘다. 월드가 5,000 인구로 설계돼 있다는 뜻이므로
-        // 그 위를 재려면 pois.json 부터 늘려야 한다 (SSOT 변경 · CLAUDE.md §2.4).
+        // 그 위를 재려면 pois.json 부터 늘려야 한다 (SSOT 변경 · AGENTS.md §2.4).
         case "--population" when i + 1 < args.Length:
             population = int.Parse(args[++i], CultureInfo.InvariantCulture);
             break;
@@ -459,7 +459,7 @@ int[] Bfs(int start)
     return distance;
 }
 
-// SplitMix64. Random 을 쓰면 리플레이가 깨진다 (CLAUDE.md §2.3).
+// SplitMix64. Random 을 쓰면 리플레이가 깨진다 (AGENTS.md §2.3).
 int Offset(int id, int salt, int spread)
 {
     ulong z = (ulong)(uint)seed * 0x9E3779B97F4A7C15UL

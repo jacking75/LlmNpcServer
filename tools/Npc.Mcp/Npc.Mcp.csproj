@@ -37,7 +37,7 @@
   <ItemGroup>
     <!--
       CLI 를 참조한다. C-04 의 Npc.Eval → Npc.Prebake 에 이은 <b>두 번째 도구 간 간선</b>이고,
-      CLAUDE.md §3 에 적어 두었다. 이유는 위와 같다 — 같은 코어를 두 껍질로 쓰기 위해서다.
+      AGENTS.md §3 에 적어 두었다. 이유는 위와 같다 — 같은 코어를 두 껍질로 쓰기 위해서다.
     -->
     <ProjectReference Include="..\Npc.Cli\Npc.Cli.csproj" />
     <ProjectReference Include="..\..\src\Npc.Narrative\Npc.Narrative.csproj" />

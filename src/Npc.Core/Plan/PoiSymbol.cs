@@ -45,7 +45,7 @@ public enum PoiSymbol : byte
     ///
     /// <para>
     /// <b>버킷 플랜은 수천 NPC 가 공유한다.</b> 그래서 플랜에는 순찰로가 아니라 이 심볼만 있고,
-    /// 개체 차이는 바인딩에서 난다 — 프롬프트 서픽스 300토큰 예산과 무관하다 (CLAUDE.md §2.5).
+    /// 개체 차이는 바인딩에서 난다 — 프롬프트 서픽스 300토큰 예산과 무관하다 (AGENTS.md §2.5).
     /// </para>
     ///
     /// <para>순찰로가 없는 NPC 는 일터로, 일터도 없으면 집으로 떨어진다.</para>
@@ -103,7 +103,7 @@ public static class PoiSymbols
 }
 
 /// <summary>
-/// 결정론 해시. CLAUDE.md §2.3 — 게임 로직에 시드 없는 <c>Random</c> 을 쓰지 않는다.
+/// 결정론 해시. AGENTS.md §2.3 — 게임 로직에 시드 없는 <c>Random</c> 을 쓰지 않는다.
 /// 지터·분산은 전부 <c>(npcId, ...)</c> 해시로 만든다. 그래야 리플레이가 100% 일치한다.
 /// </summary>
 public static class PlanHash

@@ -14,12 +14,12 @@ namespace Npc.Memory;
 ///
 /// <para>
 /// <b>스레드 안전하다.</b> 재계획 워커가 여러 개이고 게임서버 대역이 같이 쓴다.
-/// 잠금 하나로 감싼다 — 틱 루프 밖이라 <c>lock</c> 금지 규칙(CLAUDE.md §2.1)이 걸리지 않는다.
+/// 잠금 하나로 감싼다 — 틱 루프 밖이라 <c>lock</c> 금지 규칙(AGENTS.md §2.1)이 걸리지 않는다.
 /// </para>
 ///
 /// <para>
 /// <b>출력은 언제나 정렬돼 있다.</b> <c>Dictionary</c> 순회 순서를 그대로 내보내면
-/// 같은 입력에 다른 출력이 나오고, 그 값이 프롬프트에 실리면 캐시가 깨진다 (CLAUDE.md §2.3).
+/// 같은 입력에 다른 출력이 나오고, 그 값이 프롬프트에 실리면 캐시가 깨진다 (AGENTS.md §2.3).
 /// </para>
 /// </summary>
 public sealed class InMemoryStore : IMemoryStore

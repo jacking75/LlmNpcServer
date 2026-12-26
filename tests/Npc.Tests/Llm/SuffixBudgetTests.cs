@@ -17,7 +17,7 @@ namespace Npc.Tests.Llm;
 /// </summary>
 public sealed class SuffixBudgetTests
 {
-    /// <summary>docs/12 §3 · CLAUDE.md §2.5 의 서픽스 상한.</summary>
+    /// <summary>docs/12 §3 · AGENTS.md §2.5 의 서픽스 상한.</summary>
     private const int Budget = 300;
 
     private static readonly MasterDataSet s_data = MasterDataLoader.Load(TestPaths.MasterData);

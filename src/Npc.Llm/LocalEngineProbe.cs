@@ -22,7 +22,7 @@ public readonly record struct ProbeReading(bool Ok, string ModelId, string Detai
 /// 로컬 추론 프로세스 감독 (C-08).
 ///
 /// <para>
-/// <b>dotLLM·llama.cpp 는 별도 프로세스다</b> (GPLv3 경계 · CLAUDE.md §2.7). 죽으면 T1 이
+/// <b>dotLLM·llama.cpp 는 별도 프로세스다</b> (GPLv3 경계 · AGENTS.md §2.7). 죽으면 T1 이
 /// 사라지는데 아무도 재시작하지 않고, NPC 서버 쪽에서는 <b>요청이 타임아웃될 때까지</b>
 /// 알 방법이 없었다. 요청당 5초짜리 지연이 워커 수만큼 쌓이는 동안 재계획 큐는 계속 찬다.
 /// </para>

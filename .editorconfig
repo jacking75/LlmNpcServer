@@ -90,7 +90,7 @@ csharp_style_expression_bodied_accessors = true:silent
 csharp_prefer_braces = when_multiline:silent
 csharp_style_prefer_primary_constructors = false:silent
 
-# --- 네이밍: 식별자·타입명은 영어 (CLAUDE.md §0) ---
+# --- 네이밍: 식별자·타입명은 영어 (AGENTS.md §0) ---
 dotnet_naming_rule.private_fields_underscore.severity = silent
 dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel

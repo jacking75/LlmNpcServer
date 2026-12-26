@@ -22,7 +22,7 @@ namespace Npc.Planning;
 ///
 /// <para>
 /// <b>락이 없다.</b> 슬롯 확보는 <see cref="Interlocked.CompareExchange(ref int, int, int)"/> 뿐이고
-/// 읽기는 <see cref="Volatile"/> 읽기뿐이다. 읽는 쪽은 틱 루프다 (CLAUDE.md §2.1).
+/// 읽기는 <see cref="Volatile"/> 읽기뿐이다. 읽는 쪽은 틱 루프다 (AGENTS.md §2.1).
 /// </para>
 ///
 /// <para>
@@ -96,7 +96,7 @@ public sealed class IndividualPlanPool
     /// </summary>
     /// <param name="plan">배정할 플랜.</param>
     /// <param name="npc">NpcStore 첨자.</param>
-    /// <param name="tick">현재 틱. LRU 기준이다 — <c>DateTime</c> 을 쓰지 않는다 (CLAUDE.md §2.3).</param>
+    /// <param name="tick">현재 틱. LRU 기준이다 — <c>DateTime</c> 을 쓰지 않는다 (AGENTS.md §2.3).</param>
     public int Assign(CompiledPlan plan, int npc, long tick)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -153,7 +153,7 @@ public sealed class IndividualPlanPool
     ///
     /// 계측·대시보드 경로가 쓴다. <see cref="TryGet"/> 를 쓰면 <c>/metrics</c> 를 폴링하는 것만으로
     /// LRU 순서가 바뀌어 <b>어느 NPC 가 슬롯을 잃는지가 대시보드 열람 여부에 달리게 된다</b> —
-    /// 리플레이 100% 일치(W11 게이트)를 깨는 길이다 (CLAUDE.md §2.3).
+    /// 리플레이 100% 일치(W11 게이트)를 깨는 길이다 (AGENTS.md §2.3).
     /// </summary>
     public bool TryPeek(int planId, int npc, out CompiledPlan plan)
     {

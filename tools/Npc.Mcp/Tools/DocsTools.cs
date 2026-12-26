@@ -38,7 +38,7 @@ public sealed partial class DocsTools
     /// <param name="query">찾을 말.</param>
     [McpServerTool(Name = "docs_search")]
     [Description(
-        "저장소 문서(docs/**·CLAUDE.md·CODEMAP.md·README.md)에서 찾는다. 상위 5건의 파일·발췌를 낸다. "
+        "저장소 문서(docs/**·AGENTS.md·README.md)에서 찾는다. 상위 5건의 파일·발췌를 낸다. "
         + "**추측하기 전에 부른다** — 이 저장소의 규칙은 대부분 문서에 적혀 있고, "
         + "어긴 코드는 빌드가 아니라 테스트가 잡는다.")]
     public string Search([Description("찾을 말. 예: 프리픽스 캐시 · PoiSymbol · 샤딩")] string query)
@@ -65,7 +65,7 @@ public sealed partial class DocsTools
 
         if (hits.Count == 0)
         {
-            return $"'{query}' 를 찾지 못했다. 다른 말로 다시 찾거나 CODEMAP.md 의 작업 표를 본다.";
+            return $"'{query}' 를 찾지 못했다. 다른 말로 다시 찾거나 docs/llm/CONTEXT.md §4 의 작업 표를 본다.";
         }
 
         // 점수 내림차순, 동점이면 파일 이름 — 같은 질의에 같은 순서가 나와야 한다.
@@ -89,7 +89,7 @@ public sealed partial class DocsTools
     /// <summary>검색 대상 파일. 생성물(스키마·와이어 표)은 뺀다 — 읽을 산문이 아니다.</summary>
     private IEnumerable<string> Sources()
     {
-        foreach (string name in new[] { "CLAUDE.md", "CODEMAP.md", "README.md" })
+        foreach (string name in new[] { "AGENTS.md", "README.md" })
         {
             string path = Path.Combine(_options.Root, name);
 

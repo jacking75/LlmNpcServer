@@ -90,10 +90,10 @@ public readonly record struct ManifestValidation(
 /// 플랜 스토어 manifest. docs/03 §7.
 ///
 /// <b>이 파일이 곧 R&amp;D 보고서의 원자료다.</b> 프리베이크를 돌 때마다 보존한다
-/// (CLAUDE.md §6 — <c>planstore/manifest.json</c> 은 반드시 커밋한다).
+/// (AGENTS.md §6 — <c>planstore/manifest.json</c> 은 반드시 커밋한다).
 ///
 /// <b>생성 시각은 외부에서 인자로 주입한다.</b> <c>DateTime.Now</c> 를 여기서 부르면
-/// 같은 입력이 같은 파일을 내지 못해 결정론이 깨진다 (CLAUDE.md §2.3 · docs/13 §8).
+/// 같은 입력이 같은 파일을 내지 못해 결정론이 깨진다 (AGENTS.md §2.3 · docs/13 §8).
 /// 그래서 <see cref="GeneratedAt"/> 은 문자열이고 이 타입은 시계를 모른다.
 /// </summary>
 public sealed record Manifest

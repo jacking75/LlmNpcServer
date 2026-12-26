@@ -288,7 +288,7 @@ public sealed class InterruptRules
             return [];
         }
 
-        // Dictionary 순회 순서에 의존하지 않는다 (CLAUDE.md §2.3).
+        // Dictionary 순회 순서에 의존하지 않는다 (AGENTS.md §2.3).
         var builder = ImmutableArray.CreateBuilder<TraitCondition>(traits.Count);
 
         foreach (string name in traits.Keys.Order(StringComparer.Ordinal))

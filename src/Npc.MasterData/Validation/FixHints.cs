@@ -68,7 +68,7 @@ public static class FixHints
         Add(builder, "V3",
             "code 나 bit 가 겹치거나 비었다. 번호를 재배치하지 말고 **뒤에만** 추가한다 — "
             + "프리베이크된 플랜이 통째로 깨진다. 다음 번호는 `npc next-code <파일>` 이 알려 준다.",
-            "docs/reference_masterdata.html#v3", "CLAUDE.md#24");
+            "docs/reference_masterdata.html#v3", "AGENTS.md#24");
 
         Add(builder, "V4",
             "액션 파라미터가 카탈로그와 다르다. actions.json 의 params 정의와 이름·타입·필수 여부를 맞춘다.",
@@ -106,13 +106,13 @@ public static class FixHints
         Add(builder, "V11",
             "프롬프트 프리픽스가 토큰 하한(4,096)에 못 미친다. 카탈로그를 줄이지 않는다 — "
             + "그 하한은 제공사 프롬프트 캐시의 최소 임계다.",
-            "docs/reference_masterdata.html#v11", "CLAUDE.md#25");
+            "docs/reference_masterdata.html#v11", "AGENTS.md#25");
 
         Add(builder, "V12",
             "duty_hours 없이 Guard·Patrol 을 허용했다. duty_hours 를 주거나 그 액션을 뺀다 — "
             + "OnDuty 를 세우는 것은 duty_hours 뿐이라, 없으면 인지 스캔이 매 틱 이탈로 읽어 "
             + "재계획 큐가 포화한다.",
-            "CLAUDE.md#7", "docs/reference_masterdata.html#v12", "docs/llm/RECIPES/add-archetype.md");
+            "AGENTS.md#7", "docs/reference_masterdata.html#v12", "docs/llm/RECIPES/add-archetype.md");
 
         Add(builder, "V13",
             "npc_instances.json 의 참조·정원·순찰로가 어긋났다. 손편집은 npc_overrides.json 에 하고 "

@@ -97,7 +97,7 @@ public sealed class TieredPlanCompilerTests
 
     /// <summary>
     /// T4-07 완료 조건 — docs/14 §4 표의 6개 케이스.
-    /// <b>재사용 횟수에 비례해 품질에 투자한다</b> (CLAUDE.md §8).
+    /// <b>재사용 횟수에 비례해 품질에 투자한다</b> (AGENTS.md §8).
     /// </summary>
     [Fact]
     public void Tier_SelectsPerSpecTable()
@@ -157,7 +157,7 @@ public sealed class TieredPlanCompilerTests
         Assert.Equal([Tier.T2, Tier.T1], budget.Acquired);
     }
 
-    /// <summary>예산이 강등하면 라우터는 그 결과를 따른다 — 캡을 우회하지 않는다 (CLAUDE.md §2.7).</summary>
+    /// <summary>예산이 강등하면 라우터는 그 결과를 따른다 — 캡을 우회하지 않는다 (AGENTS.md §2.7).</summary>
     [Fact]
     public async Task Tier_HonoursBudgetDowngrade()
     {
@@ -463,7 +463,7 @@ public sealed class TieredPlanCompilerTests
 
     /// <summary>
     /// 시나리오 C 3단계 — <c>PlanStore</c> 차단은 라우터가 아니라 플랜 스토어가 본다.
-    /// 끊겨도 <c>Resolve</c> 는 <b>여전히 null 을 반환하지 않는다</b> (CLAUDE.md §2.6).
+    /// 끊겨도 <c>Resolve</c> 는 <b>여전히 null 을 반환하지 않는다</b> (AGENTS.md §2.6).
     /// </summary>
     [Fact]
     public void KillSwitch_PlanStore_FallsBackWithoutReturningNull()

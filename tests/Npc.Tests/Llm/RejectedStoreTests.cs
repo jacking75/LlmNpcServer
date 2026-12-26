@@ -97,7 +97,7 @@ public sealed class RejectedStoreTests : IDisposable
     [Fact]
     public void Rejected_IsDeterministic()
     {
-        // 시각을 넣지 않는다 — 같은 입력이면 같은 파일이어야 diff 가 의미를 갖는다 (CLAUDE.md §2.3).
+        // 시각을 넣지 않는다 — 같은 입력이면 같은 파일이어야 diff 가 의미를 갖는다 (AGENTS.md §2.3).
         var store = new RejectedStore(_directory, LlmPlanCompilerTests.Data);
         BucketKey bucket = LlmPlanCompilerTests.BlacksmithMorning();
 

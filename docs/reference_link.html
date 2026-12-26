@@ -652,7 +652,7 @@ public enum LinkByeCode : byte
       </table></div>
 
       <h3>샤딩 (A-08 · 1단계)</h3>
-      <p><strong>1 프로세스 = 1 샤드 = 1 링크다.</strong> 프로세스 안에서 링크를 여러 개 만들지 않는다 — 틱 루프의 "<code>await</code> 는 <code>link.FlushAsync</code> 하나" 규칙(CLAUDE.md §2.1)을 지키기 쉽고 장애가 격리된다.</p>
+      <p><strong>1 프로세스 = 1 샤드 = 1 링크다.</strong> 프로세스 안에서 링크를 여러 개 만들지 않는다 — 틱 루프의 "<code>await</code> 는 <code>link.FlushAsync</code> 하나" 규칙(AGENTS.md §2.1)을 지키기 쉽고 장애가 격리된다.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>필드</th><th>타입</th><th>뜻</th></tr></thead>
         <tbody>

@@ -441,7 +441,7 @@ public static class PinCommand
         File.Move(source, target);
 
         ctx.Out.WriteLine($"핀 완료 {target}");
-        ctx.Out.WriteLine("이 파일은 커밋한다 — 잃으면 검수 작업이 날아간다 (CLAUDE.md §6).");
+        ctx.Out.WriteLine("이 파일은 커밋한다 — 잃으면 검수 작업이 날아간다 (AGENTS.md §6).");
 
         return Program.Ok;
     }

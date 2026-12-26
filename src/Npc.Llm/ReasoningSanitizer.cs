@@ -110,7 +110,7 @@ public sealed partial class ReasoningSanitizer : IContentModerator
             }
         }
 
-        // 강제 디코딩을 신뢰하지 않는다 (CLAUDE.md §2.6). 스키마가 200자를 요구해도 자른다.
+        // 강제 디코딩을 신뢰하지 않는다 (AGENTS.md §2.6). 스키마가 200자를 요구해도 자른다.
         return cleaned.Length <= _maxLength ? cleaned : cleaned[.._maxLength];
     }
 

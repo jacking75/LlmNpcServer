@@ -13,7 +13,7 @@ namespace Npc.Tests.Studio;
 /// <summary>
 /// 읽기 화면이 쓰는 값들 (T07·T08·T18·T26·T27·T28·T34).
 ///
-/// <b>"그려진다" 를 단언하지 않는다</b> (CLAUDE.md §5.1). 여기서 보는 것은
+/// <b>"그려진다" 를 단언하지 않는다</b> (AGENTS.md §5.1). 여기서 보는 것은
 /// 드리프트(계약↔파서)·불변식(합·결정론)·검사기의 자체 시험뿐이다.
 /// </summary>
 public sealed class StudioViewTests : IDisposable

@@ -78,7 +78,7 @@ public sealed record PrebakeOptions
 
     /// <summary>
     /// 생성 시각 문자열. <b>manifest 에 그대로 실린다</b> — 도구가 <c>DateTime.Now</c> 를 부르지 않는다
-    /// (CLAUDE.md §2.3). 비워 두면 결정론적 산출물이 된다.
+    /// (AGENTS.md §2.3). 비워 두면 결정론적 산출물이 된다.
     /// </summary>
     public string GeneratedAt { get; init; } = string.Empty;
 

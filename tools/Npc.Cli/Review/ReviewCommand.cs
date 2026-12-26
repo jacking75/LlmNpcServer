@@ -140,7 +140,7 @@ public static class ReviewCommand
             // 표본 밖이어도 검수할 수 있어야 한다 — 표본은 권고이지 울타리가 아니다.
             //
             // <b>HasBucket 을 요구하지 않는다.</b> 폴백으로 대체된 버킷이야말로 검수 대상이고,
-            // Resolve 는 절대 null 을 주지 않는다 (CLAUDE.md §2.6).
+            // Resolve 는 절대 null 을 주지 않는다 (AGENTS.md §2.6).
             if (!PlanStoreIo.TryParseBucket(bucketName, ctx.Data, out BucketKey bucket))
             {
                 ctx.Out.WriteLine($"버킷 키가 잘못됐다: {bucketName}");
@@ -262,7 +262,7 @@ public static class ReviewCommand
 
         ctx.Out.WriteLine();
         ctx.Out.WriteLine($"검수 {reviewed}건 · 핀 {pinned}건 · 기록 {outPath}");
-        ctx.Out.WriteLine("pinned/ 는 커밋한다 — 잃으면 검수 작업이 날아간다 (CLAUDE.md §6).");
+        ctx.Out.WriteLine("pinned/ 는 커밋한다 — 잃으면 검수 작업이 날아간다 (AGENTS.md §6).");
 
         return Program.Ok;
     }
@@ -440,7 +440,7 @@ public static class ReviewCommand
 
     /// <summary>
     /// <c>pinned/</c> 에 저장한다. <b>고친 플랜은 4단을 다시 지난다</b> —
-    /// 검수를 통과했다는 말은 검증을 건너뛴다는 뜻이 아니다 (CLAUDE.md §8).
+    /// 검수를 통과했다는 말은 검증을 건너뛴다는 뜻이 아니다 (AGENTS.md §8).
     /// </summary>
     private static bool Pin(
         CliContext ctx,

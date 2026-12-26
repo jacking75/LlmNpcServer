@@ -118,7 +118,7 @@ public interface IMemoryStore : IMemoryReader
     ValueTask<int> ForgetPlayerAsync(int player, CancellationToken ct = default);
 
     /// <summary>
-    /// 오래된 기록을 지운다. <b>기준은 벽시계가 아니라 틱이다</b> (CLAUDE.md §2.3).
+    /// 오래된 기록을 지운다. <b>기준은 벽시계가 아니라 틱이다</b> (AGENTS.md §2.3).
     /// </summary>
     /// <param name="olderThanTick">이 틱보다 오래된 것을 지운다.</param>
     /// <param name="ct">취소 토큰.</param>

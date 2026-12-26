@@ -18,7 +18,7 @@ namespace Npc.Planning;
 ///
 /// <see cref="Resolve(BucketKey)"/> 는 <b>절대 null 을 반환하지 않는다</b> —
 /// 버킷 미스면 아키타입 폴백, 그것도 없으면 최후 플랜을 준다.
-/// 시나리오 C(LLM 전면 차단)가 통과하는 이유가 이것이다 (CLAUDE.md §2.6).
+/// 시나리오 C(LLM 전면 차단)가 통과하는 이유가 이것이다 (AGENTS.md §2.6).
 /// </summary>
 public sealed class PlanStore
 {
@@ -44,7 +44,7 @@ public sealed class PlanStore
     // ── [1] 버킷 → PlanId. 고정 배열. 해시맵 불필요 — BucketKey.ToIndex() 가 O(1) ──
     //
     // 길이는 masterdata 가 정한다 (F-05). 기동 시 한 번 잡고 이후 바뀌지 않는다 —
-    // 틱 루프는 이 배열을 첨자로만 읽는다 (CLAUDE.md §2.1).
+    // 틱 루프는 이 배열을 첨자로만 읽는다 (AGENTS.md §2.1).
     private readonly BucketSpace _space;
     private readonly int[] _byBucket;          // 0 = 미생성
 
@@ -373,7 +373,7 @@ public sealed class PlanStore
     ///
     /// <b>끊겨도 <see cref="Resolve"/> 는 여전히 null 을 반환하지 않는다</b> —
     /// 시나리오 C 3단계가 "폴백 40개만으로 5,000 NPC 가 도는가"를 보는 것이고,
-    /// 그 성질이 여기서 깨지면 NPC 가 멈춘다 (CLAUDE.md §2.6).
+    /// 그 성질이 여기서 깨지면 NPC 가 멈춘다 (AGENTS.md §2.6).
     /// 기본값은 아무것도 끊기지 않은 <see cref="KillSwitchState.None"/> 이다.
     /// </summary>
     public KillSwitchState Switches { get; set; } = KillSwitchState.None;

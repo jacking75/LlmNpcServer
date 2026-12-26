@@ -31,7 +31,7 @@ public sealed class ArchetypeTableTests
         Assert.Equal(40, s_groups.Sum(g => g.Count));
 
         // 늘어난 것은 받고 줄어든 것은 막는다 — 지우면 code 가 재배치되고
-        // 프리베이크 플랜이 통째로 어긋난다 (CLAUDE.md §2.4).
+        // 프리베이크 플랜이 통째로 어긋난다 (AGENTS.md §2.4).
         Assert.True(
             s_table.Count >= s_groups.Sum(g => g.Count),
             $"아키타입이 {s_table.Count} 개다. docs/01 §5 구성안의 40 개보다 적다 — 지운 것이 있다.");

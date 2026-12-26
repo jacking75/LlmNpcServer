@@ -433,7 +433,7 @@ public sealed class ActionCatalog
             return [];
         }
 
-        // Dictionary 순회 순서에 의존하지 않는다 (CLAUDE.md §2.3). 이름으로 정렬한다.
+        // Dictionary 순회 순서에 의존하지 않는다 (AGENTS.md §2.3). 이름으로 정렬한다.
         var builder = ImmutableArray.CreateBuilder<ParamDef>(dto.Params.Count);
 
         foreach (string name in dto.Params.Keys.Order(StringComparer.Ordinal))

@@ -65,7 +65,7 @@ world_flags → items → actions → zones → pois → archetypes
 
 ## 4. 무엇을 하려면 어디를 여는가
 
-`src` 를 통째로 훑지 않는다. 전체 표는 `CODEMAP.md` 다.
+`src` 를 통째로 훑지 않는다. 표에서 줄을 찾아 거기 적힌 파일만 연다.
 
 | 하려는 일 | 여는 곳 |
 |---|---|
@@ -181,4 +181,4 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 500 --days 1 -
 | `docs/llm/VALIDATION.md` | 검증 코드 → 무엇을 하면 되는가 |
 | `docs/reference_link.html` | 게임서버 연동 계약 전문 |
 | `docs/reference_masterdata.html` | 마스터데이터 스키마 전문 |
-| `CLAUDE.md` · `CODEMAP.md` | 저장소 규칙 · 파일 지도 |
+| `AGENTS.md` | 저장소 규칙 |

@@ -12,7 +12,7 @@ namespace Npc.Llm;
 /// 단건 플랜 생성. docs/12 §2 · §6.
 ///
 /// <b>이 타입은 틱 루프에서 절대 불리지 않는다.</b> <c>Npc.Runtime</c> 은 <c>Npc.Llm</c> 을
-/// 참조하지 않고(CLAUDE.md §3), 재계획은 별도 워커가 돈다.
+/// 참조하지 않고(AGENTS.md §3), 재계획은 별도 워커가 돈다.
 /// 그래서 여기서는 <c>await</c> 도 <c>Stopwatch</c> 도 쓴다 — 게임 로직이 아니다.
 ///
 /// 흐름은 docs/12 §6 이고, 이 태스크(T2-09)가 만드는 것은 <b>시도 1</b> 까지다.
@@ -44,7 +44,7 @@ public sealed class LlmPlanCompiler : IPlanCompiler
     /// <param name="stats">계측 수집기. null 이면 기록하지 않는다.</param>
     /// <param name="dryRun">
     /// 검증기 4단. null 이면 3단까지만 본다 —
-    /// 4단 구현은 <c>Npc.Sim</c> 에 있고 이 프로젝트는 그것을 참조하지 않는다 (CLAUDE.md §3).
+    /// 4단 구현은 <c>Npc.Sim</c> 에 있고 이 프로젝트는 그것을 참조하지 않는다 (AGENTS.md §3).
     /// 주입은 호스트·프리베이크가 한다.
     /// </param>
     /// <param name="reuse">
@@ -134,7 +134,7 @@ public sealed class LlmPlanCompiler : IPlanCompiler
     ///
     /// <b><see cref="PlanCompileResult.Plan"/> 은 여기서 절대 null 이 되지 않는다.</b>
     /// <c>PlanStore.Resolve</c> 가 T1-39 부터 갖고 있는 보장을 컴파일러도 갖는다 —
-    /// 시나리오 C(LLM 전면 차단)가 통과하는 이유가 이것이다 (CLAUDE.md §2.6).
+    /// 시나리오 C(LLM 전면 차단)가 통과하는 이유가 이것이다 (AGENTS.md §2.6).
     ///
     /// <see cref="PlanCompileResult.Validation"/> 은 <b>실패한 채로 남는다.</b>
     /// 무엇 때문에 폴백으로 떨어졌는지가 통과율 집계의 원자료이기 때문이다 —
@@ -199,7 +199,7 @@ public sealed class LlmPlanCompiler : IPlanCompiler
     ///
     /// <para>
     /// <b>수선은 검증을 건너뛰는 것이 아니다.</b> 고친 문서는 1단부터 다시 지난다 —
-    /// 통과했다고 적힌 플랜은 실제로 통과한 것이어야 한다 (CLAUDE.md §8).
+    /// 통과했다고 적힌 플랜은 실제로 통과한 것이어야 한다 (AGENTS.md §8).
     /// </para>
     ///
     /// <para>
@@ -256,7 +256,7 @@ public sealed class LlmPlanCompiler : IPlanCompiler
     }
 
     /// <summary>
-    /// 검증 1·2단 + 컴파일. <b>강제 디코딩을 신뢰하지 않고 재검증한다</b> (CLAUDE.md §2.6).
+    /// 검증 1·2단 + 컴파일. <b>강제 디코딩을 신뢰하지 않고 재검증한다</b> (AGENTS.md §2.6).
     /// </summary>
     private PlanCompileResult ValidateOnce(in PlanRequest request, string text, in CompileStats stats)
     {

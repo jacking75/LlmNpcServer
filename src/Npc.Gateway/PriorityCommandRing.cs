@@ -22,7 +22,7 @@ namespace Npc.Gateway;
 ///
 /// <para>
 /// <b>할당이 0 이다.</b> 기동 시 우선순위마다 링을 하나씩 잡고 그 뒤로는 첨자 연산만 한다
-/// (CLAUDE.md §2.1 — 틱 루프에서 <see cref="Enqueue"/> 가 불린다).
+/// (AGENTS.md §2.1 — 틱 루프에서 <see cref="Enqueue"/> 가 불린다).
 /// </para>
 ///
 /// <para>

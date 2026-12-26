@@ -30,7 +30,7 @@ public enum LogFormat
 ///
 /// <para>
 /// <b>추적은 재계획 워커 경로에만 붙인다.</b> 틱 루프에 <c>Activity</c> 를 넣으면 틱마다 할당이
-/// 생긴다 (CLAUDE.md §2.1).
+/// 생긴다 (AGENTS.md §2.1).
 /// </para>
 /// </summary>
 public static class Telemetry

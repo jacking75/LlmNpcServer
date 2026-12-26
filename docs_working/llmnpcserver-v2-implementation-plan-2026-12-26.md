@@ -16,14 +16,14 @@
 
 ## 태스크 목록
 
-> **작업 규칙.** 체크 상태의 원천은 **이 목록 하나**다. 태스크를 끝낼 때마다 즉시 `- [x]` 로 바꾸고 완료 일시(KST)와 근거(테스트·산출물 경로)를 그 줄에 덧붙인다. 몰아서 체크하지 않고, 사용자 승인 없이 완료로 표시하지 않는다. 태스크별 산출물 위치·재사용할 v1 자산·완료 증거는 [§10 태스크 상세](#task-detail)에 있고 거기에는 체크박스를 두지 않는다. 커밋은 CLAUDE.md 의 "변경 하나 = 커밋 하나", "문서와 어긋나면 같은 커밋에서 레퍼런스도 고친다"를 따른다.
+> **작업 규칙.** 체크 상태의 원천은 **이 목록 하나**다. 태스크를 끝낼 때마다 즉시 `- [x]` 로 바꾸고 완료 일시(KST)와 근거(테스트·산출물 경로)를 그 줄에 덧붙인다. 몰아서 체크하지 않고, 사용자 승인 없이 완료로 표시하지 않는다. 태스크별 산출물 위치·재사용할 v1 자산·완료 증거는 [§10 태스크 상세](#task-detail)에 있고 거기에는 체크박스를 두지 않는다. 커밋은 AGENTS.md 의 "변경 하나 = 커밋 하나", "문서와 어긋나면 같은 커밋에서 레퍼런스도 고친다"를 따른다.
 >
 > 모든 항목은 **미착수 설계 과제**다. 단계 간 의존은 M0 → M1 → M2 → M3 → M4 → M5 → M6 이고, World 도메인(M4~)은 M3 까지의 사용성이 안정된 뒤 도입한다. **(보충)** 은 2차 보충에서 새로 넣은 태스크다. 본문이나 수용 기준이 요구하는데 담당 태스크가 없던 것들이며 근거는 [추적표](#trace)에 있다.
 
 **M0 — 베이스라인과 새 계약 준비 (P0)** · [상세](#m0)
 
 - [ ] V2-001: v1.0.0 계약·masterdata·성능·사용 흐름의 pinned baseline 확보. 새로운 측정 결과와 역사적 CSV를 구분하는 report manifest 정의.
-- [ ] V2-002: `docs/reference_link.html`, `reference_masterdata.html`, `reference_metrics.html` 및 `CLAUDE.md`의 실제 제약 검토. v2 설계 승인 후 관련 레퍼런스에 새 인터페이스의 intended contract 추가. 현재 문서가 구현된 것처럼 바꾸지 않는다.
+- [ ] V2-002: `docs/reference_link.html`, `reference_masterdata.html`, `reference_metrics.html` 및 `AGENTS.md`의 실제 제약 검토. v2 설계 승인 후 관련 레퍼런스에 새 인터페이스의 intended contract 추가. 현재 문서가 구현된 것처럼 바꾸지 않는다.
 - [ ] V2-003: 런타임 경계·테스트 분류 및 임시 호환성 회귀 테스트 정리. wire golden, fallback, allocation, replay 그대로 유지.
 - [ ] V2-004: v2 target API·사용성/성능 gate 정의. 테스트용 외부 LLM 호출은 opt-in, 기본 비용 0.
 
@@ -182,7 +182,7 @@
 |---|---|---|---|
 | D1 | WorldSpec 원천 형식 | **JSON 하나** (`world.json`). YAML 입력은 만들지 않는다. 사용성 시험(U06)에서 JSON 이 걸림돌로 확인되면 그때 다시 정한다 | 새 NuGet 의존이 없다. 서식 보존 편집기 `JsonSurgeon` 과 스키마 생성기를 그대로 쓴다. 본문 예시를 JSON 으로 바꿨다 |
 | D2 | 사용자 정의 월드 플래그 | **2단 플래그.** 엔진이 이름으로 읽는 코어 플래그 25개는 빌드 고정으로 두고, 나머지는 세계가 정의해 실행 시 읽는다. 사용자가 "크게 바뀌어도 계획의 목표에 가장 알맞은 쪽" 으로 위임했고, 그 판단의 근거는 §2.2 에 적었다 | V2-114 · U10. 틱 루프의 플래그 배열과 계약·와이어는 바뀌지 않는다 |
-| D3 | 신규 프로젝트 의존 규칙 | **§4.5 를 제안대로 승인** | V2-002 에서 CLAUDE.md §3 과 `ArchitectureTests` 의 사양 맵에 먼저 적는다 |
+| D3 | 신규 프로젝트 의존 규칙 | **§4.5 를 제안대로 승인** | V2-002 에서 AGENTS.md §3 과 `ArchitectureTests` 의 사양 맵에 먼저 적는다 |
 | D4 | `world run·preview·test` 의 실행 주체 | **`npc` 와 Studio 가 `npc-server` 프로세스를 띄운다** | 의존 간선을 더하지 않는다. 배포 zip 안 두 실행 파일의 상대 위치가 계약이 된다 (§4.6) |
 | D5 | 결정 기록 수집 방식 | **틱 루프가 고정 크기 구조체 링에 적고 호스트가 밖에서 비운다** | 할당 0 을 `TickAllocationTests` 와 `bytesPerTick` 으로 확인한다. 예산을 넘으면 사후 재구성으로 물러나고 그때 다시 묻는다 (§3.4) |
 | D6 | Embedded 틱 구동 | **잠금 보조가 기본**(게임이 틱 커밋을 기다린다), 자유 주행은 선택 | 기본 경로는 루프백과 같은 등급의 결정론을 갖는다 (§4.6) |
@@ -315,7 +315,7 @@ v2 가 "새로 만든다" 고 적은 것의 상당수는 v1 에 이미 있다. �
 - 로더의 일치 검사는 "전부 같아야 한다" 에서 "**코어 25개의 이름과 bit 가 빌드와 같고, 세계 정의 플래그가 코어 bit 와 겹치지 않는다**" 로 바뀐다.
 - `Npc.Runtime` 에서 바뀌는 것은 한 곳이다. NPC 가 장소에 도착하면 런타임은 장소 계열 플래그를 내리고 그 장소의 `grants` 를 올린다. 내리는 마스크 `EventApplier.LocationFlags` 가 지금은 코어 8개의 상수라서, 장소가 세운 세계 정의 상태는 다른 장소로 옮겨도 내려가지 않는다. 기동 시 한 번 계산하는 마스크로 바꾼다. 틱 안의 할당은 생기지 않는다.
 - 호환의 증거: 예제 마을의 `ContentHash` · 프리픽스 SHA · 리플레이 해시가 변경 전과 같다. 같아야 데모 플랜 팩과 고정 플랜이 그대로 유효하다. 다르면 이 작업은 실패한 것이다.
-- 같은 커밋에서 고칠 문서: `docs/reference_masterdata.html` 의 플래그 절, CLAUDE.md §2.4, `samples/worlds/minimal/README.md`, `docs/ADOPTION.md` 의 "빌드와 일치해야 한다" 문장.
+- 같은 커밋에서 고칠 문서: `docs/reference_masterdata.html` 의 플래그 절, AGENTS.md §2.4, `samples/worlds/minimal/README.md`, `docs/ADOPTION.md` 의 "빌드와 일치해야 한다" 문장.
 
 **여전히 남는 선**
 
@@ -658,7 +658,7 @@ v1에서 게임 서버는 이동/체력/인벤토리/전투 최종 결과를 소
 
 ### 4.5 신규 프로젝트 의존 규칙 (보충 · 승인, D3)
 
-CLAUDE.md §3 의 의존 규칙은 `tests/Npc.Tests/Architecture/ArchitectureTests.cs` 의 사양 맵이 강제한다. 새 프로젝트는 csproj 를 만들기 **전에** 그 맵과 CLAUDE.md §3 에 먼저 적는다. 아래 규칙을 승인받았다 (D3).
+AGENTS.md §3 의 의존 규칙은 `tests/Npc.Tests/Architecture/ArchitectureTests.cs` 의 사양 맵이 강제한다. 새 프로젝트는 csproj 를 만들기 **전에** 그 맵과 AGENTS.md §3 에 먼저 적는다. 아래 규칙을 승인받았다 (D3).
 
 ```
 Npc.WorldSpec     ←  Core, MasterData                    잎. Host·Runtime 이 참조하지 않는다
@@ -976,7 +976,7 @@ v1의 구조화 prompt, player input 격리, 검증, 비용 hard cap, native cor
 | 경제 | M4 | V2-405 | 없음 |
 | 사회/역사 | M5 | V2-506 | 없음 |
 
-Studio 는 지금 `Npc.Host` · `Npc.Runtime` 을 참조하지 못한다 (CLAUDE.md §3). 그러므로 "시뮬레이션" 과 "What-if" 화면은 틱 루프를 직접 돌리지 않고, CLI 와 같은 실행 주체(D4)를 통해 돌린 결과를 읽는다. 그리고 Studio 는 지금 `masterdata/` 의 JSON 을 직접 고친다. WorldSpec 프로젝트에서는 그 파일들이 **생성물**이 되므로 편집 대상을 원천 선언으로 바꿔야 한다. 두 곳을 다 고칠 수 있게 두면 원천이 둘이 된다 (§14).
+Studio 는 지금 `Npc.Host` · `Npc.Runtime` 을 참조하지 못한다 (AGENTS.md §3). 그러므로 "시뮬레이션" 과 "What-if" 화면은 틱 루프를 직접 돌리지 않고, CLI 와 같은 실행 주체(D4)를 통해 돌린 결과를 읽는다. 그리고 Studio 는 지금 `masterdata/` 의 JSON 을 직접 고친다. WorldSpec 프로젝트에서는 그 파일들이 **생성물**이 되므로 편집 대상을 원천 선언으로 바꿔야 한다. 두 곳을 다 고칠 수 있게 두면 원천이 둘이 된다 (§14).
 
 AI 에이전트가 더 잘 사용하도록 다음을 요구한다.
 
@@ -1026,7 +1026,7 @@ U01~U04, U06~U07은 동일 초기 상태에서 기존 v1 사용법과 v2 사용�
 
 ## 10. 태스크 상세
 
-체크박스는 [문서 상단의 태스크 목록](#tasks)에만 있다. 여기에는 태스크마다 **무엇을 어디에 만들고, v1 의 무엇을 다시 쓰며, 무엇이 완료의 증거인지**를 적는다. 모든 항목은 미착수 설계 과제이고 경로와 이름은 제안이다. 구현자는 착수 전에 CLAUDE.md §4 의 확인 순서(CODEMAP → 같은 이름의 테스트 → 레퍼런스)를 따른다. 단계 간 의존은 M0 → M1 → M2 → M3 → M4 → M5 → M6 이고, 단계 안의 순서와 각 단계의 **Gate** 는 [상단 목록](#tasks)에 있다 — 두 곳에 적으면 어긋난다.
+체크박스는 [문서 상단의 태스크 목록](#tasks)에만 있다. 여기에는 태스크마다 **무엇을 어디에 만들고, v1 의 무엇을 다시 쓰며, 무엇이 완료의 증거인지**를 적는다. 모든 항목은 미착수 설계 과제이고 경로와 이름은 제안이다. 구현자는 착수 전에 AGENTS.md §4 의 확인 순서(작업별 파일 표 → 같은 이름의 테스트 → 레퍼런스)를 따른다. 단계 간 의존은 M0 → M1 → M2 → M3 → M4 → M5 → M6 이고, 단계 안의 순서와 각 단계의 **Gate** 는 [상단 목록](#tasks)에 있다 — 두 곳에 적으면 어긋난다.
 
 <a id="m0"></a>
 
@@ -1037,8 +1037,8 @@ U01~U04, U06~U07은 동일 초기 상태에서 기존 v1 사용법과 v2 사용�
 | 태스크 | 산출물 · 위치 | 재사용 · 주의 | 완료 증거 |
 |---|---|---|---|
 | V2-001 | 기준 회차 manifest(커밋 · 하드웨어 · 명령 · seed)와 v1 사용 흐름 기록 — `docs/measurements/` | 성능 기준선은 `perf_baseline.csv` 와 `npc perf --check` 가 이미 쥐고 있다. `Category=Load` 는 `W10_load.csv` 를 덮어쓰므로 v2 회차는 다른 파일에 쓴다. 사용성 시험의 사람 쪽 주체를 이때 구한다 (D10) | 기준 원자료 커밋. 기존 CSV 에 `git diff` 없음. U01~U04 · U06~U07 의 v1 쪽 3회 기록 (§9.1) |
-| V2-002 | 세 레퍼런스 HTML 과 CLAUDE.md §3 에 "v2 예정 (미구현)" 절, §4.5 의 의존 규칙 | 결정 기록의 확정 사항을 반영한다. 현재형 문장은 지금 도는 것에만 쓴다 | 사용자 승인. 문서 드리프트 테스트(`tests/Npc.Tests/Docs/`) 통과 |
-| V2-003 | "v1 호환의 증거가 되는 테스트" 목록 | 새로 만들기 전에 있는 것을 센다 — `Contracts` · `Wire` · `Determinism` · `FaultInjection` 카테고리와 `TickAllocationTests`. 건수를 늘리는 것이 목적이 아니다 (CLAUDE.md §5.1) | CI 기본 필터 통과. 이 목록이 이후 Gate 의 "v1 회귀 없음" 의 정의가 된다 |
+| V2-002 | 세 레퍼런스 HTML 과 AGENTS.md §3 에 "v2 예정 (미구현)" 절, §4.5 의 의존 규칙 | 결정 기록의 확정 사항을 반영한다. 현재형 문장은 지금 도는 것에만 쓴다 | 사용자 승인. 문서 드리프트 테스트(`tests/Npc.Tests/Docs/`) 통과 |
+| V2-003 | "v1 호환의 증거가 되는 테스트" 목록 | 새로 만들기 전에 있는 것을 센다 — `Contracts` · `Wire` · `Determinism` · `FaultInjection` 카테고리와 `TickAllocationTests`. 건수를 늘리는 것이 목적이 아니다 (AGENTS.md §5.1) | CI 기본 필터 통과. 이 목록이 이후 Gate 의 "v1 회귀 없음" 의 정의가 된다 |
 | V2-004 | 공개 API 초안(§4.3), 게이트 표(§9), 측정 기록 양식(§9.1) 확정 | LLM 을 부르는 시험은 opt-in 이고 기본 비용은 0 이다 | 사용자 승인 |
 
 <a id="m1"></a>
@@ -1120,7 +1120,7 @@ U01~U04, U06~U07은 동일 초기 상태에서 기존 v1 사용법과 v2 사용�
 | 태스크 | 산출물 · 위치 | 재사용 · 주의 | 완료 증거 |
 |---|---|---|---|
 | V2-501 | NPC-NPC 관계 · 기억 · 평판 저장 | `Npc.Memory` 의 규칙을 잇는다 — NPC 서버는 읽기만 하고 쓰기 주체는 하나다. 삭제는 `ForgetPlayerAsync` 처럼 관련 기록을 전부 지운다 | 상한 · TTL · 삭제 테스트. 미발생 이벤트나 중복 재생으로 관계가 바뀌지 않는다 |
-| V2-502 | 목표 · 욕구 · 우선순위 규칙, 결정 보고서 | 통로는 §6.5. 반응 속도가 필요한 판정은 규칙으로 짠다 (CLAUDE.md §8) | no-LLM 에서 관계 · 부족이 선택을 바꾸는 시나리오와 대조군 |
+| V2-502 | 목표 · 욕구 · 우선순위 규칙, 결정 보고서 | 통로는 §6.5. 반응 속도가 필요한 판정은 규칙으로 짠다 (AGENTS.md §8) | no-LLM 에서 관계 · 부족이 선택을 바꾸는 시나리오와 대조군 |
 | V2-503 | 사건 타임라인, 읽기 프로젝션 | 역사에 적는 것은 발생한 사실뿐이다. 생성 문장은 따로 표시한다 | 같은 seed 와 기록에서 같은 역사 (P05) |
 | V2-504 | 4단 fidelity, 전환 보존, 집계 | `CognitionScheduler` · `LodUpdater` 의 인지 LOD 와 **다른 축**이다. v1 의 틱과 LOD 를 일괄 변경하지 않는다. `PoiTable` 의 거리 구조는 계측에서 문제가 확인될 때만 손댄다 | 활성 ↔ 비활성 왕복을 반복해도 인구 · 통화 · 재고의 합 불변 |
 | V2-505 | 고중요도 결정의 LLM 제안 | `TieredPlanCompiler` · 4단 검증 · `ReplanBudget` · `BillingGuard` 를 그대로 쓴다. 재시도는 1회, 캡을 우회하지 않는다. 비용은 D9 | LLM 차단 · 지연 · 예산 초과에서도 진행 (P04). 낡은 제안의 거절 기록 |
@@ -1171,7 +1171,7 @@ npc world replay reports/day-cycle/events.jsonl
 | LOD | 먼 지역 집계→활성화 시 state consistency | 마을 왕복 전환 반복에도 추가 생성·복제 없음 |
 | LLM | deadline/모델 실패·요청 상한에도 world 진행 | 비검증 출력·stale decision·초과 budget 거절 |
 
-(보충) **새 테스트를 어디에 두고 무엇을 쓰지 않는가.** v2 테스트도 CLAUDE.md §5 의 카테고리와 §5.1 의 판단 기준("이 테스트를 지우면 어떤 현실적인 결함을 놓치는가")을 따른다.
+(보충) **새 테스트를 어디에 두고 무엇을 쓰지 않는가.** v2 테스트도 AGENTS.md §5 의 카테고리와 §5.1 의 판단 기준("이 테스트를 지우면 어떤 현실적인 결함을 놓치는가")을 따른다.
 
 | 무엇 | 카테고리 | 지키는 것 |
 |---|---|---|
@@ -1261,8 +1261,8 @@ npc world replay reports/day-cycle/events.jsonl
 
 - [README.md](../README.md) — 실제 v1 측정 수치와 Quickstart
 - [QUICKSTART.md](../QUICKSTART.md) — 배포 진입 경로
-- [CLAUDE.md](../CLAUDE.md) — hot loop/결정론/와이어/데이터/LLM 및 의존 규칙
-- [CODEMAP.md](../CODEMAP.md) — 파일/기능/검사 경로
+- [AGENTS.md](../AGENTS.md) — hot loop/결정론/와이어/데이터/LLM 및 의존 규칙
+- [압축 컨텍스트](../docs/llm/CONTEXT.md) — 작업별 파일 표
 - [도입 가이드](../docs/ADOPTION.md), [연동](../docs/reference_link.html), [마스터데이터](../docs/reference_masterdata.html), [실측·한계](../docs/reference_metrics.html)
 - [NpcServerLoop](../src/Npc.Runtime/NpcServerLoop.cs), [NpcStore](../src/Npc.Runtime/NpcStore.cs), [IGameServerLink](../src/Npc.Contracts/IGameServerLink.cs)
 - [NpcCommand](../src/Npc.Contracts/NpcCommand.cs), [GameEvent](../src/Npc.Contracts/GameEvent.cs), [MemoryStore](../src/Npc.Memory/IMemoryStore.cs)
@@ -1279,7 +1279,7 @@ npc world replay reports/day-cycle/events.jsonl
 - [ArchitectureTests](../tests/Npc.Tests/Architecture/ArchitectureTests.cs) — 의존 규칙의 강제 지점 (§4.5)
 - [호스트 조립](../src/Npc.Host/Program.cs), [호스트 옵션 표](../docs/host_options.md) — 추출 대상의 크기와 격리 실행 인자 (§4.6 · V2-201)
 - [publish.ps1](../tools/publish.ps1), [중앙 패키지 버전](../Directory.Packages.props) — 배포물 구성과 현재 외부 의존 (§12 · D1 · D8)
-- [도입성 보강 계획](../ADOPTION_PLAN.md) — 상단 태스크 목록·의존 표·결정 표의 형식을 여기서 따랐다
+- 도입성 보강 계획(`ADOPTION_PLAN.md`, 삭제됨 — 기준 커밋에 남아 있다) — 상단 태스크 목록·의존 표·결정 표의 형식을 여기서 따랐다
 
 대조하지 **않은** 것도 적는다. 직업 번호에 구멍이 났을 때의 검증기 동작(§5.4), `Npc.Studio` 의 `Live.razor` 가 실제로 무엇을 그리는지(§8 표는 파일 이름만 옮겼다), `docs/reference_metrics.html` §14 의 미측정 목록 전문은 읽지 않았다. 결정 반영 때 더한 것 중에는 사용자 정의 액션이 게임 대역과 4단 검증을 데이터만으로 통과하는지(V2-115), 정적 플래그 표를 세계별 표로 옮겼을 때 예제 마을의 해시가 실제로 같게 나오는지(V2-114)를 돌려 보지 않았다 — 둘 다 그 태스크의 첫 일이다. 이 문서의 v2 경로·이름·코드 구간·JSON 형태는 전부 제안이고 실측값은 하나도 새로 만들지 않았다.
 

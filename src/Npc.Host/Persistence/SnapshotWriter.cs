@@ -38,7 +38,7 @@ public sealed class SnapshotWriter : IAsyncDisposable
     /// 즉시 요청(<c>POST /admin/snapshot</c>·정상 종료)이 동시에 들어오면 소비자가 둘이 되어,
     /// 한쪽이 <c>Release</c> 한 사본을 다른 쪽이 쓰려다 틱 0 짜리 빈 파일을 남긴다.
     ///
-    /// 틱 루프가 아니라 쓰기 스레드 쪽이므로 락을 써도 된다 (CLAUDE.md §2.1 은 틱 루프 규칙이다).
+    /// 틱 루프가 아니라 쓰기 스레드 쪽이므로 락을 써도 된다 (AGENTS.md §2.1 은 틱 루프 규칙이다).
     /// </summary>
     private readonly SemaphoreSlim _writing = new(1, 1);
 

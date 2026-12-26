@@ -14,7 +14,7 @@ namespace Npc.Runtime;
 /// </para>
 ///
 /// <para>
-/// <b>용량은 기동 시 정해진다.</b> 틱 루프에서 배열을 늘릴 수 없으므로(CLAUDE.md §2.1)
+/// <b>용량은 기동 시 정해진다.</b> 틱 루프에서 배열을 늘릴 수 없으므로(AGENTS.md §2.1)
 /// <c>--npc-capacity</c> 만큼 미리 잡고, 넘으면 <b>무시하고 센다</b> — 조용히 넘기면
 /// "게임서버에는 있는데 NPC 서버에는 없는 NPC" 가 생기고 그것은 아무 로그도 안 남긴다.
 /// </para>
@@ -82,7 +82,7 @@ public sealed class DynamicRoster : IDynamicRoster
         _fallbackOf = fallbackOf;
 
         // 기동 시 1회 만든다. 틱 루프에서 Dictionary 를 순회하지 않는다 — 조회만 한다
-        // (CLAUDE.md §2.1 이 금지한 것은 순회다. 순서 비결정성이 이유였다).
+        // (AGENTS.md §2.1 이 금지한 것은 순회다. 순서 비결정성이 이유였다).
         _byId = new Dictionary<int, int>(instances.Count);
 
         for (int i = 0; i < instances.Count; i++)
@@ -130,7 +130,7 @@ public sealed class DynamicRoster : IDynamicRoster
         if (slot < 0)
         {
             // 용량을 넘었다. 틱 루프에서 배열을 늘릴 수 없으므로 무시하고 센다
-            // (CLAUDE.md §2.1). --npc-capacity 가 모자란 것이다.
+            // (AGENTS.md §2.1). --npc-capacity 가 모자란 것이다.
             Rejected++;
             return false;
         }

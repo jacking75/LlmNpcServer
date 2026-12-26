@@ -29,7 +29,7 @@ public readonly record struct ValidationContext(
     public const int DefaultMaxGameHours = 36;
 
     /// <summary>
-    /// 버킷 키에서 시드를 유도한다. <b>난수도 시각도 섞지 않는다</b> (CLAUDE.md §2.3).
+    /// 버킷 키에서 시드를 유도한다. <b>난수도 시각도 섞지 않는다</b> (AGENTS.md §2.3).
     /// 같은 버킷이면 언제 어디서 돌려도 같은 시드가 나온다.
     /// </summary>
     public static int SeedOf(BucketKey bucket) => (int)PlanHash.Mix((uint)bucket.ToIndex() + 1u);
@@ -43,7 +43,7 @@ public readonly record struct ValidationContext(
 /// 검증기 4단 — 드라이런. docs/03 §3 · docs/12 §5.
 ///
 /// <b>계약만 <c>Npc.Core</c> 에 둔다.</b> 구현은 <c>SimWorld</c> 를 아는 <c>Npc.Sim</c> 이 갖는다 —
-/// <c>Npc.Core</c> 는 <c>Npc.Contracts</c> 만 참조하기 때문이다 (CLAUDE.md §3).
+/// <c>Npc.Core</c> 는 <c>Npc.Contracts</c> 만 참조하기 때문이다 (AGENTS.md §3).
 /// <c>IPlanVocabulary</c>(docs/03 §5)를 가른 것과 같은 이유이고 같은 방법이다.
 /// 호출자(<c>Npc.Llm</c>)는 이 인터페이스만 본다.
 /// </summary>

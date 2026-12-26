@@ -264,7 +264,7 @@ public sealed class PoiTable
 /// <b>버킷 키 공간의 크기도 여기가 정한다</b> (F-05). <c>BucketKey.ArchetypeCount</c> 라는
 /// C# 상수였는데, 그러면 아키타입 하나 추가에 코드 수정과 빌드가 따라오고 파일이 41 인데
 /// 바이너리가 40 이면 가장 찾기 어려운 종류의 오류가 난다. 배열은 기동 시
-/// <see cref="TotalKeys"/> 로 한 번 잡는다 — 틱 루프 밖이다 (CLAUDE.md §2.1).
+/// <see cref="TotalKeys"/> 로 한 번 잡는다 — 틱 루프 밖이다 (AGENTS.md §2.1).
 /// </para>
 /// </summary>
 public sealed class BucketSpace
@@ -369,7 +369,7 @@ public sealed class BucketSpace
     /// 플래그만으로는 둘을 가를 수 없으므로 <b>같은 플래그를 공유하는 상태 중
     /// <c>prebake_priority</c> 가 가장 높은 것</b>을 대표로 고른다 —
     /// 프리베이크가 먼저 채우는 버킷을 런타임도 먼저 찾게 하는 것이 캐시 히트율의 유일한 근거다.
-    /// 가중치는 마스터데이터에서 온다 (CLAUDE.md §2.4).</para>
+    /// 가중치는 마스터데이터에서 온다 (AGENTS.md §2.4).</para>
     ///
     /// <para>⚠ <b>ordinal 내림차순으로 고르면 안 된다.</b> 그러면 <c>RegionPeaceful</c> 이
     /// 늘 <c>Alert</c>(1) 로 읽혀 평시 NPC 전원이 <c>*.Alert.*</c> 버킷을 찾는다 —
@@ -441,7 +441,7 @@ public sealed class BucketSpace
     /// 이 지역 상태의 프리베이크 우선순위 가중치. <c>context_buckets.json</c> 의 <c>prebake_priority</c> (docs/01 §6).
     ///
     /// 클수록 먼저 만든다 — <b>중단되어도 실제로 많이 쓰이는 버킷이 먼저 채워져야 한다</b> (docs/13 §4).
-    /// 파일에 없는 값은 0 이다. 코드에 가중치를 하드코딩하지 않는다 (CLAUDE.md §2.4).
+    /// 파일에 없는 값은 0 이다. 코드에 가중치를 하드코딩하지 않는다 (AGENTS.md §2.4).
     /// </summary>
     public int PrebakePriorityOf(RegionState state) =>
         (uint)(int)state < (uint)_prebakePriority.Length ? _prebakePriority[(int)state] : 0;
@@ -481,7 +481,7 @@ public readonly record struct FileHash(string FileName, string Sha256);
 ///
 /// docs/01 §11 의 <c>PromptPrefix Prefix</c> 는 여기에 없다.
 /// <see cref="PromptPrefix"/> 는 <c>Npc.Llm</c> 에 있고(docs/01 §10.2),
-/// <c>Npc.MasterData → Npc.Llm</c> 참조는 CLAUDE.md §3 이 금지한다.
+/// <c>Npc.MasterData → Npc.Llm</c> 참조는 AGENTS.md §3 이 금지한다.
 /// P1 에는 LLM 이 없으므로 P2 에서 조립 위치를 정한다.
 /// </summary>
 public sealed class MasterDataSet : IPlanValidationVocabulary
@@ -593,7 +593,7 @@ public sealed class MasterDataSet : IPlanValidationVocabulary
     // ------------------------------------------------------------------ IPlanVocabulary
     //
     // docs/03 §5 의 컴파일 어휘. CompiledPlan 은 Npc.Core 에 있고 ActionCatalog 는 여기 있는데
-    // CLAUDE.md §3 이 Core → MasterData 를 금지하므로, Core 가 선언한 인터페이스를 여기서 구현한다.
+    // AGENTS.md §3 이 Core → MasterData 를 금지하므로, Core 가 선언한 인터페이스를 여기서 구현한다.
 
     /// <inheritdoc />
     public bool TryGetAction(string actionId, out ActionId action)
@@ -1207,7 +1207,7 @@ public sealed class MasterDataSet : IPlanValidationVocabulary
 /// </param>
 /// <param name="ScheduleOffsetMinutes">
 /// 시간대 전환 분산에 더할 분 (D-04). <b>결정론 지터에 가산이다</b> —
-/// 난수가 아니므로 리플레이가 깨지지 않는다 (CLAUDE.md §2.3).
+/// 난수가 아니므로 리플레이가 깨지지 않는다 (AGENTS.md §2.3).
 /// </param>
 public readonly record struct NpcInstanceDef(
     int Id,

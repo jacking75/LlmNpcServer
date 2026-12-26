@@ -67,7 +67,7 @@ public static class PlacementForecast
 
         double total = weights.Values.Sum();
 
-        // Dictionary 순회에 기대지 않는다 (CLAUDE.md §2.3) — code 오름차순으로 고정한다.
+        // Dictionary 순회에 기대지 않는다 (AGENTS.md §2.3) — code 오름차순으로 고정한다.
         ImmutableArray<ZoneId> zones = [.. weights.Keys.OrderBy(z => z.Value)];
         var exact = new double[zones.Length];
         var counts = new int[zones.Length];

@@ -33,7 +33,7 @@ public sealed record McpOptions
 
     /// <summary>
     /// <c>prebake_run</c> 이 한 번에 쓸 수 있는 상한(USD). <b>코드가 강제한다</b> —
-    /// 인자로 더 큰 값을 줘도 여기서 잘린다 (CLAUDE.md §2.7).
+    /// 인자로 더 큰 값을 줘도 여기서 잘린다 (AGENTS.md §2.7).
     /// </summary>
     public const double PrebakeBudgetCapUsd = 1.0;
 

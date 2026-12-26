@@ -12,7 +12,7 @@ namespace Npc.Planning;
 /// <summary>플랜 스토어의 3계층. docs/03 §7.</summary>
 public enum PlanLayer
 {
-    /// <summary>프리베이크 산출물. 생성물이라 <c>.gitignore</c> 다 (CLAUDE.md §6).</summary>
+    /// <summary>프리베이크 산출물. 생성물이라 <c>.gitignore</c> 다 (AGENTS.md §6).</summary>
     Plans = 0,
 
     /// <summary>

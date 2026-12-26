@@ -642,7 +642,7 @@ public sealed class LinkPanel : Panel
 
         if (metrics.Tick is { } tick)
         {
-            // p99 20ms 가 예산이다 (CLAUDE.md §2.1). 넘으면 빨갛게.
+            // p99 20ms 가 예산이다 (AGENTS.md §2.1). 넘으면 빨갛게.
             Line(
                 g,
                 string.Create(

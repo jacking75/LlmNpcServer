@@ -10,7 +10,7 @@ namespace Npc.Sim;
 /// <b>인지 LOD 와 우선순위 큐의 w1(플레이어 근접도)을 검증하려면 플레이어가 움직여야 한다.</b>
 /// 봇이 없으면 모든 NPC 가 비활성 밴드에 머물러 스캐너가 하는 일이 없다.
 ///
-/// 난수는 시드 고정 해시다 — <c>Random</c> 을 쓰면 리플레이가 깨진다 (CLAUDE.md §2.3).
+/// 난수는 시드 고정 해시다 — <c>Random</c> 을 쓰면 리플레이가 깨진다 (AGENTS.md §2.3).
 /// </summary>
 public sealed class PlayerBots
 {

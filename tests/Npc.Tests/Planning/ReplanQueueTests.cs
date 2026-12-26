@@ -32,7 +32,7 @@ public sealed class ReplanQueueTests
 
     /// <summary>
     /// T4-01 완료 조건 — 같은 NPC 재삽입은 힙에 항목을 늘리지 않고 점수만 갱신한다.
-    /// 4096 칸이 같은 NPC 로 차 버리면 큐가 즉시 무의미해진다 (CLAUDE.md §7).
+    /// 4096 칸이 같은 NPC 로 차 버리면 큐가 즉시 무의미해진다 (AGENTS.md §7).
     /// </summary>
     [Fact]
     public void ReplanQueue_NoDuplicateInsert()
@@ -74,7 +74,7 @@ public sealed class ReplanQueueTests
 
     /// <summary>
     /// 동점은 npc 첨자 오름차순이다. 힙 구조에 순서를 맡기면 삽입 이력에 따라 달라져
-    /// 리플레이가 깨진다 (CLAUDE.md §2.3).
+    /// 리플레이가 깨진다 (AGENTS.md §2.3).
     /// </summary>
     [Fact]
     public void ReplanQueue_BreaksTiesDeterministically()
@@ -238,7 +238,7 @@ public sealed class ReplanQueueTests
     {
         var queue = new ReplanQueue(npcCapacity: 512, queueCapacity: 32);
 
-        // 결정론 의사난수 — Random 을 쓰지 않는다 (CLAUDE.md §2.3).
+        // 결정론 의사난수 — Random 을 쓰지 않는다 (AGENTS.md §2.3).
         for (int i = 0; i < 5_000; i++)
         {
             int npc = (int)(((uint)i * 2654435761u) % 512u);

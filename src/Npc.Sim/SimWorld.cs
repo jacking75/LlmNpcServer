@@ -276,7 +276,7 @@ public sealed partial class SimWorld : IAsyncDisposable
         // <b>전부 슬롯 공간</b>이므로 여기서 한 번 바꿔 넣는다 — 두 공간이 섞이면
         // "어떤 명령은 맞고 어떤 명령은 배열 밖" 이 되고, 그 증상은 IndexOutOfRange 다.
         //
-        // readonly record struct 라 with 는 스택 복사다. 힙 할당이 없다 (CLAUDE.md §2.1).
+        // readonly record struct 라 with 는 스택 복사다. 힙 할당이 없다 (AGENTS.md §2.1).
         int slot = _ids.SlotOf(command.Npc.Value);
 
         if (slot < 0 || (uint)slot >= (uint)Capacity)

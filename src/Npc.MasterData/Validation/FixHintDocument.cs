@@ -8,7 +8,7 @@ namespace Npc.MasterData.Validation;
 ///
 /// <b>문서는 생성물이다.</b> 검증 코드와 힌트를 손으로 두 벌 관리하면 반드시 어긋나고,
 /// 어긋난 문서는 없는 것보다 나쁘다 — LLM 이 그것을 근거로 삼는다.
-/// <c>prompt/</c> 카탈로그가 <c>actions.json</c> 에서 생성되는 것과 같은 원칙이다 (CLAUDE.md §2.4).
+/// <c>prompt/</c> 카탈로그가 <c>actions.json</c> 에서 생성되는 것과 같은 원칙이다 (AGENTS.md §2.4).
 ///
 /// <para>
 /// <b>여기 있는 이유.</b> 껍질이 둘이다 — <c>Npc.Host hints</c> 와 <c>npc hints</c>.

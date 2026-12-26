@@ -19,7 +19,7 @@
 | **`tools/dotllm/` 은 `.gitignore`** | 저장소에 바이너리를 담지 않는다 |
 | **`IChatClient` 추상화를 거친다** | 엔진을 갈아 끼울 수 있다 — 특정 엔진에 묶이지 않는다 |
 
-코드로 강제되는 부분은 `CLAUDE.md` §2.7 과 `ArchitectureTests`(NuGet 의존 검사)다.
+코드로 강제되는 부분은 `AGENTS.md` §2.7 과 `ArchitectureTests`(NuGet 의존 검사)다.
 
 ## 대안 — llama.cpp (MIT)
 

@@ -74,7 +74,7 @@ public readonly record struct BucketKey(ArchetypeId A, TimeOfDay T, RegionState 
     ///
     /// <b>이 식에 아키타입 수가 들어가지 않는다</b> — 아키타입은 가장 바깥 차원이라
     /// 뒤에 추가해도 기존 인덱스가 그대로다. 프리베이크 플랜 2,880개가 아키타입 추가로
-    /// 깨지지 않는 이유가 이것이다 (CLAUDE.md §2.4).
+    /// 깨지지 않는 이유가 이것이다 (AGENTS.md §2.4).
     /// </summary>
     public int ToIndex() => ((((A.Value * TimeOfDayCount) + (int)T) * RegionStateCount) + (int)R) * ClimateCount + (int)C;
 
@@ -120,7 +120,7 @@ public readonly record struct BucketKey(ArchetypeId A, TimeOfDay T, RegionState 
     ///
     /// <para>
     /// 파일 이름을 파싱하는 코드가 <c>Npc.Planning</c> 에도 있지만, 그 프로젝트는
-    /// <c>Npc.Studio</c> 가 참조하지 않는다 (CLAUDE.md §3) — 어휘를 모르는 이 조각만 여기 둔다.
+    /// <c>Npc.Studio</c> 가 참조하지 않는다 (AGENTS.md §3) — 어휘를 모르는 이 조각만 여기 둔다.
     /// </para>
     /// </summary>
     /// <param name="text">버킷 문자열.</param>

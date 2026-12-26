@@ -10,7 +10,7 @@ namespace Npc.Sim.Validation;
 ///
 /// <b>이 검증기만 <c>Npc.Core</c> 에 두지 않는다.</b> 1~3단과 달리 4단은 세계를 굴려야 하고
 /// <see cref="SimWorld"/> 는 여기 있다. 계약(<see cref="IDryRunValidator"/>)만 <c>Npc.Core</c> 에 두고
-/// 구현을 이쪽에 둔 이유다 (CLAUDE.md §3).
+/// 구현을 이쪽에 둔 이유다 (AGENTS.md §3).
 ///
 /// <b>결정론이다.</b> 시드는 버킷 키에서 나오고(<see cref="ValidationContext.SeedOf"/>)
 /// <see cref="SimOptions.Seed"/> 경로만 쓴다. 같은 플랜을 100번 돌려도 같은 판정이 나온다 —

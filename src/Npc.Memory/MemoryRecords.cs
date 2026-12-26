@@ -5,7 +5,7 @@ namespace Npc.Memory;
 
 /// <summary>
 /// 관계에 붙는 사실 비트 (D-03). <b>자연어가 아니라 비트다</b> —
-/// 프롬프트 인젝션과 개인정보 두 문제를 동시에 피한다 (CLAUDE.md §2.5).
+/// 프롬프트 인젝션과 개인정보 두 문제를 동시에 피한다 (AGENTS.md §2.5).
 ///
 /// <para><b>비트 번호를 재배치하지 않는다.</b> 저장된 기록이 통째로 뜻을 바꾼다 (§2.4 와 같은 규칙).</para>
 /// </summary>
@@ -73,7 +73,7 @@ public enum EpisodeKind : byte
 /// 호감도 -100~100. <b>서픽스에는 이 값이 아니라 <see cref="RelationshipBand"/> 가 실린다</b> —
 /// 숫자를 실으면 모델이 그것을 플랜에 되쓰려 한다.
 /// </param>
-/// <param name="LastInteractionTick">마지막 상호작용 틱. <b>벽시계가 아니다</b> (CLAUDE.md §2.3).</param>
+/// <param name="LastInteractionTick">마지막 상호작용 틱. <b>벽시계가 아니다</b> (AGENTS.md §2.3).</param>
 /// <param name="Interactions">상호작용 횟수. 65,535 에서 멈춘다 — 그 위는 세도 의미가 없다.</param>
 /// <param name="Tags">무슨 일이 있었나. 비트다.</param>
 public readonly record struct Relationship(

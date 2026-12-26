@@ -20,7 +20,7 @@ namespace Npc.Host.Replan;
 /// 런타임 LLM 호출이 0 이다 — P1 게이트가 그 상태로 돈다.
 ///
 /// <b>여기가 유일하게 "전부를 아는" 곳이다.</b> <c>Npc.Runtime</c> 은 <c>Npc.Llm</c> 을 모르고
-/// (CLAUDE.md §3), 워커는 조립 루트에서만 조립된다 (T4-10).
+/// (AGENTS.md §3), 워커는 조립 루트에서만 조립된다 (T4-10).
 /// </summary>
 internal sealed class TierWiring : IAsyncDisposable
 {
@@ -279,7 +279,7 @@ internal sealed class TierWiring : IAsyncDisposable
     private static string EngineIdOf(IPlanCompiler compiler) =>
         compiler is LlmPlanCompiler llm ? llm.Engine.Id : "?";
 
-    /// <summary>워커를 띄운다. 틱 루프와 다른 스레드에서 돈다 (CLAUDE.md §2.1).</summary>
+    /// <summary>워커를 띄운다. 틱 루프와 다른 스레드에서 돈다 (AGENTS.md §2.1).</summary>
     public async Task StartAsync(CancellationToken ct)
     {
         foreach (ReplanWorker worker in _workers)
@@ -509,7 +509,7 @@ internal sealed class TierWiring : IAsyncDisposable
 ///
 /// <c>tools/Npc.Prebake</c> 의 같은 이름 타입과 같은 한 줄이다 — 구현이
 /// <c>BucketNeighbors</c>(Npc.Planning)의 정적 메서드이고 <c>Npc.Llm</c> 은 그것을 참조하지 않으므로
-/// (CLAUDE.md §3) 어댑터는 참조하는 쪽마다 필요하다.
+/// (AGENTS.md §3) 어댑터는 참조하는 쪽마다 필요하다.
 /// </summary>
 internal sealed class NeighborReuseSource(PlanStore store, MasterDataSet data) : IPlanReuseSource
 {

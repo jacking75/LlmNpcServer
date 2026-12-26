@@ -44,7 +44,7 @@ public interface IGameServerLink : IAsyncDisposable
     /// </summary>
     void Enqueue(in NpcCommand command);
 
-    /// <summary>쌓인 배치를 내보낸다. 틱 루프 안에서 유일하게 허용되는 await 대상이다 (CLAUDE.md §2.1).</summary>
+    /// <summary>쌓인 배치를 내보낸다. 틱 루프 안에서 유일하게 허용되는 await 대상이다 (AGENTS.md §2.1).</summary>
     ValueTask FlushAsync(CancellationToken ct);
 
     /// <summary>게임서버 → NPC 서버.</summary>

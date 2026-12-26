@@ -9,7 +9,7 @@ namespace Npc.Prebake;
 /// manifest 를 <b>부분 상태</b>로 기록한다 — <c>--resume</c> 이 그 상태를 보고 이어서 돈다.
 ///
 /// <para>
-/// <b>캡을 우회하는 코드를 만들지 않는다</b> (CLAUDE.md §2.7). 초과 시 중단이고,
+/// <b>캡을 우회하는 코드를 만들지 않는다</b> (AGENTS.md §2.7). 초과 시 중단이고,
 /// "조금 넘겨도 되겠지" 로 열어 두는 문을 만들지 않는다.
 /// </para>
 ///
@@ -105,7 +105,7 @@ public sealed class BudgetGuard
     /// </summary>
     /// <param name="engine">엔진 설정.</param>
     /// <param name="prefixTokens">프리픽스 토큰 수.</param>
-    /// <param name="suffixTokens">서픽스 토큰 수. 예산은 300 이다 (CLAUDE.md §2.5).</param>
+    /// <param name="suffixTokens">서픽스 토큰 수. 예산은 300 이다 (AGENTS.md §2.5).</param>
     /// <param name="completionTokens">출력 토큰 추정. 플랜 하나는 300~700 이다.</param>
     /// <param name="assumedCacheHitRate">가정하는 캐시 적중률. 보수적으로 0 이 기본이다.</param>
     public static double EstimateFor(

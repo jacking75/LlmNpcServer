@@ -51,7 +51,7 @@ public readonly record struct DryRunReport(
 /// <para>
 /// <b>결정론이다.</b> 시드는 버킷 키에서 나오고(<c>ValidationContext.SeedOf</c>) 표본 선택도
 /// <c>PlanHash.Mix</c> 해시라 <see cref="Random"/> 이 없다. 병렬로 돌려도 판정은 같고,
-/// 결과는 버킷 인덱스 순으로 정렬해서 돌려준다 (CLAUDE.md §2.3).
+/// 결과는 버킷 인덱스 순으로 정렬해서 돌려준다 (AGENTS.md §2.3).
 /// </para>
 ///
 /// <para>

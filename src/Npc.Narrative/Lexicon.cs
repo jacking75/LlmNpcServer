@@ -10,7 +10,7 @@ namespace Npc.Narrative;
 /// id → 한국어 표기. docs/15 §6 의 서술은 사람이 읽는 것이라 id 를 그대로 쓸 수 없다.
 ///
 /// <b>이것은 표시 계층이다.</b> 행동을 정하는 값(액션·플래그·아키타입 code)은 여전히
-/// <c>masterdata/</c> 가 단일 원천이고(CLAUDE.md §2.4), 여기 있는 것은 그 id 를 어떻게
+/// <c>masterdata/</c> 가 단일 원천이고(AGENTS.md §2.4), 여기 있는 것은 그 id 를 어떻게
 /// 읽어 줄지뿐이다. 마스터데이터에는 <c>name_key</c>(로컬라이즈 키)만 있고 실제 문구가 없다.
 ///
 /// 빠진 id 가 생기면 <c>Lexicon_CoversEveryId</c> 가 깨진다 — 조용히 영어 id 가 새어 나가면

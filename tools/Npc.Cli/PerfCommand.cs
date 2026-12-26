@@ -47,7 +47,7 @@ public readonly record struct PerfViolation(string Cell, string Rule, string Det
 /// </summary>
 public static class PerfCommand
 {
-    /// <summary>틱 예산(ms). CLAUDE.md §2.1.</summary>
+    /// <summary>틱 예산(ms). AGENTS.md §2.1.</summary>
     public const double TickBudgetMs = 20.0;
 
     /// <summary>인지 스캔 상한. <c>CognitionScheduler.MaxScansPerTick</c> 과 같다.</summary>
@@ -155,7 +155,7 @@ public static class PerfCommand
 
         foreach (PerfRow row in rows)
         {
-            // 틱당 할당 0 이 이 프로젝트의 계기다 (CLAUDE.md §4). gen0 으로 재지 않는다 —
+            // 틱당 할당 0 이 이 프로젝트의 계기다 (AGENTS.md §4). gen0 으로 재지 않는다 —
             // 그 값은 프로세스 전역이라 대시보드 HTTP·소켓이 전부 든다.
             if (row.BytesPerTick != 0)
             {

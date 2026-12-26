@@ -237,7 +237,7 @@ public sealed record HostOptions
     /// <summary>
     /// <c>NpcStore</c> 슬롯 수 (B-05). 0 이면 동적 로스터일 때 로스터 × 1.2, 아니면 로스터 수다.
     ///
-    /// <b>틱 루프에서 배열을 늘릴 수 없다</b> (CLAUDE.md §2.1) — 여유 슬롯은 기동 시 잡는다.
+    /// <b>틱 루프에서 배열을 늘릴 수 없다</b> (AGENTS.md §2.1) — 여유 슬롯은 기동 시 잡는다.
     /// 넘는 스폰은 무시하고 센다.
     /// </summary>
     public int NpcCapacity { get; init; }
@@ -374,7 +374,7 @@ public sealed record HostOptions
     /// <summary>
     /// 기억 보존 기간(게임 일). 0 이면 지우지 않는다 (D-03).
     ///
-    /// <b>기준은 벽시계가 아니라 게임 틱이다</b> (CLAUDE.md §2.3).
+    /// <b>기준은 벽시계가 아니라 게임 틱이다</b> (AGENTS.md §2.3).
     /// </summary>
     public int MemoryTtlDays { get; init; }
 
@@ -453,7 +453,7 @@ public sealed record HostOptions
     /// <summary>
     /// 벽시계 하루 비용 캡(USD). 0 이면 끈다 (C-02).
     ///
-    /// <b><c>ReplanBudget</c> 의 캡을 우회하는 것이 아니라 더하는 것이다</b> (CLAUDE.md §2.7).
+    /// <b><c>ReplanBudget</c> 의 캡을 우회하는 것이 아니라 더하는 것이다</b> (AGENTS.md §2.7).
     /// 그쪽 하루는 <c>Tick</c> 기준이라 배속 회차에서 실제 청구일 하루에 여러 번 리셋된다.
     /// </summary>
     public double BillingCapUsd { get; init; }
@@ -464,7 +464,7 @@ public sealed record HostOptions
     /// <summary>
     /// 개체 재계획이 쓸 수 있는 T2 예산의 몫 0~1. 기본 0.20 (C-07).
     ///
-    /// <b>예산을 나누기만 하고 총 캡은 그대로다</b> (CLAUDE.md §2.7). 없으면 개별 스필오버가
+    /// <b>예산을 나누기만 하고 총 캡은 그대로다</b> (AGENTS.md §2.7). 없으면 개별 스필오버가
     /// 하루 예산(약 649건)을 몇 분 만에 태우고, 정작 수천 NPC 가 공유하는 버킷 미스 보충이 굶는다.
     /// </summary>
     public double BudgetIndividualShare { get; init; } = Npc.Core.SpilloverQuota.DefaultShare;

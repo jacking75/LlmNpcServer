@@ -385,7 +385,7 @@ if (adminAuth.Enabled || options.DevControl)
     // 무중단 리로드 (A-07). <b>트랜잭션이다</b> — 실패하면 아무것도 안 바뀐다.
     //
     // 로드·검증은 이 요청 스레드에서 돌고 틱 루프가 하는 일은 참조 읽기뿐이다.
-    // 그래서 리로드가 느려도 틱은 안 밀린다 (CLAUDE.md §2.1).
+    // 그래서 리로드가 느려도 틱은 안 밀린다 (AGENTS.md §2.1).
     app.MapPost(AdminEndpoints.ReloadRoute, (HttpContext context, string? scope, string? reason) =>
     {
         if (ReloadService.ParseScope(scope) is not { } parsed)
@@ -714,7 +714,7 @@ internal sealed class NpcHost : IAsyncDisposable
     /// 무중단 리로드 (A-07). <c>POST /admin/reload</c> 와 <c>--watch</c> 가 부른다.
     ///
     /// <b>여기 있는 것은 서비스뿐이고 틱 루프는 이것을 모른다</b> — 교체는 참조 쓰기라
-    /// 루프가 다음 스텝 경계에서 새 플랜을 본다 (CLAUDE.md §2.1·§2.6).
+    /// 루프가 다음 스텝 경계에서 새 플랜을 본다 (AGENTS.md §2.1·§2.6).
     /// </summary>
     public ReloadService Reloader { get; init; } = null!;
 
@@ -975,7 +975,7 @@ internal sealed class NpcHost : IAsyncDisposable
         // ── 런타임 ────────────────────────────────────────────────
         //
         // B-05 — 동적 로스터면 여유 슬롯을 미리 잡는다. 틱 루프에서 배열을 늘릴 수 없으므로
-        // (CLAUDE.md §2.1) 런타임 스폰이 앉을 자리는 기동 시에만 만들 수 있다.
+        // (AGENTS.md §2.1) 런타임 스폰이 앉을 자리는 기동 시에만 만들 수 있다.
         int capacity = options.NpcCapacity > 0
             ? Math.Max(npcs, options.NpcCapacity)
             : options.DynamicRoster ? (int)Math.Ceiling(npcs * 1.2) : npcs;
@@ -1338,7 +1338,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
     /// <summary>
     /// 드라이버와 틱 루프를 함께 돌린다. 둘 중 하나가 끝나면 <see cref="HostShutdown"/> 시퀀스를 돈다.
-    /// 재계획 워커는 <b>루프 밖</b>에서 같이 돈다 (CLAUDE.md §2.1).
+    /// 재계획 워커는 <b>루프 밖</b>에서 같이 돈다 (AGENTS.md §2.1).
     /// </summary>
     /// <returns>종료 코드. 정상 0, 종료 타임아웃 초과 2 (A-02).</returns>
     public Task<int> RunAsync(CancellationToken ct) => RunAsync(ct, stopWeb: null, log: null);
@@ -1686,7 +1686,7 @@ internal sealed class NpcHost : IAsyncDisposable
     /// 폴백 40개 + 프리베이크된 버킷 플랜을 스토어에 올린다. docs/13 §2.
     ///
     /// <b>폴백을 먼저 등록한다.</b> 버킷이 하나도 없어도 <c>Resolve</c> 가 유효한 플랜을 주는 것은
-    /// 폴백 때문이고, 그것이 시나리오 C(LLM 전면 차단)가 통과하는 이유다 (CLAUDE.md §2.6).
+    /// 폴백 때문이고, 그것이 시나리오 C(LLM 전면 차단)가 통과하는 이유다 (AGENTS.md §2.6).
     /// 버킷 로드는 그 위에 얹는다 — 미생성 버킷은 그대로 폴백으로 해소된다.
     ///
     /// 마스터데이터가 스토어보다 새로우면 <b>경고만</b> 하고 계속 간다. 기동을 막지 않는 이유는
@@ -1857,7 +1857,7 @@ internal sealed class NpcHost : IAsyncDisposable
             return;   // Replay — 채널에 이미 다 들어 있다
         }
 
-        // 벽시계는 호스트 쪽에만 있다. 게임 로직은 여전히 Tick 만 본다 (CLAUDE.md §2.3).
+        // 벽시계는 호스트 쪽에만 있다. 게임 로직은 여전히 Tick 만 본다 (AGENTS.md §2.3).
         var stopwatch = Stopwatch.StartNew();
         long tick = 0;
 
@@ -2157,7 +2157,7 @@ internal sealed class SimDriver : IAsyncDisposable
 /// 단일 생산자(틱 루프) · 단일 소비자(Sim 드라이버) 링 버퍼.
 ///
 /// <c>ConcurrentQueue</c> 를 쓰지 않는 이유는 하나다 — <c>FlushAsync</c> 는 틱 루프 안에서
-/// 불리므로 할당이 있으면 안 된다 (CLAUDE.md §2.1). 여기는 미리 잡은 배열뿐이다.
+/// 불리므로 할당이 있으면 안 된다 (AGENTS.md §2.1). 여기는 미리 잡은 배열뿐이다.
 /// </summary>
 internal sealed class CommandRing
 {

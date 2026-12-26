@@ -13,7 +13,7 @@ namespace Npc.Runtime;
 /// LLM 호출이 아니라 순수 배열 쓰기지만, 5,000회를 한 틱에 하면 스파이크가 생긴다.
 /// NPC 별로 <c>Hash(npcId)</c> 지터만큼 흩어 실행한다.
 ///
-/// <b>지터는 결정론이다.</b> <c>Random</c> 을 쓰면 리플레이가 깨진다 (CLAUDE.md §2.3).
+/// <b>지터는 결정론이다.</b> <c>Random</c> 을 쓰면 리플레이가 깨진다 (AGENTS.md §2.3).
 ///
 /// 전환 시각은 경계에서야 알 수 있으므로 실제 예약은 <c>경계 + spread + 지터</c> —
 /// 즉 <c>[경계, 경계 + 2×spread]</c> 구간이다. 흩어지는 폭은 사양과 같고 중심만 뒤로 밀린다.
@@ -319,7 +319,7 @@ public sealed class BucketTransition
     /// <summary>
     /// 이 NPC 의 <c>schedule_offset_min</c> 을 틱으로 (D-04).
     ///
-    /// <b>난수가 아니라 마스터데이터 값이다</b> — 리플레이가 깨지지 않는다 (CLAUDE.md §2.3).
+    /// <b>난수가 아니라 마스터데이터 값이다</b> — 리플레이가 깨지지 않는다 (AGENTS.md §2.3).
     /// </summary>
     private long OffsetTicks(int npc)
     {

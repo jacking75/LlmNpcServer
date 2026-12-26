@@ -219,7 +219,7 @@ public static class GoldenAssertions
     /// 결과물이 이 분류인가.
     ///
     /// 무엇이 무엇을 만드는지는 <b>마스터데이터가 정한다</b> — 액션 id 를 코드에 나열하지 않는다
-    /// (CLAUDE.md §2.4). 레시피를 쓰는 액션은 <c>items.json</c> 의 outputs 를,
+    /// (AGENTS.md §2.4). 레시피를 쓰는 액션은 <c>items.json</c> 의 outputs 를,
     /// 채집·수령 계열은 인자로 받은 아이템 자체를 결과물로 본다.
     ///
     /// <b>한계:</b> <c>Fish</c> 처럼 산출물이 인자가 아니라 액션에 박혀 있는 경우는 잡지 못한다.

@@ -86,7 +86,7 @@ public readonly record struct PlanCompileResult(
 /// 인접 버킷 재사용의 공급원. docs/12 §6·§7.
 ///
 /// 구현(<c>BucketNeighbors</c>·<c>PlanStore</c>)은 <c>Npc.Planning</c> 에 있고
-/// 이 프로젝트는 그것을 참조하지 않는다 (CLAUDE.md §3). <see cref="IDryRunValidator"/> 와 같은 방법이다.
+/// 이 프로젝트는 그것을 참조하지 않는다 (AGENTS.md §3). <see cref="IDryRunValidator"/> 와 같은 방법이다.
 /// </summary>
 public interface IPlanReuseSource
 {

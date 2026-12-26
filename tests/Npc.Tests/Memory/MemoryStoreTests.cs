@@ -15,7 +15,7 @@ namespace Npc.Tests.Memory;
 ///
 /// <para>
 /// <b>자연어가 저장되지 않는다</b>는 것도 형식으로 지킨다 — <c>EpisodeSummary</c> 의 문자열
-/// 필드는 <c>SummaryKey</c> 하나뿐이고 그것은 로컬라이즈 키다 (CLAUDE.md §2.5).
+/// 필드는 <c>SummaryKey</c> 하나뿐이고 그것은 로컬라이즈 키다 (AGENTS.md §2.5).
 /// </para>
 /// </summary>
 public sealed class MemoryStoreTests
@@ -257,7 +257,7 @@ public sealed class MemoryStoreTests
 
     /// <summary>
     /// <b>자연어를 담을 자리가 없다.</b> <c>EpisodeSummary</c> 의 문자열 필드는
-    /// <c>SummaryKey</c> 하나이고 그것은 로컬라이즈 키다 (CLAUDE.md §2.5).
+    /// <c>SummaryKey</c> 하나이고 그것은 로컬라이즈 키다 (AGENTS.md §2.5).
     /// </summary>
     [Fact]
     public void Records_HaveNoFreeTextField()

@@ -52,13 +52,13 @@ public readonly record struct PlanId(int Value);
 
 /// <summary>
 /// 명령↔이벤트 상관 ID (N5). 순증한다.
-/// CLAUDE.md §2.3 — Guid.NewGuid() 를 쓰지 않는다. 결정론 리플레이가 깨진다.
+/// AGENTS.md §2.3 — Guid.NewGuid() 를 쓰지 않는다. 결정론 리플레이가 깨진다.
 /// </summary>
 public readonly record struct CorrelationId(uint Value);
 
 /// <summary>
 /// 게임 틱. 10Hz. NPC 서버의 유일한 시간 기준이다 (N4).
-/// CLAUDE.md §2.3 — DateTime/Stopwatch 를 게임 로직에 쓰지 않는다.
+/// AGENTS.md §2.3 — DateTime/Stopwatch 를 게임 로직에 쓰지 않는다.
 /// </summary>
 public readonly record struct Tick(long Value)
 {

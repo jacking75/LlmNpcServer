@@ -3,9 +3,9 @@
 #   docker compose -f deploy/compose.yaml up --build
 #
 # 게임서버 대역 → NPC 서버 → Prometheus → Grafana.
-# <b>대역은 우리가 만드는 게임서버가 아니다</b> — 상대방 역할을 하는 우리 쪽 가짜다 (CLAUDE.md §2.2).
+# <b>대역은 우리가 만드는 게임서버가 아니다</b> — 상대방 역할을 하는 우리 쪽 가짜다 (AGENTS.md §2.2).
 #
-# dotLLM 은 여기 없다. GPLv3 경계라 별도 배포이고(CLAUDE.md §2.7), 이 데모는 --tier none 으로 돈다.
+# dotLLM 은 여기 없다. GPLv3 경계라 별도 배포이고(AGENTS.md §2.7), 이 데모는 --tier none 으로 돈다.
 # 로컬 추론과 GPU 메트릭을 붙이려면 `--profile local` 로 올린다 (C-08):
 #
 #   docker compose -f deploy/compose.yaml --profile local up
@@ -68,7 +68,7 @@ services:
   # ── 로컬 추론 사이드카 (C-08) ─────────────────────────────────
   #
   # 이미지를 우리가 굽지 않는다. dotLLM 은 GPLv3 이고 별도 프로세스 + HTTP 경계로만
-  # 쓴다 (CLAUDE.md §2.7). 여기 있는 것은 "붙이려면 이 모양" 이라는 자리표시다.
+  # 쓴다 (AGENTS.md §2.7). 여기 있는 것은 "붙이려면 이 모양" 이라는 자리표시다.
   #
   # NPC 서버는 이 프로세스를 되살리지 않는다 — 그것은 오케스트레이터의 일이고
   # (restart: unless-stopped), NPC 서버가 하는 일은 30초 주기로 죽었는지 보고

@@ -18,7 +18,7 @@
       4. 결과가 docs/measurements/agent_bench.csv 에 append 된다.
 
     <b>시각은 인자로 받는다.</b> 벽시계를 스크립트가 읽으면 같은 회차를 다시 채점했을 때
-    다른 줄이 남는다 (CLAUDE.md §2.3 과 같은 원칙 — 기록은 재현 가능해야 한다).
+    다른 줄이 남는다 (AGENTS.md §2.3 과 같은 원칙 — 기록은 재현 가능해야 한다).
 
 .PARAMETER Task
     채점할 과제 id. 예: 01-item-poi. 'all' 이면 전부.

@@ -233,7 +233,7 @@ public sealed class PlayerRegistryTests
     }
 
     /// <summary>
-    /// T6-20 완료 조건 — 같은 시드면 같은 위치열이다 (CLAUDE.md §2.3).
+    /// T6-20 완료 조건 — 같은 시드면 같은 위치열이다 (AGENTS.md §2.3).
     ///
     /// 데모를 두 번 돌려 비교할 수 있어야 하므로 봇은 <c>Random</c> 을 쓰지 않는다.
     /// 대조군(다른 시드)이 갈리는 것까지 봐야 이 단언이 공허하지 않다.

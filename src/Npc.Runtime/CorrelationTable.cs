@@ -9,7 +9,7 @@ namespace Npc.Runtime;
 /// 그걸 새 스텝의 완료로 착각하면 플랜이 통째로 어긋난다.
 /// 스왑 시 <see cref="Invalidate"/> 로 현재 ID 를 버리면 낡은 응답이 자동으로 걸러진다.
 ///
-/// ID 는 <b>순증</b>이다. <c>Guid.NewGuid()</c> 를 쓰지 않는다 — 리플레이가 깨진다 (CLAUDE.md §2.3).
+/// ID 는 <b>순증</b>이다. <c>Guid.NewGuid()</c> 를 쓰지 않는다 — 리플레이가 깨진다 (AGENTS.md §2.3).
 /// </summary>
 public sealed class CorrelationTable
 {

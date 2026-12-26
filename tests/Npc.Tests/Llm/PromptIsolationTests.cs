@@ -63,7 +63,7 @@ public sealed partial class PromptIsolationTests
             Assert.False(
                 IsTextual(memberType),
                 $"{type.Name}.{member.Name} 이 문자열이다. "
-                + "플레이어가 쓴 문자열이 프롬프트에 새는 길이다 (CLAUDE.md §2.5). "
+                + "플레이어가 쓴 문자열이 프롬프트에 새는 길이다 (AGENTS.md §2.5). "
                 + "강타입 enum 이나 내부 id 로 바꾼다.");
         }
     }

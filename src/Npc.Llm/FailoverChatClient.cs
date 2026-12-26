@@ -37,7 +37,7 @@ public readonly record struct FailoverEvent(string From, string? To, string Reas
 /// </list>
 ///
 /// <para>
-/// <b>재시도 1회 규칙(CLAUDE.md §2.6)과 다른 이야기다.</b> 그 규칙은 <b>검증 실패</b> 재시도를
+/// <b>재시도 1회 규칙(AGENTS.md §2.6)과 다른 이야기다.</b> 그 규칙은 <b>검증 실패</b> 재시도를
 /// 말한다 — LLM 이 틀린 플랜을 냈을 때 두 번 이상 조르면 성공률이 거의 안 오르고 토큰만 탄다.
 /// 여기의 재시도는 <b>전송 실패</b>이고, 요청이 상대에게 닿지도 않았다.
 /// </para>

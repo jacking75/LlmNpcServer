@@ -5,7 +5,7 @@ namespace Npc.Runtime;
 
 /// <summary>
 /// 틱 관측자. 틱 소요 시간 측정은 <b>Npc.Runtime 밖에서</b> 한다.
-/// 게임 로직이 벽시계를 보면 리플레이가 깨지므로(CLAUDE.md §2.3),
+/// 게임 로직이 벽시계를 보면 리플레이가 깨지므로(AGENTS.md §2.3),
 /// 시계가 필요한 계측은 호스트가 구현한다.
 /// </summary>
 public interface ITickObserver
@@ -27,7 +27,7 @@ public interface ITickObserver
 /// 완성된 플랜을 <see cref="PlanSwapper.Request"/> 로 넣을 뿐이다.
 ///
 /// <b>루프 안의 <c>await</c> 은 두 개뿐이다</b> — 이벤트 대기와 <c>FlushAsync</c>.
-/// 그 밖의 어떤 비동기 호출도 틱을 밀어낸다 (CLAUDE.md §2.1).
+/// 그 밖의 어떤 비동기 호출도 틱을 밀어낸다 (AGENTS.md §2.1).
 /// </summary>
 public sealed class NpcServerLoop
 {

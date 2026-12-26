@@ -122,7 +122,7 @@ public sealed class WriteTools
                 + "사람이 터미널에서 돌린다.";
         }
 
-        // <b>상한은 코드가 강제한다</b> (CLAUDE.md §2.7). 인자로 우회할 수 없다.
+        // <b>상한은 코드가 강제한다</b> (AGENTS.md §2.7). 인자로 우회할 수 없다.
         double budget = Math.Clamp(budgetUsd, 0.01, McpOptions.PrebakeBudgetCapUsd);
 
         var info = new ProcessStartInfo("dotnet")

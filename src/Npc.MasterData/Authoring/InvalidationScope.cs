@@ -4,7 +4,7 @@ namespace Npc.MasterData.Authoring;
 ///
 /// <remarks>
 /// <b>이 열거형은 <c>Npc.Planning</c> 에 있었다</b> (F-04). <c>ImpactAnalyzer</c> 가 이것을
-/// 돌려주는데 <c>Npc.MasterData → Npc.Planning</c> 참조는 CLAUDE.md §3 이 금지한다 —
+/// 돌려주는데 <c>Npc.MasterData → Npc.Planning</c> 참조는 AGENTS.md §3 이 금지한다 —
 /// 그리고 "어느 파일이 바뀌면 무엇이 무효인가" 는 애초에 마스터데이터의 성질이다.
 /// <c>PlanStoreValidator.ScopeOf</c> 는 이 표로 넘긴다.
 /// </remarks>

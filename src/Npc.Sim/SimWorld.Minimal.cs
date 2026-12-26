@@ -39,7 +39,7 @@ public readonly record struct DryRunTrace(
 /// 대신 세계 상태(POI · 존 · 인벤토리)는 <see cref="SimWorld"/> 의 배열을 그대로 쓴다 —
 /// 판정용 세계를 따로 만들면 그 순간 진짜 Sim 과 갈라진다.
 ///
-/// <b>난수는 <see cref="SimOptions.Seed"/> 하나에서만 나온다</b> (docs/12 §5 · CLAUDE.md §2.3).
+/// <b>난수는 <see cref="SimOptions.Seed"/> 하나에서만 나온다</b> (docs/12 §5 · AGENTS.md §2.3).
 /// 새 <c>Random</c> 을 만들지 않는다 — 같은 플랜은 100번 돌려도 같은 판정이어야 한다.
 /// </summary>
 public sealed partial class SimWorld

@@ -10,7 +10,7 @@ namespace Npc.Llm;
 /// <c>actions.json</c> · <c>items.json</c> → 프롬프트용 마크다운. docs/01 §10.1 [2] · docs/12 §8.
 ///
 /// <b>손으로 쓴 카탈로그를 두지 않는다.</b> 두는 순간 마스터데이터와 어긋나고,
-/// 어긋난 카탈로그는 <c>V2.UNKNOWN_ACTION</c> 을 조용히 양산한다 (CLAUDE.md §2.4).
+/// 어긋난 카탈로그는 <c>V2.UNKNOWN_ACTION</c> 을 조용히 양산한다 (AGENTS.md §2.4).
 ///
 /// 플래그 5종을 <b>표로</b> 싣는 것이 docs/12 §8 의 <c>V3.PRECONDITION_UNMET</c> 처방이다.
 /// 산문으로 흩어 놓으면 모델이 "무엇이 무엇을 세워 주는가"를 읽어내지 못한다.

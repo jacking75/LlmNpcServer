@@ -121,7 +121,7 @@ public readonly record struct Weights(float W1, float W2, float W3, float W4, in
 ///
 /// <b><c>NpcStore</c> 를 받지 않는다.</b> docs/14 §2 초안의
 /// <c>Score(int i, NpcStore s, ...)</c> 는 <c>Npc.Planning → Npc.Runtime</c> 참조를 요구하는데
-/// CLAUDE.md §3 이 그 간선을 금지한다 (<c>Npc.Runtime → Npc.Planning</c> 이 이미 있어 순환이 된다).
+/// AGENTS.md §3 이 그 간선을 금지한다 (<c>Npc.Runtime → Npc.Planning</c> 이 이미 있어 순환이 된다).
 /// <c>IPlanVocabulary</c>(T1-23)·<c>IDryRunValidator</c>(T2-13) 와 같은 방법으로,
 /// 계산에 실제로 쓰이는 네 값만 값 타입으로 받는다 — 복사 17바이트이고 할당은 0 이다.
 /// </summary>
@@ -160,7 +160,7 @@ public static class ReplanScorer
     /// </summary>
     /// <param name="npc">NPC 상태.</param>
     /// <param name="plan">지금 실행 중인 플랜. 이탈 항의 기준이다.</param>
-    /// <param name="now">현재 틱. <see cref="DateTime"/> 을 쓰지 않는다 (CLAUDE.md §2.3).</param>
+    /// <param name="now">현재 틱. <see cref="DateTime"/> 을 쓰지 않는다 (AGENTS.md §2.3).</param>
     /// <param name="weights">가중치.</param>
     public static float Score(in NpcReplanState npc, CompiledPlan plan, Tick now, in Weights weights)
     {

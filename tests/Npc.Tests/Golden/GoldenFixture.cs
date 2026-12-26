@@ -116,7 +116,7 @@ public sealed record GoldenFixture
 
     /// <summary>
     /// <c>tests/golden/</c> 전량을 <b>파일명 정렬 순서로</b> 읽는다 —
-    /// 디렉터리 순회 순서에 의존하면 리포트의 순서가 기계마다 달라진다 (CLAUDE.md §2.3).
+    /// 디렉터리 순회 순서에 의존하면 리포트의 순서가 기계마다 달라진다 (AGENTS.md §2.3).
     /// </summary>
     public static ImmutableArray<GoldenFixture> LoadAll(string directory, MasterDataSet data)
     {

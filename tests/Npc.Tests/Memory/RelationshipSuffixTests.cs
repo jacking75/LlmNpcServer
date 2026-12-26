@@ -10,7 +10,7 @@ namespace Npc.Tests.Memory;
 ///
 /// <para>
 /// <b>서픽스에 들어가는 것은 enum 하나다.</b> 호감도 원값·상호작용 횟수·플레이어 id 는
-/// 들어가지 않는다 — 앞의 둘은 모델이 플랜에 되쓰려 하고, 마지막은 CLAUDE.md §2.5 위반이다.
+/// 들어가지 않는다 — 앞의 둘은 모델이 플랜에 되쓰려 하고, 마지막은 AGENTS.md §2.5 위반이다.
 /// </para>
 /// </summary>
 public sealed class RelationshipSuffixTests

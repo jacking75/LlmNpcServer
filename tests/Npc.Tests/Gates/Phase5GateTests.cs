@@ -14,7 +14,7 @@ namespace Npc.Tests.Gates;
 /// <para>
 /// <b>실측 산출물이 있어야 판정되는 항목</b>(골든 합격률 · <c>W11_golden.md</c>)은
 /// <c>Category=Gate</c> 이고 산출물이 없으면 <b>실패한다</b> —
-/// 없는 것을 통과로 세면 게이트가 거짓이 된다 (CLAUDE.md §5).
+/// 없는 것을 통과로 세면 게이트가 거짓이 된다 (AGENTS.md §5).
 /// </para>
 ///
 /// <para>

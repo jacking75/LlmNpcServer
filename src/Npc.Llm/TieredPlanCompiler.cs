@@ -7,15 +7,15 @@ namespace Npc.Llm;
 /// <summary>
 /// 3-티어 라우터. docs/14 §4 · 상위 계획 §10.4.
 ///
-/// <b>재사용 횟수에 비례해 품질에 투자한다</b> (CLAUDE.md §8). 아키타입 플랜은 수천 NPC 가
+/// <b>재사용 횟수에 비례해 품질에 투자한다</b> (AGENTS.md §8). 아키타입 플랜은 수천 NPC 가
 /// 공유하므로 T2(외부·고품질)로 보내고, 개별 NPC 1회용 재계획은 T1(로컬·저지연·무비용)로 보낸다.
 ///
 /// <b>예산 판정은 <see cref="IReplanBudget"/> 가 한다.</b> 구현(<c>ReplanBudget</c>)은
-/// <c>Npc.Planning</c> 에 있고 이 프로젝트는 그것을 참조하지 않는다 (CLAUDE.md §3) —
+/// <c>Npc.Planning</c> 에 있고 이 프로젝트는 그것을 참조하지 않는다 (AGENTS.md §3) —
 /// <see cref="IPlanReuseSource"/>·<c>IDryRunValidator</c> 와 같은 방법이다.
 ///
 /// <b>시계는 <see cref="Tick"/> 이고 외부에서 주입한다.</b> 컴파일러가 <c>DateTime</c> 을 보면
-/// 예산 판정이 리플레이마다 달라진다 (CLAUDE.md §2.3).
+/// 예산 판정이 리플레이마다 달라진다 (AGENTS.md §2.3).
 ///
 /// <b>킬스위치는 예산보다 앞선다</b> (T5-08 · docs/15 §4). 시나리오 C 는 "끊었는데도 동작하는가"를
 /// 보는 것이라, 끊긴 티어에 요청이 한 건이라도 나가면 게이트가 거짓이 된다 —
@@ -57,7 +57,7 @@ public sealed class TieredPlanCompiler : IPlanCompiler
     /// <param name="budget">예산. 상한 4개를 들고 있다 (docs/14 §3).</param>
     /// <param name="now">
     /// 현재 틱 공급자. <b>호스트가 <c>GameClock.Current</c> 를 넘긴다.</b>
-    /// 이 자리에 벽시계를 넣으면 예산 판정이 비결정론이 된다 (CLAUDE.md §2.3).
+    /// 이 자리에 벽시계를 넣으면 예산 판정이 비결정론이 된다 (AGENTS.md §2.3).
     /// </param>
     public TieredPlanCompiler(
         IPlanCompiler local, IPlanCompiler external, IReplanBudget budget, Func<Tick> now)

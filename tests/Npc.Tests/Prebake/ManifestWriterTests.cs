@@ -231,7 +231,7 @@ public sealed class ManifestWriterTests : IDisposable
         }
     }
 
-    /// <summary>manifest 작성기도 시계를 부르지 않는다 (CLAUDE.md §2.3).</summary>
+    /// <summary>manifest 작성기도 시계를 부르지 않는다 (AGENTS.md §2.3).</summary>
     [Fact]
     public void Manifest_WriterHasNoClock()
     {

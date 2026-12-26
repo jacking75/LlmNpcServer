@@ -118,7 +118,7 @@ public sealed record Forecast(
 /// <para>
 /// <b>기대 경로이지 약속이 아니다.</b> 실제 서버는 스텝마다 ±<c>SimWorld.JitterPercent</c> 로
 /// 흔들리고, LLM 이 상황에 맞는 새 계획을 주며, 경로는 게임서버가 계산한다. 소켓 경로는
-/// 결정론도 아니다 (CLAUDE.md §2.3). <b>화면은 그렇게 적어야 한다.</b>
+/// 결정론도 아니다 (AGENTS.md §2.3). <b>화면은 그렇게 적어야 한다.</b>
 /// </para>
 ///
 /// <para>

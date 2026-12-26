@@ -69,7 +69,7 @@ public sealed class WorldFlagsEnumTests
     ];
 
     /// <summary>
-    /// <b>bit 번호 동결.</b> CLAUDE.md §2.4 — code 와 bit 는 절대 재배치하지 않는다.
+    /// <b>bit 번호 동결.</b> AGENTS.md §2.4 — code 와 bit 는 절대 재배치하지 않는다.
     ///
     /// <para>
     /// 재배치는 <b>컴파일도 되고 검증도 통과한다.</b> 생성기는 범위(0~63)와 중복만 보고

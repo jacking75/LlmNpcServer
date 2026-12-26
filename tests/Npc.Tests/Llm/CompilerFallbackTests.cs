@@ -20,7 +20,7 @@ internal sealed class NeighborReuseSource(PlanStore store, MasterDataSet data) :
         BucketNeighbors.TryReuse(target, store, data, out plan, out source);
 }
 
-/// <summary>T2-17 — 폴백 경로. docs/12 §6 · CLAUDE.md §2.6.</summary>
+/// <summary>T2-17 — 폴백 경로. docs/12 §6 · AGENTS.md §2.6.</summary>
 public sealed class CompilerFallbackTests
 {
     /// <summary>어떤 아키타입에서도 3단을 못 넘기는 산출물.</summary>

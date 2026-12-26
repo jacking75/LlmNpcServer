@@ -28,7 +28,7 @@ public enum PlanOrigin : byte
     /// 모델이 낸 것과 섞이면, 수선 규칙이 나쁜 플랜을 통과시키고 있어도 알아챌 계기가 없다.
     /// </para>
     ///
-    /// <para><b>번호는 뒤에만 붙인다</b> — <c>code</c>·<c>bit</c> 와 같은 규칙이다 (CLAUDE.md §2.4).</para>
+    /// <para><b>번호는 뒤에만 붙인다</b> — <c>code</c>·<c>bit</c> 와 같은 규칙이다 (AGENTS.md §2.4).</para>
     /// </summary>
     Repaired = 4,
 }
@@ -286,7 +286,7 @@ public readonly record struct PackedArgs(PoiSymbol Poi, ItemId Item, ushort Coun
 ///
 /// <b>이 인터페이스가 있는 이유는 의존 방향 때문이다.</b>
 /// <c>CompiledPlan</c> 은 <c>Npc.Core</c> 에 있고 <c>ActionCatalog</c> 는 <c>Npc.MasterData</c> 에 있는데,
-/// CLAUDE.md §3 의 의존 그래프는 <c>Core → MasterData</c> 를 금지한다.
+/// AGENTS.md §3 의 의존 그래프는 <c>Core → MasterData</c> 를 금지한다.
 /// 그래서 Core 가 필요한 것만 인터페이스로 선언하고 MasterData 가 구현한다.
 /// </summary>
 public interface IPlanVocabulary

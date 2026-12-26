@@ -71,14 +71,14 @@ public sealed class DeployArtifactTests
     [Fact]
     public void Dockerfile_DoesNotBakeGeneratedPlans()
     {
-        // planstore/plans/ 는 생성물이라 커밋도 이미지 포함도 하지 않는다 (CLAUDE.md §6).
+        // planstore/plans/ 는 생성물이라 커밋도 이미지 포함도 하지 않는다 (AGENTS.md §6).
         // pinned/ 는 사람이 검수한 것이라 반드시 들어간다.
         string dockerfile = File.ReadAllText(Path.Combine(s_root, "deploy/Dockerfile"));
 
         Assert.Contains("planstore/pinned/", dockerfile, StringComparison.Ordinal);
         Assert.DoesNotContain("COPY planstore/plans/", dockerfile, StringComparison.Ordinal);
 
-        // dotLLM 은 GPLv3 경계다. 이미지에 넣지 않는다 (CLAUDE.md §2.7).
+        // dotLLM 은 GPLv3 경계다. 이미지에 넣지 않는다 (AGENTS.md §2.7).
         Assert.DoesNotContain("tools/dotllm", dockerfile, StringComparison.OrdinalIgnoreCase);
     }
 

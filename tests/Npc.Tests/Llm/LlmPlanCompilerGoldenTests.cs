@@ -7,7 +7,7 @@ using Npc.Llm;
 namespace Npc.Tests.Llm;
 
 /// <summary>
-/// T2-09 — 실제 LLM 호출. <b>비용이 발생한다.</b> CLAUDE.md §5 에 따라 Golden 카테고리다
+/// T2-09 — 실제 LLM 호출. <b>비용이 발생한다.</b> AGENTS.md §5 에 따라 Golden 카테고리다
 /// (CI 기본 실행에서 빠지고 수동·릴리스 전에만 돈다).
 ///
 /// 골든 테스트는 <b>속성 단언만</b> 쓴다. 정확한 문자열 비교를 하지 않는다 —
@@ -19,7 +19,7 @@ public sealed class LlmPlanCompilerGoldenTests
     /// <summary>docs/12 T2-09 의 완료 조건 — 임의 버킷 20건.</summary>
     private const int SampleSize = 20;
 
-    /// <summary>2,880 과 서로소라 표본이 겹치지 않는다. 난수를 쓰면 재현이 안 된다 (CLAUDE.md §2.3).</summary>
+    /// <summary>2,880 과 서로소라 표본이 겹치지 않는다. 난수를 쓰면 재현이 안 된다 (AGENTS.md §2.3).</summary>
     private const int Stride = 991;
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class LlmPlanCompilerGoldenTests
         LlmEngineOptions engine = LlmPlanCompilerTests.Options.PreferredEngine();
 
         // xunit 2.x 에는 동적 skip 이 없다. 키가 없으면 부를 수 없으므로 그냥 끝낸다 —
-        // 이 카테고리는 어차피 CI 기본 실행에서 빠진다 (CLAUDE.md §5).
+        // 이 카테고리는 어차피 CI 기본 실행에서 빠진다 (AGENTS.md §5).
         if (!engine.IsConfigured)
         {
             return;
@@ -51,7 +51,7 @@ public sealed class LlmPlanCompilerGoldenTests
         LlmEngineOptions engine = LlmPlanCompilerTests.Options.PreferredEngine();
 
         // xunit 2.x 에는 동적 skip 이 없다. 키가 없으면 부를 수 없으므로 그냥 끝낸다 —
-        // 이 카테고리는 어차피 CI 기본 실행에서 빠진다 (CLAUDE.md §5).
+        // 이 카테고리는 어차피 CI 기본 실행에서 빠진다 (AGENTS.md §5).
         if (!engine.IsConfigured)
         {
             return;

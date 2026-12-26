@@ -32,7 +32,7 @@ public sealed record HealthReport(string Status, IReadOnlyList<HealthCheck> Chec
 ///
 /// <b>벽시계를 여기서만 본다.</b> 루프는 <see cref="Beat"/> 를 부를 뿐이고 그것을 초로
 /// 환산하는 것은 호스트다 — 게임 로직에 <c>DateTime</c>·<c>Stopwatch</c> 가 들어가지 않는다
-/// (CLAUDE.md §2.3). <c>Environment.TickCount64</c> 는 단조 증가라 시각 변경에 흔들리지 않는다.
+/// (AGENTS.md §2.3). <c>Environment.TickCount64</c> 는 단조 증가라 시각 변경에 흔들리지 않는다.
 /// </summary>
 public sealed class HealthProbe : ILoopProbe
 {

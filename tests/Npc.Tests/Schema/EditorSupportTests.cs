@@ -117,7 +117,7 @@ public sealed class EditorSupportTests
         Assert.Contains("fallback_plan", snippets, StringComparison.Ordinal);
         Assert.Contains("timeout_s", snippets, StringComparison.Ordinal);
 
-        // duty_hours 없이 Guard·Patrol 을 허용하는 것이 CLAUDE.md §7 의 함정이다 (V12).
+        // duty_hours 없이 Guard·Patrol 을 허용하는 것이 AGENTS.md §7 의 함정이다 (V12).
         Assert.Contains("duty_hours", snippets, StringComparison.Ordinal);
         Assert.Contains("V12", snippets, StringComparison.Ordinal);
 

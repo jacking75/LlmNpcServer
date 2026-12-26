@@ -45,7 +45,7 @@ public sealed class PlanRequestSuffixTests
         // docs/12 §3 의 "개별 NPC 재계획 요청".
         // recent 의 표기만 사양의 예시와 다르다 — 사양은 "ResourceDepleted@mine" 같은 자유 문자열을
         // 썼지만, 플레이어 문자열이 프롬프트에 새는 길을 막기 위해 강타입 열거값만 싣는다
-        // (CLAUDE.md §2.5 · docs/12 §3 주석).
+        // (AGENTS.md §2.5 · docs/12 §3 주석).
         Assert.True(s_data.Items.TryGet("coal", out ItemDef coal));
         Assert.True(s_data.Items.TryGet("coin", out ItemDef coin));
 

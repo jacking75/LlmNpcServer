@@ -61,7 +61,7 @@ public static class Report
     /// <param name="results">판정.</param>
     /// <param name="observation">관찰 기록.</param>
     /// <param name="target">무엇에 붙었는가 (호스트:포트 또는 "게임서버 대역").</param>
-    /// <param name="stamp">회차 시각. <b>밖에서 넣는다</b> — 결정론 때문이다 (CLAUDE.md §7).</param>
+    /// <param name="stamp">회차 시각. <b>밖에서 넣는다</b> — 결정론 때문이다 (AGENTS.md §7).</param>
     public static string Markdown(
         ImmutableArray<CheckResult> results, Observation observation, string target, string stamp)
     {

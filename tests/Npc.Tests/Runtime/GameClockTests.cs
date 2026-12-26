@@ -85,7 +85,7 @@ public sealed class GameClockTests
         Assert.Equal(14_400, clock.TicksPerGameDay);
         Assert.Equal(1_440, clock.TicksPerGameDay / Tick.PerSecond);
 
-        // CLAUDE.md §1 의 --time-scale 600 --days 7
+        // AGENTS.md §1 의 --time-scale 600 --days 7
         var fast = new GameClock(s_data.Buckets, timeScale: 600);
         Assert.Equal(1_440, fast.TicksPerGameDay);
         Assert.Equal(10_080, fast.TicksForGameDays(7));
@@ -132,7 +132,7 @@ public sealed class GameClockTests
         }));
     }
 
-    /// <summary>T1-29 완료 조건 — 게임 로직에 DateTime 이 0 개여야 한다 (CLAUDE.md §2.3).</summary>
+    /// <summary>T1-29 완료 조건 — 게임 로직에 DateTime 이 0 개여야 한다 (AGENTS.md §2.3).</summary>
     [Fact]
     public void Runtime_UsesNoWallClock()
     {

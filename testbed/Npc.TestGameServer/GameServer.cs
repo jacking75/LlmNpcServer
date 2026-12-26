@@ -388,7 +388,7 @@ public sealed class GameServer : IAsyncDisposable
     /// 100ms 페이싱 루프.
     ///
     /// <para>
-    /// <b>벽시계가 여기 있는 것은 규칙 위반이 아니다.</b> CLAUDE.md §2.3 이 금지하는 것은
+    /// <b>벽시계가 여기 있는 것은 규칙 위반이 아니다.</b> AGENTS.md §2.3 이 금지하는 것은
     /// <b>게임 로직</b>의 벽시계다. 실시간에 맞춰 틱을 내보내는 일은 호스트의 몫이고,
     /// <c>Npc.Host</c> 의 펌프도 같은 자리에서 <see cref="Stopwatch"/> 를 쓴다.
     /// </para>

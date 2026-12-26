@@ -8,7 +8,7 @@ public sealed class RetryPolicyTests
     /// <summary>
     /// T3-13 완료 조건 — 지수 백오프 + 지터이고 <b>지터가 결정론</b>이다.
     ///
-    /// <c>Random</c> 을 쓰면 같은 입력이 같은 회차를 내지 못한다 (CLAUDE.md §2.3).
+    /// <c>Random</c> 을 쓰면 같은 입력이 같은 회차를 내지 못한다 (AGENTS.md §2.3).
     /// </summary>
     [Fact]
     public void Backoff_IsExponentialWithJitter()

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- 조립 루트. ASP.NET 호스트 · 메트릭 · 대시보드. CLAUDE.md §3 — 전부 참조한다. -->
+  <!-- 조립 루트. ASP.NET 호스트 · 메트릭 · 대시보드. AGENTS.md §3 — 전부 참조한다. -->
   <PropertyGroup>
     <RootNamespace>Npc.Host</RootNamespace>
     <AssemblyName>Npc.Host</AssemblyName>

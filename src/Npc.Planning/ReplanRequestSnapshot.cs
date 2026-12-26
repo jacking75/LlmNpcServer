@@ -33,7 +33,7 @@ public readonly record struct ReplanRequestSnapshot(WorldFlags Flags, long Queue
 /// 폐기는 손실이 아니다 — 아직 LLM 을 부르지 않았으므로 버리는 것은 낡은 컨텍스트뿐이다.
 ///
 /// <b>배열 셋뿐이고 할당이 0 이다.</b> 쓰기는 틱 루프(인지 스캔·인터럽트), 읽기는 워커 스레드라
-/// <see cref="Volatile"/> 로만 주고받는다 (CLAUDE.md §2.1).
+/// <see cref="Volatile"/> 로만 주고받는다 (AGENTS.md §2.1).
 /// </summary>
 public sealed class ReplanSnapshots
 {

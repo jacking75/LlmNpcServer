@@ -33,7 +33,7 @@ public readonly record struct Impact(
 ///
 /// <para>
 /// <b>프리픽스 해시는 인자로 받는다.</b> 프리픽스 조립은 <c>Npc.Llm</c> 에 있고
-/// <c>Npc.MasterData → Npc.Llm</c> 참조는 CLAUDE.md §3 이 금지한다 —
+/// <c>Npc.MasterData → Npc.Llm</c> 참조는 AGENTS.md §3 이 금지한다 —
 /// <c>PlanStoreValidator.Compare</c> 가 같은 이유로 같은 모양이다.
 /// </para>
 /// </summary>

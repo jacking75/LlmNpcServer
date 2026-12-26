@@ -277,7 +277,7 @@ public sealed class BulkRunner
                         pending.Enqueue((index, retries + 1));
 
                         // 물결 안에서 가장 오래 기다려야 하는 만큼 물러난다.
-                        // 지터는 (버킷 인덱스, 시도) 해시라 결정론이다 (CLAUDE.md §2.3).
+                        // 지터는 (버킷 인덱스, 시도) 해시라 결정론이다 (AGENTS.md §2.3).
                         backoffMs = Math.Max(
                             backoffMs,
                             RetryPolicy.DelayMs(buckets[index].ToIndex(), retries + 1, _options.BackoffMs));

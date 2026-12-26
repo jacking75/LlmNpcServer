@@ -38,12 +38,12 @@ public readonly record struct IndividualPlanRecord(int Npc, int Bucket, string S
 /// 스냅샷 파일 형식 (A-01).
 ///
 /// <b><c>Npc.Wire</c>(MemoryPack)를 쓰지 않는다.</b> <c>Npc.Runtime</c> 은 와이어를 참조할 수 없고
-/// (CLAUDE.md §3), 반대로 이 형식은 링크와 아무 관계가 없다. 자체 이진 형식이 정직하다.
+/// (AGENTS.md §3), 반대로 이 형식은 링크와 아무 관계가 없다. 자체 이진 형식이 정직하다.
 ///
 /// 배치: 매직 <c>NPCS</c> · 형식 버전 · 머리(고정) · 해시 셋(길이 접두 UTF-8) ·
 /// 섹션(SoA 원시 블롭) · 개별 플랜 · 꼬리 CRC32.
 ///
-/// <b>파일에 벽시계를 넣지 않는다</b> (CLAUDE.md §2.3). 파일명의 숫자도 게임 틱이다.
+/// <b>파일에 벽시계를 넣지 않는다</b> (AGENTS.md §2.3). 파일명의 숫자도 게임 틱이다.
 /// </summary>
 public static class SnapshotFile
 {

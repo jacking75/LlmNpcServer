@@ -1,7 +1,7 @@
 using Npc.Contracts;
 
 // <b>Npc.Core 에 둔다.</b> Npc.Llm 이 이것을 읽는데, 의존 그래프상 Npc.Llm 은
-// Npc.Planning 을 참조하지 않는다 (CLAUDE.md §3) — IReplanBudget 이 여기 있는 것과 같은 이유다.
+// Npc.Planning 을 참조하지 않는다 (AGENTS.md §3) — IReplanBudget 이 여기 있는 것과 같은 이유다.
 namespace Npc.Core;
 
 /// <summary>
@@ -30,7 +30,7 @@ public enum ReplanAccount
 /// <summary>
 /// 개체 스필오버 서브 쿼터 (C-07).
 ///
-/// <b>계정을 나누기만 하고 예산 자체는 건드리지 않는다</b> (CLAUDE.md §2.7).
+/// <b>계정을 나누기만 하고 예산 자체는 건드리지 않는다</b> (AGENTS.md §2.7).
 /// 총 캡은 <c>ReplanBudget</c> 이 그대로 지키고, 여기서는 그 안에서 개체 몫의 상한을 본다.
 /// </summary>
 public sealed class SpilloverQuota

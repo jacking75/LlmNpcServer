@@ -20,7 +20,7 @@ public readonly record struct PrefixSection(string Name, int Tokens);
 /// <b>기동 시 1회 조립하고 그 뒤 절대 재조립하지 않는다.</b> 1바이트라도 흔들리면
 /// 프롬프트 캐시가 전면 미적중이 되고 비용이 그대로 튄다 (docs/01 §10.2).
 /// 그래서 이 타입은 불변이고, 재시도 피드백 같은 가변 정보는 서픽스에만 붙는다
-/// (CLAUDE.md §2.5).
+/// (AGENTS.md §2.5).
 ///
 /// 조립 순서 (docs/01 §10.1):
 /// <list type="number">
@@ -33,7 +33,7 @@ public readonly record struct PrefixSection(string Name, int Tokens);
 /// </summary>
 public sealed class PromptPrefix
 {
-    /// <summary>docs/01 §10.1 · CLAUDE.md §2.5 의 캐시 최소 임계. 미달하면 캐시가 아예 안 걸린다.</summary>
+    /// <summary>docs/01 §10.1 · AGENTS.md §2.5 의 캐시 최소 임계. 미달하면 캐시가 아예 안 걸린다.</summary>
     public const int TokenFloor = 4_096;
 
     /// <summary>프롬프트 자산이 있는 하위 폴더 이름.</summary>

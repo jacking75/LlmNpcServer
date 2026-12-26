@@ -6,7 +6,7 @@
     plans/<bucket>.json 을 pinned/<bucket>.json 으로 옮기고 origin 을 Pinned 로 바꾼다.
     승격된 플랜은 PlanStore.SetBucket 이 덮어쓰지 않으므로 재프리베이크에서 살아남는다 (T3-02).
 
-    pinned/ 는 반드시 버전 관리에 올린다. 잃으면 검수 작업이 통째로 날아간다 (CLAUDE.md §6).
+    pinned/ 는 반드시 버전 관리에 올린다. 잃으면 검수 작업이 통째로 날아간다 (AGENTS.md §6).
     이 스크립트는 pinned/ 가 .gitignore 에 걸려 있지 않은지도 확인한다.
 
 .PARAMETER Store
@@ -117,7 +117,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     $ErrorActionPreference = $saved
 
     if ($ignored) {
-        Write-Error "$pinnedDir 이 .gitignore 에 걸려 있다. 승격해도 커밋되지 않는다 (CLAUDE.md §6)."
+        Write-Error "$pinnedDir 이 .gitignore 에 걸려 있다. 승격해도 커밋되지 않는다 (AGENTS.md §6)."
     }
 
     if ("$inRepo".Trim() -eq 'true') {

@@ -73,7 +73,10 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 100 --time-sca
 | 게임 서버 담당 | [연동 계약](docs/reference_link.html), [파이썬 예제](samples/python_gs/README.md) |
 | LLM 담당 | [엔진 연결](docs/llm/README.md), [플랜 검증](docs/llm/VALIDATION.md) |
 | 운영 담당 | [문서 허브](docs/index.html), [보안](docs/security/secrets.md) |
-| 코드 기여자 | [CONTRIBUTING](CONTRIBUTING.md), [CODEMAP](CODEMAP.md) |
+| 코드 기여자 | [기여 안내](CONTRIBUTING.md), [작업 규칙](AGENTS.md), [작업별 파일 표](docs/llm/CONTEXT.md) |
+| 코드를 이해하려는 사람 | [코드 안내서](docs/book/index.html), [기동 흐름](docs/startup_flow.html) |
+| 연동을 시험하는 사람 | [테스트 베드](docs/testbed_guide.html), [이기종 와이어 구현](docs/wire/) |
+| 개발 에이전트 | [작업 규칙](AGENTS.md), [온보딩 팩](docs/llm/SKILL.md), [관리 API 명세](docs/openapi.json) |
 
 ## 라이선스
 

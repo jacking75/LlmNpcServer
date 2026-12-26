@@ -135,7 +135,7 @@ public sealed class LlmPlanCompilerTests
         "V2.UNKNOWN_POI")]
     public async Task Compiler_AlwaysValidates(string response, string expectedCode)
     {
-        // 검증 우회 경로가 없다 — 강제 디코딩을 신뢰하지 않는다 (CLAUDE.md §2.6).
+        // 검증 우회 경로가 없다 — 강제 디코딩을 신뢰하지 않는다 (AGENTS.md §2.6).
         var client = new FakeChatClient(response);
 
         PlanCompileResult result = await CompilerWith(client).CompileAsync(Request(), CancellationToken.None);

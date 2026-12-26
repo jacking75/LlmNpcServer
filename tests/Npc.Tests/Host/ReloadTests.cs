@@ -238,7 +238,7 @@ public sealed class ReloadTests
 
     /// <summary>
     /// <b>리로드 중에도 틱 예산은 그대로다.</b> 로드·검증은 호출자 스레드에서 돌고
-    /// 틱 루프가 하는 일은 참조 읽기뿐이다 (CLAUDE.md §2.1).
+    /// 틱 루프가 하는 일은 참조 읽기뿐이다 (AGENTS.md §2.1).
     /// </summary>
     [Fact]
     public async Task Reload_DoesNotAllocateInTheTickLoop()

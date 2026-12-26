@@ -162,7 +162,7 @@ public sealed class CognitionScheduler
     /// 재계획 우선순위 점수. 네 항의 가중합이다 — 근접 · 노후 · 이탈 · 긴급 (docs/14 §2).
     ///
     /// 계산은 <see cref="ReplanScorer"/>(Npc.Planning) 가 한다. 여기서는 SoA 배열에서
-    /// 네 값을 뽑아 넘기기만 한다 — <c>Npc.Planning</c> 은 <c>NpcStore</c> 를 모른다 (CLAUDE.md §3).
+    /// 네 값을 뽑아 넘기기만 한다 — <c>Npc.Planning</c> 은 <c>NpcStore</c> 를 모른다 (AGENTS.md §3).
     /// </summary>
     private float Score(int npc, CompiledPlan plan, Tick tick) => ReplanScorer.Score(
         new NpcReplanState(

@@ -54,7 +54,7 @@ public sealed class ConformanceBedTests
     /// 대역이 규약을 지킨다. <b>불합격이 하나도 없어야 한다.</b>
     ///
     /// <para>
-    /// 보고서를 <c>docs/measurements/</c> 에 쓴다 — 실측 원자료다 (CLAUDE.md §6).
+    /// 보고서를 <c>docs/measurements/</c> 에 쓴다 — 실측 원자료다 (AGENTS.md §6).
     /// 미판정 항목은 보고서에 그대로 남는다. <b>미판정은 통과가 아니다.</b>
     /// </para>
     /// </summary>

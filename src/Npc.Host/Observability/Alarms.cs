@@ -38,7 +38,7 @@ public enum AlarmKind
     /// <summary>이벤트 시퀀스에 갭이 생겼다 (N6).</summary>
     EventGap,
 
-    /// <summary>틱 루프에서 힙 할당이 생겼다 (CLAUDE.md §2.1).</summary>
+    /// <summary>틱 루프에서 힙 할당이 생겼다 (AGENTS.md §2.1).</summary>
     TickAllocation,
 
     /// <summary>틱 p99 가 예산을 넘었다.</summary>

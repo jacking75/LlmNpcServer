@@ -156,7 +156,7 @@ foreach (Sample sample in samples)
 
 // ── 3. 제시 순서 무작위화 — 시드 고정 ────────────────────────────────
 //
-// Random 을 쓰지 않는다 (CLAUDE.md §2.3). SplitMix 해시로 섞으면 같은 시드에서
+// Random 을 쓰지 않는다 (AGENTS.md §2.3). SplitMix 해시로 섞으면 같은 시드에서
 // 언제나 같은 배치가 나오고, 참가자를 추가할 때 그대로 재현된다.
 Case[] shuffled = [.. cases];
 

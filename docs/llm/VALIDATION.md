@@ -15,13 +15,13 @@
 | `V0` | 필수 파일이 없다. masterdata/ 에 그 파일을 만든다 — 작업 순서는 world_flags → items → actions → zones → pois → archetypes → context_buckets 다. | `docs/reference_masterdata.html` |
 | `V1` | JSON 스키마가 틀렸다. docs/schema/ 의 해당 스키마를 에디터에 물려 필드 이름·타입을 맞춘다. | `docs/reference_masterdata.html#v1` |
 | `V10` | POI 정원이 인구보다 적다. 그 종류의 POI 를 늘리거나 capacity 를 올린다 — 정원이 모자라면 그 아키타입 일부가 일터를 못 얻는다. | `docs/reference_masterdata.html#v10` · `docs/llm/RECIPES/add-item-poi.md` |
-| `V11` | 프롬프트 프리픽스가 토큰 하한(4,096)에 못 미친다. 카탈로그를 줄이지 않는다 — 그 하한은 제공사 프롬프트 캐시의 최소 임계다. | `docs/reference_masterdata.html#v11` · `CLAUDE.md#25` |
-| `V12` | duty_hours 없이 Guard·Patrol 을 허용했다. duty_hours 를 주거나 그 액션을 뺀다 — OnDuty 를 세우는 것은 duty_hours 뿐이라, 없으면 인지 스캔이 매 틱 이탈로 읽어 재계획 큐가 포화한다. | `CLAUDE.md#7` · `docs/reference_masterdata.html#v12` · `docs/llm/RECIPES/add-archetype.md` |
+| `V11` | 프롬프트 프리픽스가 토큰 하한(4,096)에 못 미친다. 카탈로그를 줄이지 않는다 — 그 하한은 제공사 프롬프트 캐시의 최소 임계다. | `docs/reference_masterdata.html#v11` · `AGENTS.md#25` |
+| `V12` | duty_hours 없이 Guard·Patrol 을 허용했다. duty_hours 를 주거나 그 액션을 뺀다 — OnDuty 를 세우는 것은 duty_hours 뿐이라, 없으면 인지 스캔이 매 틱 이탈로 읽어 재계획 큐가 포화한다. | `AGENTS.md#7` · `docs/reference_masterdata.html#v12` · `docs/llm/RECIPES/add-archetype.md` |
 | `V13` | npc_instances.json 의 참조·정원·순찰로가 어긋났다. 손편집은 npc_overrides.json 에 하고 `npc regen` 으로 생성물을 다시 만든다. | `docs/reference_masterdata.html#v13` · `docs/llm/RECIPES/add-archetype.md` |
 | `V14` | 대사 심볼이 dialogue_lines.json 에 없다. 그 파일에 code 를 **뒤에** 추가한다 — 번호를 재배치하면 기존 DialogueId 가 전부 밀린다. | `docs/reference_masterdata.html#v14` |
 | `V15` | 샤드 정의가 잘못됐다. deploy/shards.json 의 존 집합이 겹치지 않고 각 샤드 안에서 존 그래프가 연결돼 있어야 한다. | `docs/reference_masterdata.html#v15` |
 | `V2` | 참조가 깨졌다. 가리키는 id 가 그 파일에 실제로 있는지 확인한다 — 오타이거나, 참조 대상을 아직 추가하지 않았다. | `docs/reference_masterdata.html#v2` |
-| `V3` | code 나 bit 가 겹치거나 비었다. 번호를 재배치하지 말고 **뒤에만** 추가한다 — 프리베이크된 플랜이 통째로 깨진다. 다음 번호는 `npc next-code <파일>` 이 알려 준다. | `docs/reference_masterdata.html#v3` · `CLAUDE.md#24` |
+| `V3` | code 나 bit 가 겹치거나 비었다. 번호를 재배치하지 말고 **뒤에만** 추가한다 — 프리베이크된 플랜이 통째로 깨진다. 다음 번호는 `npc next-code <파일>` 이 알려 준다. | `docs/reference_masterdata.html#v3` · `AGENTS.md#24` |
 | `V4` | 액션 파라미터가 카탈로그와 다르다. actions.json 의 params 정의와 이름·타입·필수 여부를 맞춘다. | `docs/reference_masterdata.html#v4` |
 | `V5` | population_weight 합이 1.0 이 아니다. 한 아키타입에서 떼어 새 아키타입에 준다 — `npc scaffold archetype <id> --from <id> --weight W` 가 재배분 3안을 제안한다. | `docs/reference_masterdata.html#v5` · `docs/llm/RECIPES/add-archetype.md` |
 | `V6` | context_buckets 의 total_keys 가 실제 차원의 곱과 다르다. 아키타입 수 × 시간대 × 지역상태 × 기후로 다시 센다. | `docs/reference_masterdata.html#v6` |

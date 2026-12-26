@@ -47,15 +47,10 @@ public sealed class Resources
     [Description("이 저장소의 용어와 대응 타입 (docs/llm/GLOSSARY.md).")]
     public string Glossary() => Read("docs/llm/GLOSSARY.md");
 
-    /// <summary>작업 지도 (CODEMAP).</summary>
-    [McpServerResource(UriTemplate = "npc://codemap", Name = "codemap", MimeType = "text/markdown")]
-    [Description("무엇을 하려면 어디를 여는가 — 작업별 파일 지도 (CODEMAP.md).")]
-    public string CodeMap() => Read("CODEMAP.md");
-
-    /// <summary>절대 규칙 (CLAUDE.md).</summary>
+    /// <summary>절대 규칙 (AGENTS.md).</summary>
     [McpServerResource(UriTemplate = "npc://rules", Name = "rules", MimeType = "text/markdown")]
-    [Description("이 저장소의 절대 규칙 — 틱 루프·계약·결정론·마스터데이터·프롬프트 (CLAUDE.md).")]
-    public string Rules() => Read("CLAUDE.md");
+    [Description("이 저장소의 절대 규칙 — 틱 루프·계약·결정론·마스터데이터·프롬프트 (AGENTS.md).")]
+    public string Rules() => Read("AGENTS.md");
 
     /// <summary>JSON 스키마 하나 (E-02).</summary>
     /// <param name="name">스키마 파일 이름(확장자 없이). 예: actions · npc_overrides.</param>

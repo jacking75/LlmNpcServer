@@ -11,7 +11,7 @@ namespace Npc.Llm;
 /// <summary>엔진 종류. 비용 계산과 캐시 판정 방식이 갈린다.</summary>
 public enum LlmEngineKind
 {
-    /// <summary>dotLLM (별도 프로세스 · OpenAI 호환). <b>GPLv3 — 인프로세스 임베딩 금지</b> (CLAUDE.md §2.7).</summary>
+    /// <summary>dotLLM (별도 프로세스 · OpenAI 호환). <b>GPLv3 — 인프로세스 임베딩 금지</b> (AGENTS.md §2.7).</summary>
     DotLlm = 0,
 
     /// <summary>llama.cpp 계열 로컬 서버 (LM Studio 등).</summary>
@@ -34,7 +34,7 @@ public enum LlmEngineKind
 /// <param name="OutputUsdPerMTok">출력 100만 토큰당 단가(USD).</param>
 /// <param name="SuffixTag">
 /// 서픽스 끝에 붙는 엔진 전용 꼬리표 (Qwen3 의 <c>/no_think</c> 같은 것).
-/// <b>프리픽스는 절대 건드리지 않는다</b> — 캐시가 깨진다 (CLAUDE.md §2.5).
+/// <b>프리픽스는 절대 건드리지 않는다</b> — 캐시가 깨진다 (AGENTS.md §2.5).
 /// </param>
 /// <param name="Temperature">시도 1의 temperature. 재시도는 +0.2 다 (docs/12 §6).</param>
 /// <param name="MaxOutputTokens">출력 상한. 플랜 하나는 300~700 토큰이다.</param>
@@ -329,7 +329,7 @@ internal sealed partial class LlmJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// 로컬(dotLLM · llama.cpp)과 외부를 <b>같은 <see cref="IChatClient"/> 코드 경로</b>로 부른다.
-/// docs/10 §2 T0-2 · CLAUDE.md §2.7.
+/// docs/10 §2 T0-2 · AGENTS.md §2.7.
 ///
 /// 제공사 SDK(<c>OpenAI</c>)를 아는 곳은 이 파일 하나뿐이다 —
 /// <c>Npc.Llm</c> 밖에서 제공사 SDK 를 직접 부르면 티어 라우팅(W9)이 성립하지 않는다.

@@ -68,7 +68,7 @@ public sealed class ReviewToolTests
     /// <summary>
     /// T3-19 완료 조건 — <c>.gitignore</c> 가 <c>planstore/pinned/</c> 를 무시하지 않는다.
     ///
-    /// 무시되면 승격해도 커밋되지 않아 검수 작업이 조용히 사라진다 (CLAUDE.md §6).
+    /// 무시되면 승격해도 커밋되지 않아 검수 작업이 조용히 사라진다 (AGENTS.md §6).
     /// 생성물인 <c>plans/</c>·<c>rejected/</c> 는 반대로 무시되어야 한다.
     /// </summary>
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ReviewToolTests
         Assert.DoesNotContain("planstore/pinned/", lines);
         Assert.DoesNotContain("pinned/", lines);
 
-        // manifest 도 커밋 대상이다 (docs/03 §7 · CLAUDE.md §6).
+        // manifest 도 커밋 대상이다 (docs/03 §7 · AGENTS.md §6).
         Assert.DoesNotContain("planstore/manifest.json", lines);
     }
 

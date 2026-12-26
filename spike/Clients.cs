@@ -34,7 +34,7 @@ internal enum EngineKind
 /// <param name="OutputUsdPerMTok">출력 100만 토큰당 단가 (USD).</param>
 /// <param name="SuffixTag">
 /// 서픽스 끝에 붙는 엔진 전용 꼬리표. Qwen3 의 `/no_think` 처럼 모델별 스위치를 넣는 자리다.
-/// **프리픽스는 절대 건드리지 않는다** — 캐시가 깨진다 (CLAUDE.md §2.5).
+/// **프리픽스는 절대 건드리지 않는다** — 캐시가 깨진다 (AGENTS.md §2.5).
 /// </param>
 internal sealed record EngineSpec(
     string Id,

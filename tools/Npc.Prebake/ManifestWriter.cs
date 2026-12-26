@@ -16,7 +16,7 @@ namespace Npc.Prebake;
 ///
 /// <para>
 /// <b>생성 시각은 밖에서 온다.</b> 이 클래스도 <see cref="Manifest"/> 도 시계를 부르지 않는다
-/// (CLAUDE.md §2.3 · docs/13 §8 의 "흔한 실수" 표).
+/// (AGENTS.md §2.3 · docs/13 §8 의 "흔한 실수" 표).
 /// </para>
 /// </summary>
 public static class ManifestWriter

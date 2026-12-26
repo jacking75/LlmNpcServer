@@ -51,7 +51,7 @@ public sealed class GlobalIdTests
 
     /// <summary>
     /// <b>용량 밖·0 은 묶지 않는다.</b> 0 은 "없음" 이고, 용량 밖은 틱 루프에서 배열을
-    /// 늘릴 수 없으므로 (CLAUDE.md §2.1) 거절만이 유일한 선택지다.
+    /// 늘릴 수 없으므로 (AGENTS.md §2.1) 거절만이 유일한 선택지다.
     /// </summary>
     [Fact]
     public void Map_RefusesZeroAndOutOfRange()

@@ -58,7 +58,7 @@ public static class ContractVersion
 /// 기능 비트 (B-01). 게임서버가 지원하는 것만 켜서 보낸다.
 ///
 /// <b>비트는 재배치하지 않는다.</b> 마스터데이터의 <c>code</c>·<c>bit</c> 와 같은 규칙이다
-/// (CLAUDE.md §2.4) — 추가는 뒤에만.
+/// (AGENTS.md §2.4) — 추가는 뒤에만.
 ///
 /// NPC 서버는 켜진 비트에 맞춰 동작을 바꾼다. 예를 들어 <see cref="Auth"/> 가 꺼져 있으면
 /// v1 처럼 인증 없이 붙는다 — 단 <c>--link-require-auth</c> 면 거절한다.

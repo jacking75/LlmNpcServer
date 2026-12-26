@@ -9,7 +9,7 @@ using Npc.MasterData;
 namespace Npc.Tests.Llm;
 
 /// <summary>
-/// T2-05 — 프리픽스 불변성. docs/01 §10.2 · CLAUDE.md §2.5.
+/// T2-05 — 프리픽스 불변성. docs/01 §10.2 · AGENTS.md §2.5.
 ///
 /// <b>리스크 R11(캐시 미적중)의 탐지 장치다.</b> 프리픽스가 1바이트라도 흔들리면
 /// 프롬프트 캐시가 전면 미적중이 되고 비용이 그대로 튄다.

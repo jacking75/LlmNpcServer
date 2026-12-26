@@ -14,7 +14,7 @@
     3. dotnet test --filter "Category!=Golden&Category!=Gate&Category!=Load"
        Golden 은 LLM 호출·비용이 발생하고,
        Gate  는 실측 산출물이 없으면 실패하도록 만든 항목이며,
-       Load  는 수 분이 걸리고 docs/measurements/*.csv 를 덮어쓴다 (CLAUDE.md §5 — 야간).
+       Load  는 수 분이 걸리고 docs/measurements/*.csv 를 덮어쓴다 (AGENTS.md §5 — 야간).
     4. npc validate        마스터데이터 V1~V13 + 로더 + 파생물 신선도
     5. npc regen --check   파생물이 낡았으면 실패 (F-04)
     6. check_wire_reference.ps1  참조 코덱(python·C++)이 골든 바이트와 맞는가 (B-03)

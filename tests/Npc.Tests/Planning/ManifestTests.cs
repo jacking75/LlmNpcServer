@@ -18,7 +18,7 @@ public sealed class ManifestTests
     /// T3-05 완료 조건 — 소스에 <c>DateTime.Now</c>/<c>UtcNow</c> 가 하나도 없다.
     ///
     /// manifest 에 벽시계를 섞으면 같은 입력이 같은 파일을 내지 못해 리플레이가 깨진다
-    /// (CLAUDE.md §2.3 · docs/13 §8 의 "흔한 실수" 표).
+    /// (AGENTS.md §2.3 · docs/13 §8 의 "흔한 실수" 표).
     /// </summary>
     [Fact]
     public void Manifest_HasNoDateTimeNow()

@@ -85,7 +85,7 @@ public sealed class EvalOptionsTests
     }
 
     /// <summary>
-    /// <b>심사원 프롬프트에 플레이어 문자열이 들어갈 자리가 없다</b> (CLAUDE.md §2.5).
+    /// <b>심사원 프롬프트에 플레이어 문자열이 들어갈 자리가 없다</b> (AGENTS.md §2.5).
     /// 보는 것은 버킷 좌표·goal·액션 시퀀스뿐이고 전부 우리 어휘다.
     /// </summary>
     [Fact]

@@ -257,7 +257,7 @@ public sealed class DryRunValidatorTests
 
     /// <summary>
     /// T2-14 — 드라이런 경로에 시각·난수원이 없어야 한다.
-    /// "새 Random 을 만들지 않는다"는 규칙은 주석이 아니라 검사로 지킨다 (CLAUDE.md §2.3).
+    /// "새 Random 을 만들지 않는다"는 규칙은 주석이 아니라 검사로 지킨다 (AGENTS.md §2.3).
     /// </summary>
     [Theory]
     [InlineData("src/Npc.Sim/SimWorld.Minimal.cs")]

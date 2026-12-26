@@ -16,7 +16,7 @@ namespace Npc.Host.Replan;
 /// <c>Interlocked.Increment</c> 하나이고 이미 거기 있다.
 ///
 /// 품질은 항상 <see cref="PlanQuality.Archetype"/> 이라 티어 라우터가 T2(외부·고품질)로 보낸다 —
-/// 한 버킷을 수천 NPC 가 공유하므로 품질에 투자할 값이 있다 (CLAUDE.md §8).
+/// 한 버킷을 수천 NPC 가 공유하므로 품질에 투자할 값이 있다 (AGENTS.md §8).
 ///
 /// <b>시나리오 B 의 "캐시 미스 버킷만 LLM 호출" 이 이 공급원이다.</b> 존이 War 로 바뀌면
 /// <c>*.War.*</c> 버킷을 찾는 조회가 몰리고, 그중 미생성인 것만 여기로 올라온다 —
@@ -97,7 +97,7 @@ internal sealed class BucketReplanSource : IReplanSource
     public bool TryTake(Tick now, out ReplanJob job)
     {
         // 미스가 가장 많은 미생성 버킷을 고른다. 동점이면 인덱스 오름차순 — 순서가 흔들리면
-        // 회차마다 다른 버킷이 채워져 캐시 히트율 비교가 불가능해진다 (CLAUDE.md §2.3).
+        // 회차마다 다른 버킷이 채워져 캐시 히트율 비교가 불가능해진다 (AGENTS.md §2.3).
         while (TryPickHottest(now, out int index))
         {
             if (Interlocked.CompareExchange(ref _claim[index], InFlight, Idle) != Idle)

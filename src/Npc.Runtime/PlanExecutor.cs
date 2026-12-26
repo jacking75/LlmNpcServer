@@ -8,7 +8,7 @@ namespace Npc.Runtime;
 /// <summary>
 /// 플랜 스텝을 실행하고 명령을 발행한다. docs/03 §6.
 ///
-/// SoA 배열을 순서대로 훑는다. <b>루프 안에 <c>await</c> 도 LINQ 도 문자열 보간도 없다</b> (CLAUDE.md §2.1).
+/// SoA 배열을 순서대로 훑는다. <b>루프 안에 <c>await</c> 도 LINQ 도 문자열 보간도 없다</b> (AGENTS.md §2.1).
 /// 명령 버퍼는 사전 할당이고, 발행 경로의 할당은 0 이다.
 /// </summary>
 public sealed class PlanExecutor

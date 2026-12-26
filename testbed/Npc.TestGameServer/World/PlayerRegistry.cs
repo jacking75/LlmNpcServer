@@ -533,7 +533,7 @@ public sealed class PlayerRegistry
     /// 그 사이에는 그쪽을 향해 걷는다.
     ///
     /// <para>
-    /// <b>난수를 쓰지 않는다</b> (CLAUDE.md §2.3). <c>PlanHash.Mix(seed, bot, tick/20)</c> 하나로
+    /// <b>난수를 쓰지 않는다</b> (AGENTS.md §2.3). <c>PlanHash.Mix(seed, bot, tick/20)</c> 하나로
     /// 정해지므로 같은 시드는 같은 위치열을 낸다 — 데모를 두 번 돌려 비교할 수 있어야 한다.
     /// </para>
     ///

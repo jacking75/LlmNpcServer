@@ -14,7 +14,7 @@ public readonly record struct CodeViolation(string File, string Path, string Det
 /// <c>code</c>·<c>bit</c> 재배치를 거절한다 (H12).
 ///
 /// <para>
-/// <b>CLAUDE.md §2.4 가 "절대 재배치하지 않는다" 라고 쓰고 Studio 사이드바도 그렇게 약속하지만,
+/// <b>AGENTS.md §2.4 가 "절대 재배치하지 않는다" 라고 쓰고 Studio 사이드바도 그렇게 약속하지만,
 /// 강제하는 코드가 없었다.</b> 원문 편집기에서 두 직업의 <c>code</c> 를 맞바꾸면 V1(중복)도
 /// 로더도 통과한다 — 번호는 둘 다 유일하기 때문이다. 그런데 프리베이크 2,880건의 파일 이름과
 /// NPC 명단의 직업, 거리표의 첨자가 전부 그 번호 위에 있다. 조용히 어긋난다.

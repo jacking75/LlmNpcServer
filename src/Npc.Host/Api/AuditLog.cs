@@ -30,7 +30,7 @@ public readonly record struct AuditEntry(
 /// </para>
 ///
 /// <para>
-/// <b>시각은 게임 틱이다</b> (CLAUDE.md §2.3). 리플레이·스냅샷과 같은 좌표계여야
+/// <b>시각은 게임 틱이다</b> (AGENTS.md §2.3). 리플레이·스냅샷과 같은 좌표계여야
 /// "이 틱에 무엇이 있었나" 를 맞춰 볼 수 있다.
 /// </para>
 /// </summary>

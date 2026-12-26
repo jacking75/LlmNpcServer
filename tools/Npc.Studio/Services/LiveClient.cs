@@ -38,7 +38,7 @@ public sealed record LiveSnapshot(bool Connected, string Message, ImmutableArray
 /// 실행 중인 NPC 서버를 본다 (T28).
 ///
 /// <para>
-/// <b><c>Npc.Host</c> 를 참조하지 않는다</b> (CLAUDE.md §3). B-08 대시보드 엔드포인트를
+/// <b><c>Npc.Host</c> 를 참조하지 않는다</b> (AGENTS.md §3). B-08 대시보드 엔드포인트를
 /// <see cref="HttpClient"/> 로 부를 뿐이고, 응답 모양의 정답은 <c>docs/openapi.json</c> 이다.
 /// </para>
 ///

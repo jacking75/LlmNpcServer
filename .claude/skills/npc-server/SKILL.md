@@ -27,7 +27,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 | 플랜 검증·수선·설명 | `plan_validate` · `plan_repair` · `plan_narrate` |
 | 버킷 상태 | `bucket_status` |
 | 돌고 있는 서버 | `server_status` · `server_metrics` · `server_npc` · `server_npcs` |
-| 규칙·문서 찾기 | `docs_search` · 리소스 `npc://context`·`npc://rules`·`npc://codemap` |
+| 규칙·문서 찾기 | `docs_search` · 리소스 `npc://context`·`npc://rules` |
 
 **고친 뒤에는 반드시 `masterdata_validate` 를 부른다.** 순서는 아래 "작업 순서" 와 같다.
 
@@ -36,11 +36,10 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 
 ## 먼저 읽는다
 
-1. `docs/llm/CONTEXT.md` — 3,000토큰 압축 컨텍스트. **이것부터 읽는다**
-2. `CODEMAP.md` — 무엇을 하려면 어디를 여는가
-3. 해당 작업의 `docs/llm/RECIPES/*.md`
+1. `docs/llm/CONTEXT.md` — 3,000토큰 압축 컨텍스트. **이것부터 읽는다** (§4 가 작업별 파일 표다)
+2. 해당 작업의 `docs/llm/RECIPES/*.md`
 
-`src/` 96파일 21,000줄을 훑지 않는다. CODEMAP 에서 줄을 찾아 거기 적힌 파일만 연다.
+`src/` 96파일 21,000줄을 훑지 않는다. CONTEXT §4 에서 줄을 찾아 거기 적힌 파일만 연다.
 
 ## 작업 순서
 
@@ -76,7 +75,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 - **생성물 직접 편집** — `prompt/` · `npc_instances.json` · `poi_distances.bin` ·
   `docs/schema/` · `docs/llm/VALIDATION.md`
 - **검증을 건너뛴 플랜**을 런타임에 올리기
-- 틱 루프에 `await`·LINQ·힙 할당·`lock`·`DateTime` (`CLAUDE.md` §2.1)
+- 틱 루프에 `await`·LINQ·힙 할당·`lock`·`DateTime` (`AGENTS.md` §2.1)
 
 ## 판정은 도구가 한다
 
