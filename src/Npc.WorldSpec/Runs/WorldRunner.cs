@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Npc.Contracts;
 using Npc.MasterData;
 using Npc.WorldSpec.Diagnostics;
 using Npc.WorldSpec.Scenarios;
@@ -32,8 +33,8 @@ public sealed record RunRequest
     /// <summary>배속. 없으면 시나리오가 기준으로 삼은 것, 세계의 것, 600 순이다.</summary>
     public int? TimeScale { get; init; }
 
-    /// <summary>게임 일수.</summary>
-    public int Days { get; init; } = 1;
+    /// <summary>게임 일수. 없으면 시나리오의 마지막 기대까지, 기대에 끝이 없으면 하루다.</summary>
+    public int? Days { get; init; }
 
     /// <summary>서버 출력 한 줄마다 부른다.</summary>
     public Action<string>? OnLine { get; init; }
@@ -74,12 +75,13 @@ public static class WorldRunner
 
             int timeScale = request.TimeScale ?? request.Scenario?.Script.TimeScale ?? request.Target.TimeScale ?? 600;
             string log = Path.Combine(output, RunFiles.Log);
+            int days = request.Days ?? DaysFor(request.Scenario, timeScale);
 
             ServerResult result = await ServerProcess.RunAsync(
                 new ServerRun
                 {
                     Server = request.Server,
-                    Arguments = ArgumentsFor(request, output, sandbox, scenario, timeScale),
+                    Arguments = ArgumentsFor(request, output, sandbox, scenario, timeScale, days),
                     WorkingDirectory = sandbox,
                     LogPath = log,
                     IsolateEnvironment = true,
@@ -209,8 +211,17 @@ public static class WorldRunner
         }
     }
 
+    /// <summary>기대를 전부 판정할 수 있는 날수. 모자라면 뒤쪽 기대가 판정되지 못해 이유 없이 실패한다.</summary>
+    private static int DaysFor(ScenarioFile? scenario, int timeScale)
+    {
+        long last = scenario?.Script.Expectations.Select(e => e.ToTick ?? e.FromTick).DefaultIfEmpty().Max() ?? 0;
+        long ticksPerDay = 24L * 3600 * Tick.PerSecond / timeScale;
+
+        return (int)Math.Max(1, (last + ticksPerDay - 1) / Math.Max(1, ticksPerDay));
+    }
+
     private static ImmutableArray<string> ArgumentsFor(
-        RunRequest request, string output, string sandbox, string? scenario, int timeScale)
+        RunRequest request, string output, string sandbox, string? scenario, int timeScale, int days)
     {
         RunTarget target = request.Target;
         var arguments = ImmutableArray.CreateBuilder<string>();
@@ -222,7 +233,7 @@ public static class WorldRunner
         AddCommon(
             arguments, sandbox, Path.Combine(output, RunFiles.Summary), target.Masterdata, target.Planstore,
             request.Seed ?? target.Seed ?? 42, request.Npcs ?? target.Npcs ?? 100, timeScale,
-            target.StartHour ?? 6, request.Days);
+            target.StartHour ?? 6, days);
 
         if (scenario is not null)
         {

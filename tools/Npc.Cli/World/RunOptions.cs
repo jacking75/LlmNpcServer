@@ -10,7 +10,7 @@ namespace Npc.Cli.World;
 
 /// <summary><c>test</c> 와 <c>preview</c> 가 같이 받는 옵션. 회차 하나를 돌리는 길이 하나다.</summary>
 internal sealed record RunOptions(
-    RunTarget Target, ServerLocation Server, int? Seed, int? Npcs, int? TimeScale, int Days, string Reports)
+    RunTarget Target, ServerLocation Server, int? Seed, int? Npcs, int? TimeScale, int? Days, string Reports)
 {
     /// <summary>값을 받는 옵션.</summary>
     public static readonly string[] Options =
@@ -40,7 +40,7 @@ internal sealed record RunOptions(
         return new RunOptions(
             target,
             ServerLocator.Find(context.Option("--server")),
-            seed, npcs, timeScale, days ?? 1,
+            seed, npcs, timeScale, days,
             Path.Combine(home, WorldFolder.Reports));
     }
 
