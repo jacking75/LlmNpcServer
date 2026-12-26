@@ -242,7 +242,13 @@ public sealed class EventApplier
 
             case GameEventKind.NpcInventoryChanged:
                 ApplyInventory(npc, ev.Item, ev.Amount);
-                CompleteStep(npc, ev.Correlation);
+
+                // 상관이 없으면 요청에 대한 답이 아니라 게임이 알린 사실이다. 낡은 응답으로 세지 않는다.
+                if (ev.Correlation != CorrelationTable.None)
+                {
+                    CompleteStep(npc, ev.Correlation);
+                }
+
                 break;
 
             case GameEventKind.PlayerProximity:
