@@ -923,6 +923,10 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <li><strong>재지 않은 것</strong> — 다른 모델, 60명을 넘는 회차, TCP 로 붙은 게임서버, 1배속, 플랜이 사람에게 그럴듯한가. 루프백은 한 회차뿐이다.</li>
       </ul>
 
+      <p><strong>플랜 굽기.</strong> <code>npc world init --preset village</code> 의 마을 하나를 같은 모델로 전부 구웠다. 360건 가운데 352건(97.8%)이 검증을 통과했고 331건은 첫 답이었다. 7건은 이웃 버킷의 플랜을, 1건은 폴백을 쓴다. 통과한 352건은 모의 실행도 전부 통과했다. 221초에 $0.80 이고 한 건에 $0.0022 다. 떨어진 8건은 <code>V3.DEGENERATE</code> 여섯(전부 경비병), <code>V4.TIMEOUT</code> 과 <code>V4.OSCILLATION</code> 하나씩이다. 버킷마다의 결과는 <code>docs/measurements/v2/claude_bake.jsonl</code> 이다.</p>
+      <p>구운 플랜을 얹고 LLM 없이 게임 이틀을 돌리면 60명 모두의 하루가 폴백만 쓴 회차와 달라진다. 명령이 1,320건에서 3,996건으로 늘고 시장 · 선술집 · 밭 · 성문을 더 오간다. 먹기 · 마시기 489건이 실패했는데 플랜이 아니라 루프백 대역의 초기 소지품 탓이다(아래 한계). <strong>하루가 더 그럴듯해졌는지는 재지 않았다.</strong></p>
+      <p>두 측정 모두 Claude 의 OpenAI 호환 경로를 썼다. 이 경로는 프리픽스 캐시를 지원하지 않아 입력 전부를 제값으로 냈다. 이 모델은 1 보다 낮은 <code>temperature</code> 를 거절하므로 엔진 설정에 <code>1.0</code> 을, 생각하는 토큰까지 담도록 <code>max_output_tokens</code> 에 <code>4096</code> 을 적었다.</p>
+
       <h3 id="v2-limits">알려진 한계</h3>
       <p>아래 둘은 LLM 을 <strong>켠</strong> 회차에서만 드러난다. LLM 을 끄면 재계획 요청을 처리하지 않으므로 행동에 영향이 없다 — 이탈 판정을 바꿔 돌려도 <code>link.jsonl</code> 의 해시가 같았고(60명, 5,000명), 아래의 간격을 넣기 전과 뒤의 60명 이틀은 <code>--decisions</code> 기록까지 바이트가 같다.</p>
       <h4>인지 스캔이 거의 모든 NPC 를 이탈로 본다</h4>
