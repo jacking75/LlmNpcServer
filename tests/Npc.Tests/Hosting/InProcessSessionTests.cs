@@ -31,6 +31,22 @@ public sealed class InProcessSessionTests
     }
 
     /// <summary>
+    /// 한 프로세스의 두 세계는 킬 스위치를 나눠 쓰지 않는다.
+    /// 기본값이 프로세스에 하나뿐인 객체라, 한 세계를 끊으면 옆 세계도 끊겼다.
+    /// </summary>
+    [Fact]
+    public void KillSwitch_StopsOnlyItsOwnWorld()
+    {
+        NpcRuntimeCore one = Core();
+        NpcRuntimeCore other = Core();
+
+        one.Plans.Switches.Fire(Npc.Core.KillSwitchTarget.PlanStore);
+
+        Assert.True(one.Plans.Switches.AnyFired);
+        Assert.False(other.Plans.Switches.AnyFired);
+    }
+
+    /// <summary>
     /// 시간대 경계를 게임이 따로 알리지 않아도 근무 플래그가 바뀐다.
     /// 안 바뀌면 위병이 첫 시간대의 근무 상태로 하루를 보내고 아무 오류가 없다.
     /// </summary>

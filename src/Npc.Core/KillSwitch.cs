@@ -41,9 +41,6 @@ public sealed class KillSwitchState
 {
     private int _fired;
 
-    /// <summary>아무것도 끊기지 않은 상태. 공유해도 안전하다 — 읽기만 한다.</summary>
-    public static KillSwitchState None { get; } = new();
-
     /// <summary>하나라도 끊겼는가.</summary>
     public bool AnyFired => Volatile.Read(ref _fired) != 0;
 

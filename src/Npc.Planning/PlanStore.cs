@@ -374,9 +374,9 @@ public sealed class PlanStore
     /// <b>끊겨도 <see cref="Resolve"/> 는 여전히 null 을 반환하지 않는다</b> —
     /// 시나리오 C 3단계가 "폴백 40개만으로 5,000 NPC 가 도는가"를 보는 것이고,
     /// 그 성질이 여기서 깨지면 NPC 가 멈춘다 (AGENTS.md §2.6).
-    /// 기본값은 아무것도 끊기지 않은 <see cref="KillSwitchState.None"/> 이다.
+    /// 기본값은 아무것도 끊기지 않은 <b>제 것</b>이다. 나눠 쓰면 한 프로세스의 다른 세계도 같이 끊긴다.
     /// </summary>
-    public KillSwitchState Switches { get; set; } = KillSwitchState.None;
+    public KillSwitchState Switches { get; set; } = new();
 
     /// <summary>
     /// 버킷 → 플랜. <b>절대 null 이 아니다.</b>

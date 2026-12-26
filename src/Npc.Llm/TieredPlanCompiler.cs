@@ -128,9 +128,9 @@ public sealed class TieredPlanCompiler : IPlanCompiler
 
     /// <summary>
     /// 킬스위치 상태 (T5-08 · docs/15 §4). 시나리오 러너가 세우고 이 라우터가 읽는다.
-    /// 기본값은 아무것도 끊기지 않은 상태다.
+    /// 기본값은 아무것도 끊기지 않은 <b>제 것</b>이다. 나눠 쓰면 한 세계를 끊을 때 다른 세계도 끊긴다.
     /// </summary>
-    public KillSwitchState Switches { get; init; } = KillSwitchState.None;
+    public KillSwitchState Switches { get; init; } = new();
 
     /// <summary>
     /// T1 자리에 <b>제 엔진</b>이 들어 있는가 (T5-21).
