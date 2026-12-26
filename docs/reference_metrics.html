@@ -835,6 +835,23 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <li>자유 주행은 답이 한 틱 늦다. 600배속에서는 한 틱이 게임 시간 1분이라 짧은 마감을 넘겨 시간 초과가 게임 하루에 4만 7천~5만 건 났고(원자료는 남기지 않았다), 60배속에서는 0 건이었다.</li>
         <li>서버의 틱 p99 와 이 표는 프로세스와 게임 쪽 대역이 달라 바로 견주지 않는다.</li>
       </ul>
+
+      <h3 id="v2-limits">알려진 한계</h3>
+      <p>아래 둘은 LLM 을 <strong>켠</strong> 회차에서만 드러난다. LLM 을 끄면 재계획 요청을 처리하지 않으므로 행동에 영향이 없다 — 이탈 판정을 바꿔 돌려도 <code>link.jsonl</code> 의 해시가 같았다(60명, 5,000명).</p>
+      <h4>인지 스캔이 거의 모든 NPC 를 이탈로 본다</h4>
+      <p>이탈 판정은 플랜 전체의 전제조건을 지금 상태와 한꺼번에 견준다. 플랜을 컴파일할 때 이동이 도착해서 세우는 장소 플래그를 세지 않으므로, 집과 일터를 오가는 플랜은 <code>AtHome</code> 과 <code>AtWorkplace</code> 를 동시에 요구하게 되어 어디에 있든 걸린다. 구운 플랜(<code>75a41c7f</code>) 242개 중 151개, 폴백 플랜 40개 중 23개가 그렇다. v1 부터 있던 동작이다.</p>
+      <p>그래서 이탈은 플랜이 정말 어긋난 NPC 를 골라내지 못하고, 예산이 거의 모든 NPC 에게 나뉘어 쓰인다. 인터럽트가 청한 재계획은 따로 앞세우므로 여기에 묻히지 않는다. 아래는 표본 마을 60명 · 600배속 · 게임 하루를 로컬 가짜 엔진(폴백 플랜을 1초 뒤에 돌려준다)으로 돌린 값이다. <strong>조건마다 한 회차뿐이고 진짜 모델로는 잰 적이 없다.</strong> 실패의 재시도 간격을 넣기(V2-912) 전의 빌드라 명령 수는 지금과 다를 수 있다.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>조건</th><th class="num">이탈로 본 스캔 / 86,400</th><th class="num">LLM 호출</th><th class="num">재계획으로 바뀐 플랜</th><th class="num">명령</th></tr></thead>
+        <tbody>
+          <tr><td>LLM 끔</td><td class="num">86,400</td><td class="num">0</td><td class="num">0</td><td class="num">660</td></tr>
+          <tr><td>LLM 켬 — 지금의 판정</td><td class="num">86,400</td><td class="num">93</td><td class="num">33</td><td class="num">780</td></tr>
+          <tr><td>LLM 켬 — 도착이 세우는 플래그를 세어 본 실험</td><td class="num">56,353</td><td class="num">62</td><td class="num">57</td><td class="num">901</td></tr>
+        </tbody>
+      </table></div>
+      <p>실험은 제품에 넣지 않았다. 도착을 세어도 이탈의 65% 가 남으며, 나머지가 무엇 때문인지는 가르지 않았다.</p>
+      <h4>LLM 을 켜고 <code>--decisions</code> 를 쓰면 기록이 빨리 커진다</h4>
+      <p>예산에 막힌 요청도 하나마다 <code>PlanRejected</code>(<code>budget_exhausted</code>) 한 줄을 남긴다. 위의 60명 · 게임 하루 회차에서 85,760줄이었다. 오래 돌릴 때는 기록을 켜 둘 구간을 정한다.</p>
     </section>
 
     <p class="footer">LlmNpcServer — 실측 데이터 레퍼런스 · 측정 2026-07-25 ~ 07-28 KST</p>
