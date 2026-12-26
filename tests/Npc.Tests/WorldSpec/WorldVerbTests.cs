@@ -103,6 +103,24 @@ public sealed class WorldVerbTests : IDisposable
     }
 
     /// <summary>
+    /// <c>run</c> 이 주소를 적는 순간에 <c>inspect</c> 가 읽어도 실패하지 않는다. 공유 위반이 W602 로 새어 나가
+    /// 출력에서 <c>server</c> 가 통째로 빠진 적이 있다.
+    /// </summary>
+    [Fact]
+    public void ServerFileInUse_DoesNotFailInspect()
+    {
+        using var world = new WorldFixture();
+        WorldBuild build = world.Build();
+        new LiveServer("http://127.0.0.1:1", build.Manifest.ContentHash, 0).Write(world.Directory);
+
+        using FileStream held = File.Open(LiveServer.PathOf(world.Directory), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        (int code, string output, string error) = DiagnosticCatalogTests.Run("world", "inspect", world.Directory, "--json");
+
+        Assert.True(code == 0, error);
+        Assert.False((bool)JsonNode.Parse(output)!["server"]!["running"]!);
+    }
+
+    /// <summary>
     /// 직업의 인원을 늘리면 뒤 직업의 번호가 밀린다. 게임이 번호를 저장해 두었으면 깨지는 변경이라 말해 준다.
     /// 견주기만 하고 폴더는 그대로다.
     /// </summary>

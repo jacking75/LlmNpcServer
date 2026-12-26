@@ -87,7 +87,7 @@ internal static class RunVerb
                         if (url is null && line.StartsWith(DashboardLine, StringComparison.Ordinal))
                         {
                             url = new Uri(line[DashboardLine.Length..]).GetLeftPart(UriPartial.Authority);
-                            new LiveServer(url, build.Manifest.ContentHash, Shard: 0).Write(directory);
+                            Announce(new LiveServer(url, build.Manifest.ContentHash, Shard: 0), directory);
                             context.Say($"지도: {url}/dashboard  (멈추려면 Ctrl+C)");
                         }
                     },
@@ -97,7 +97,7 @@ internal static class RunVerb
         finally
         {
             Console.CancelKeyPress -= onCancel;
-            File.Delete(LiveServer.PathOf(directory));
+            LiveServer.Remove(directory);
         }
 
         if (result.ExitCode != 0 && !result.Cancelled)
@@ -117,6 +117,22 @@ internal static class RunVerb
                 ["log"] = log,
             },
             $"끝났다 — 기록 {log}");
+    }
+
+    /// <summary>
+    /// 주소를 적어 둔다. 못 적어도 서버는 계속 돈다 — <c>inspect</c> 가 못 찾을 뿐이다. 서버의 출력을 읽는
+    /// 스레드에서 부르므로 여기서 던지면 <c>npc</c> 가 죽는다.
+    /// </summary>
+    private static void Announce(LiveServer live, string directory)
+    {
+        try
+        {
+            live.Write(directory);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // 위에 적은 대로다.
+        }
     }
 
     private static ImmutableArray<string> ArgumentsOf(

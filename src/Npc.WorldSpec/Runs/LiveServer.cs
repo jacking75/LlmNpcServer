@@ -25,12 +25,26 @@ public sealed record LiveServer(string Url, string ContentHash, int Shard)
     /// <summary>적힌 자리.</summary>
     public static string PathOf(string worldDirectory) => Path.Combine(worldDirectory, WorldFolder.State, FileName);
 
-    /// <summary>적는다.</summary>
+    /// <summary>적는다. 옆에 쓴 뒤 바꿔치기한다 — <c>inspect</c> 가 언제든 읽는다.</summary>
     public void Write(string worldDirectory)
     {
         string path = PathOf(worldDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(this, WorldEnvelope.Json) + "\n");
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(this, WorldEnvelope.Json) + "\n");
+        File.Move(path + ".tmp", path, overwrite: true);
+    }
+
+    /// <summary>지운다. 누가 읽는 중이라 못 지우면 둔다 — 남은 파일은 돌고 있는 서버로 읽히지 않는다.</summary>
+    public static void Remove(string worldDirectory)
+    {
+        try
+        {
+            File.Delete(PathOf(worldDirectory));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // 다음 실행이 덮어쓴다.
+        }
     }
 
     /// <summary>읽는다. 없거나 읽을 수 없으면 null.</summary>
@@ -44,7 +58,7 @@ public sealed record LiveServer(string Url, string ContentHash, int Shard)
                 ? live
                 : null;
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -83,7 +97,7 @@ public sealed record LiveServer(string Url, string ContentHash, int Shard)
             using Stream body = response.Content.ReadAsStream();
             return JsonNode.Parse(body);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or IOException)
         {
             return null;
         }
