@@ -1,34 +1,10 @@
 using System.Collections.Immutable;
-using System.Globalization;
-using System.Text.Json;
 using Npc.Contracts;
 using Npc.Core;
 using Npc.MasterData;
+using Npc.MasterData.Scenarios;
 
 namespace Npc.Sim;
-
-/// <summary>시나리오 한 줄. docs/02 §5.</summary>
-/// <param name="AtTick">이 틱에 주입한다.</param>
-/// <param name="Kind">주입할 이벤트. KillSwitch 면 null.</param>
-/// <param name="Zone">대상 존.</param>
-/// <param name="Code">RegionState / Climate / TimeOfDay 의 ordinal.</param>
-/// <param name="KillSwitch">
-/// 끊을 대상. 이벤트가 아니라 티어 차단 신호다.
-/// <b>3종이다</b> — 시나리오 C 는 <c>T2 → T1 → PlanStore</c> 순으로 끊는다 (docs/15 §4).
-/// </param>
-public sealed record ScenarioStep(
-    long AtTick,
-    GameEventKind? Kind,
-    ZoneId Zone,
-    byte Code,
-    KillSwitchTarget? KillSwitch,
-    WorldDirective? World = null);
-
-/// <summary>독립 세계에 넣는 지시. 이름과 대상은 맡은 쪽(<see cref="IInteractionAuthority"/>)이 푼다.</summary>
-/// <param name="Name">지시 이름.</param>
-/// <param name="Target">대상 id.</param>
-/// <param name="On">켜는가. <c>until_tick</c> 이 있으면 그 틱에 끄는 줄이 하나 더 생긴다.</param>
-public readonly record struct WorldDirective(string Name, string Target, bool On);
 
 /// <summary>
 /// 시나리오 스크립트 주입기. docs/02 §5.
@@ -44,6 +20,7 @@ public sealed class ScenarioRunner
 {
     private readonly ImmutableArray<ScenarioStep> _steps;
     private readonly List<KillSwitchTarget> _killSwitches = [];
+    private readonly List<ScenarioSim> _carried = [];
     private int _next;
 
     private ScenarioRunner(ImmutableArray<ScenarioStep> steps) => _steps = steps;
@@ -73,59 +50,13 @@ public sealed class ScenarioRunner
     public static ScenarioRunner Load(string path, MasterDataSet data) =>
         Parse(File.ReadLines(path), data);
 
-    /// <summary>jsonl 줄들에서 읽는다.</summary>
+    /// <summary>
+    /// jsonl 줄들에서 읽는다. 기대 줄은 형식만 검사하고 넘긴다 — 판정은 회차가 끝난 뒤
+    /// <c>npc world test</c> 가 기록에서 한다.
+    /// </summary>
     public static ScenarioRunner Parse(IEnumerable<string> lines, MasterDataSet data)
     {
-        ArgumentNullException.ThrowIfNull(lines);
-        ArgumentNullException.ThrowIfNull(data);
-
-        var steps = ImmutableArray.CreateBuilder<ScenarioStep>();
-
-        foreach (string line in lines)
-        {
-            string text = line.Trim();
-
-            if (text.Length == 0 || text.StartsWith("//", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            using JsonDocument doc = JsonDocument.Parse(text);
-            JsonElement root = doc.RootElement;
-
-            if (!root.TryGetProperty("at_tick", out JsonElement atTick))
-            {
-                continue;   // _comment 줄
-            }
-
-            if (root.TryGetProperty("world", out JsonElement directive))
-            {
-                string name = directive.GetString()!;
-                string target = root.GetProperty("target").GetString()!;
-
-                steps.Add(new ScenarioStep(
-                    atTick.GetInt64(), null, default, 0, null, new WorldDirective(name, target, On: true)));
-
-                if (root.TryGetProperty("until_tick", out JsonElement until))
-                {
-                    steps.Add(new ScenarioStep(
-                        until.GetInt64(), null, default, 0, null, new WorldDirective(name, target, On: false)));
-                }
-
-                continue;
-            }
-
-            steps.Add(ParseStep(root, atTick.GetInt64(), data));
-        }
-
-        // 틱 오름차순, 같은 틱이면 파일 순서. 순서가 결정론이어야 리플레이가 일치한다.
-        ImmutableArray<ScenarioStep> ordered = [.. steps.ToImmutable()
-            .Select((s, i) => (Step: s, Index: i))
-            .OrderBy(x => x.Step.AtTick)
-            .ThenBy(x => x.Index)
-            .Select(x => x.Step)];
-
-        return new ScenarioRunner(ordered);
+        return new ScenarioRunner(ScenarioScript.Parse(lines, data).Steps);
     }
 
     /// <summary>이미 지난 틱의 줄을 건너뛴다. 되살린 회차가 같은 사건을 두 번 넣지 않게 한다.</summary>
@@ -133,6 +64,12 @@ public sealed class ScenarioRunner
     {
         while (_next < _steps.Length && _steps[_next].AtTick <= tick.Value && tick.Value > 0)
         {
+            // 조건은 구간 동안 이어진다. 버리면 닫아 둔 시장이 되살린 회차에서 조용히 열린다.
+            if (_steps[_next].Sim is { } sim)
+            {
+                _carried.Add(sim);
+            }
+
             _next++;
         }
     }
@@ -141,6 +78,13 @@ public sealed class ScenarioRunner
     public void Tick(Tick now, SimWorld world)
     {
         ArgumentNullException.ThrowIfNull(world);
+
+        foreach (ScenarioSim carried in _carried)
+        {
+            world.Impose(carried);
+        }
+
+        _carried.Clear();
 
         while (_next < _steps.Length && _steps[_next].AtTick <= now.Value)
         {
@@ -164,6 +108,12 @@ public sealed class ScenarioRunner
                 continue;
             }
 
+            if (step.Sim is { } sim)
+            {
+                world.Impose(sim);
+                continue;
+            }
+
             if (step.Kind is not { } kind)
             {
                 continue;
@@ -180,73 +130,5 @@ public sealed class ScenarioRunner
 
             Injected++;
         }
-    }
-
-    private static ScenarioStep ParseStep(JsonElement root, long atTick, MasterDataSet data)
-    {
-        string name = root.GetProperty("event").GetString()!;
-
-        if (string.Equals(name, "KillSwitch", StringComparison.Ordinal))
-        {
-            string? target = root.TryGetProperty("target", out JsonElement element)
-                ? element.GetString()
-                : null;
-
-            // 오타를 조용히 넘기면 안 끊긴 채로 시나리오 C 가 통과한다 — 게이트가 거짓이 된다.
-            if (!KillSwitchState.TryParse(target, out KillSwitchTarget parsed))
-            {
-                throw new InvalidDataException(
-                    $"시나리오: 모르는 KillSwitch 대상 '{target}'. {KillSwitchState.TargetNames} 중 하나다.");
-            }
-
-            return new ScenarioStep(atTick, null, default, 0, parsed);
-        }
-
-        if (!Enum.TryParse(name, out GameEventKind kind))
-        {
-            throw new InvalidDataException($"시나리오: 모르는 이벤트 '{name}'.");
-        }
-
-        ZoneId zone = default;
-        if (root.TryGetProperty("zone", out JsonElement zoneElement))
-        {
-            string zoneId = zoneElement.GetString()!;
-
-            if (!data.Zones.TryGet(zoneId, out ZoneDef def))
-            {
-                throw new InvalidDataException($"시나리오: zones.json 에 없는 존 '{zoneId}'.");
-            }
-
-            zone = def.Code;
-        }
-
-        byte code = 0;
-        if (root.TryGetProperty("code", out JsonElement codeElement))
-        {
-            code = ParseCode(kind, codeElement);
-        }
-
-        return new ScenarioStep(atTick, kind, zone, code, null);
-    }
-
-    /// <summary>code 는 이벤트 종류에 따라 다른 열거형이다 (docs/02 §3.3).</summary>
-    private static byte ParseCode(GameEventKind kind, JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Number)
-        {
-            return element.GetByte();
-        }
-
-        string text = element.GetString()!;
-
-        return kind switch
-        {
-            GameEventKind.ZoneStateChanged when Enum.TryParse(text, out RegionState state) => (byte)state,
-            GameEventKind.WeatherChanged when Enum.TryParse(text, out Climate climate) => (byte)climate,
-            GameEventKind.GameTimeChanged when Enum.TryParse(text, out TimeOfDay time) => (byte)time,
-            _ => byte.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte raw)
-                ? raw
-                : throw new InvalidDataException($"시나리오: {kind} 의 code '{text}' 를 모른다."),
-        };
     }
 }

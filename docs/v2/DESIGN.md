@@ -259,3 +259,35 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | `TierChanged` | 존, 새 등급, 수, 주민… |
 | `RemoteStepped` · `AggregateStepped` | 존, 거른 끼니, 먹은 수, 주민… |
 | `DecisionOpened` · `DecisionClosed` | 요청, (목표 버전, 기한) |
+
+## 11. 시나리오 파일
+
+한 줄에 JSON 객체 하나다. 읽는 코드는 `Npc.MasterData.Scenarios.ScenarioScript` 한 벌이고 게임 대역(`Npc.Sim`)과 채점기(`Npc.WorldSpec`)가 같이 쓴다. **모르는 줄과 모르는 필드는 오류다.** 메모는 이름이 `_` 로 시작하는 필드에 적는다.
+
+| 줄 | 필드 | 뜻 |
+|---|---|---|
+| `event` | `at_tick` · `zone` · `code` · `target`(KillSwitch) | 게임서버 이벤트를 넣는다. v1 의 형식 그대로다 |
+| `sim` | `at_tick` · `until_tick`(이 틱부터 풀린다. 없으면 끝까지) | 게임 대역에게 조건을 건다 |
+| `world` | `at_tick` · `target` · `until_tick` | 독립 세계에 지시한다. 이름은 §10.6 |
+| `expect` · `expect_not` | `npc` · `from_tick` · `to_tick`(포함) | 회차가 끝난 뒤 기록에서 판정한다 |
+| `control` | `negative` | 기대가 **깨져야** 통과인 대조군 |
+| `time_scale` | 수 | 이 파일의 틱이 기준으로 삼은 배속. `world test` · `preview` 의 기본 배속이 된다 |
+
+| `sim` | 필드 | 대역의 답 |
+|---|---|---|
+| `ClosePlace` | `place` | 그곳으로 가는 `MoveTo` 는 `Unreachable`, 그곳에서의 `Interact` 는 `InsufficientResource` |
+| `BlockRoute` | `from` · `to` | 두 곳 사이의 `MoveTo` 가 양방향으로 `Unreachable` |
+| `FailCommand` | `command` · `reason` · `place`(없어도 된다) | 그 명령이 그 사유로 실패한다. 그 명령이 가질 수 없는 사유는 오류다 |
+
+NPC 서버에는 조건을 알리지 않는다. 계약에 새 이벤트도 없다 — 명령의 결과로만 드러난다. 걸 상대가 우리 쪽 대역뿐이라 실제 게임서버에 붙이는 `--link tcp` 에서 `sim` 줄은 기동 오류(종료 코드 2)다.
+
+| `expect` | 찾는 것 | 더 좁히는 필드 |
+|---|---|---|
+| `NpcAt` | `NpcArrived` · `NpcSpawned` | `place`(필수) |
+| `CommandTo` | NPC 서버가 낸 명령 | `place`(필수) |
+| `Event` | 이벤트 | `event`(필수) · `code` · `place`(실패 이벤트는 그 명령의 대상) |
+| `Decision` | 결정 기록 | `decision`(필수) · `cause` |
+
+`npc` 는 이름(`blacksmith_02`) · 번호 · 직업 id 다. 장소는 장소 id → 세부 종류(`market_stall`) → 종류(`market`) → 존 id 순으로 찾고, 종류면 해당하는 곳 전부다.
+
+판정은 `Met` · `Broken` · `Unjudged` 다. 회차에 없는 NPC, 회차 끝보다 뒤인 구간, 온전하지 않은 결정 기록은 `Unjudged` 이고 **통과가 아니다.** 기대가 0건이거나 틱·명령이 0건인 회차도 실패다 — 대조군도 같다. 서버가 죽어서 깨진 기대는 채점기가 잡은 것이 아니다.

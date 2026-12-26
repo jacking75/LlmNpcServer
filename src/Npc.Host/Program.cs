@@ -108,6 +108,17 @@ if (!options.TryResolvePaths(out HostOptions resolved, out string? pathError))
 
 options = resolved;
 
+if (!ScenarioGuard.TryCheck(options, out string? scenarioWarning, out string? scenarioError))
+{
+    Console.Error.WriteLine(scenarioError);
+    return 2;
+}
+
+if (scenarioWarning is not null)
+{
+    Console.Out.WriteLine(scenarioWarning);
+}
+
 // 와일드카드 바인드는 관리 토큰이 있을 때만 연다 (A-04). 토큰 없이 0.0.0.0 을 열면
 // 킬스위치·리로드를 누구나 부를 수 있는 포트가 생긴다.
 if (!options.TryValidateBind(Environment.GetEnvironmentVariable("NPC_ADMIN_TOKEN"), out string? bindError))

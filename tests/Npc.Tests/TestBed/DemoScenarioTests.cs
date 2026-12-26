@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Npc.Contracts;
 using Npc.Core;
 using Npc.MasterData;
+using Npc.MasterData.Scenarios;
 using Npc.Sim;
 using Npc.Tests.Sim;
 

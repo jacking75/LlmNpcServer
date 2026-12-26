@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using Npc.Contracts;
 using Npc.Core;
 using Npc.MasterData;
+using Npc.MasterData.Scenarios;
 
 namespace Npc.Sim;
 
@@ -308,6 +309,16 @@ public sealed partial class SimWorld : IAsyncDisposable
 
         Authority?.Observe(in command, now);
 
+        // 스폰되지 않은 NPC 의 실패는 아래 분기가 제 사유로 답한다. 조건이 그 답을 덮지 않는다.
+        if (_spawned[npc]
+            && command.Kind is not (NpcCommandKind.Spawn or NpcCommandKind.Despawn)
+            && Conditions is { } conditions
+            && conditions.TryRefuse(in command, new PoiId(_poi[npc]), out ActionFailReason refused))
+        {
+            Fail(in command, now, refused);
+            return;
+        }
+
         switch (command.Kind)
         {
             case NpcCommandKind.Spawn:
@@ -463,6 +474,16 @@ public sealed partial class SimWorld : IAsyncDisposable
     /// MovementSim·InteractionSim 이 여기에 붙는다.
     /// </summary>
     public CommandHandler? Handler { get; set; }
+
+    /// <summary>시나리오가 건 조건. 없으면 null 이고 명령 처리에 영향이 없다.</summary>
+    public ScenarioConditions? Conditions { get; private set; }
+
+    /// <summary>시나리오의 조건 하나를 건다. 스스로 구간을 재므로 푸는 메서드는 없다.</summary>
+    public void Impose(ScenarioSim sim)
+    {
+        Conditions ??= new ScenarioConditions();
+        Conditions.Add(sim);
+    }
 
     /// <summary>명령 처리 위임.</summary>
     public delegate bool CommandHandler(in NpcCommand command, Tick now);
