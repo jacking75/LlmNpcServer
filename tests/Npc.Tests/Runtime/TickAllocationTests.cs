@@ -196,7 +196,10 @@ public sealed class TickAllocationTests
             $"회차 후반부에 할당이 있다 — 마지막 할당 틱 {last} / 전체 {host.Loop.TicksProcessed} "
             + $"(누계 {host.Metrics.AllocatedInTicks}B).");
 
-        Assert.Equal(0, m.Tick.Overruns);
+        // 이름을 붙여 실패한다. 맨숫자로 비교하던 때는 "Actual: 1" 을 할당 1B 로 읽었다.
+        Assert.True(
+            m.Tick.Overruns == 0,
+            $"할당이 아니라 시간이다 — {NpcServerLoop.TickBudgetMs}ms 를 넘긴 틱 {m.Tick.Overruns}건, 가장 긴 틱 {m.Tick.MaxMs}ms.");
         Assert.InRange(m.Replan.ScanPerTick, 0, CognitionScheduler.MaxScansPerTick);
     }
 
