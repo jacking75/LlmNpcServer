@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Npc.Contracts;
@@ -41,6 +42,12 @@ public readonly record struct PlanStoreLoadReport(
     /// <summary>스토어에 올라간 총 버킷 수.</summary>
     public int Total => Loaded + Pinned;
 }
+
+/// <summary>버킷에 올라 있는 플랜 묶음. 두 회차가 같은 플랜으로 돌았는지를 이것으로 가른다.</summary>
+/// <param name="Sha256">버킷과 플랜 내용의 해시. 올린 순서 · 파일 시각 · 들여쓰기에 흔들리지 않는다.</param>
+/// <param name="Generated">생성한 플랜으로 채운 버킷 수. 사람이 고정한 것이 덮은 버킷은 빠진다.</param>
+/// <param name="Pinned">사람이 고정한 버킷 수.</param>
+public sealed record PlanSetStamp(string Sha256, int Generated, int Pinned);
 
 /// <summary>
 /// 플랜 스토어 파일 입출력. docs/03 §7.
@@ -179,6 +186,41 @@ public static class PlanStoreIo
     }
 
     /// <summary>
+    /// 지금 올라 있는 버킷 플랜을 가리키는 값. 폴백은 마스터데이터라 콘텐츠 해시가 가리킨다.
+    /// 런타임 재계획이 버킷을 채우면 달라지므로 <b>기동 직후에 잰다.</b>
+    /// </summary>
+    public static PlanSetStamp StampOf(PlanStore store, MasterDataSet data)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(data);
+
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        int generated = 0;
+        int pinned = 0;
+
+        for (int index = 0; index < store.Space.TotalKeys; index++)
+        {
+            var bucket = BucketKey.FromIndex(index);
+
+            if (store.PeekBucket(bucket) is not { } plan)
+            {
+                continue;
+            }
+
+            bool byHand = store.IsPinned(bucket);
+            _ = byHand ? pinned++ : generated++;
+
+            // 판 번호와 출처는 넣지 않는다. 다시 구워 같은 플랜이 나왔으면 같은 묶음이다.
+            using JsonDocument document = JsonDocument.Parse(DocumentOf(plan, data));
+            hash.AppendData(Encoding.UTF8.GetBytes(
+                $"{(byHand ? "pinned" : "plans")} {bucket.Format(data.Archetypes[bucket.A].Id)} "
+                + $"{JsonSerializer.Serialize(document.RootElement, PlanJsonContext.Default.JsonElement)}\n"));
+        }
+
+        return new PlanSetStamp(Convert.ToHexStringLower(hash.GetHashAndReset()), generated, pinned);
+    }
+
+    /// <summary>
     /// <c>plans/</c> → <c>pinned/</c> 순으로 스토어에 올린다. pinned 가 이긴다.
     /// 폴더가 없으면 아무것도 하지 않는다 — 첫 기동에는 스토어가 없다.
     /// </summary>
@@ -276,12 +318,6 @@ public static class PlanStoreIo
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(data);
 
-        // 원본 JSON 이 있으면 그것을 그대로 담는다. 컴파일 왕복은 route 경유지 같은 것을 잃는다.
-        string document = string.IsNullOrEmpty(plan.SourceJson)
-            ? JsonSerializer.Serialize(
-                Npc.Core.Plan.PlanCompiler.ToDocument(plan, data), PlanJsonContext.Default.PlanDocument)
-            : plan.SourceJson;
-
         var buffer = new MemoryStream(4 * 1024);
 
         using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
@@ -295,13 +331,19 @@ public static class PlanStoreIo
             writer.WriteString("origin", plan.Origin.ToString());
 
             writer.WritePropertyName("plan");
-            writer.WriteRawValue(document, skipInputValidation: false);
+            writer.WriteRawValue(DocumentOf(plan, data), skipInputValidation: false);
 
             writer.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
+
+    /// <summary>원본 JSON 이 있으면 그것을 그대로 준다. 컴파일 왕복은 route 경유지 같은 것을 잃는다.</summary>
+    private static string DocumentOf(CompiledPlan plan, MasterDataSet data) => string.IsNullOrEmpty(plan.SourceJson)
+        ? JsonSerializer.Serialize(
+            Npc.Core.Plan.PlanCompiler.ToDocument(plan, data), PlanJsonContext.Default.PlanDocument)
+        : plan.SourceJson;
 
     /// <summary>파일 내용을 플랜으로. 실패하면 이유를 준다 — 조용히 버리지 않는다.</summary>
     public static bool TryDeserialize(

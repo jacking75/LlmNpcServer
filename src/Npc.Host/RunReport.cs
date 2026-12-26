@@ -4,6 +4,7 @@ using System.Text.Json;
 using Npc.Contracts;
 using Npc.Gateway;
 using Npc.Host.Metrics;
+using Npc.Planning;
 
 namespace Npc.Host;
 
@@ -28,6 +29,7 @@ internal static class RunReport
         string PrefixSha256,
         string RosterHash,
         long StartTick,
+        PlanSetStamp? Plans,
         long SimCommandsDropped,
         string? Issue,
         DecisionRecorder? Decisions,
@@ -71,6 +73,16 @@ internal static class RunReport
         json.WriteNumber("timeScale", options.TimeScale);
         json.WriteNumber("startHour", options.StartHour);
         json.WriteNumber("startTick", inputs.StartTick);
+
+        if (inputs.Plans is { } plans)
+        {
+            json.WriteStartObject("plans");
+            json.WriteNumber("generated", plans.Generated);
+            json.WriteNumber("pinned", plans.Pinned);
+            json.WriteString("sha256", plans.Sha256);
+            json.WriteEndObject();
+        }
+
         json.WriteNumber("days", options.Days);
         json.WriteNumber("failRate", options.FailRate);
         json.WriteNumber("dropRate", options.DropRate);

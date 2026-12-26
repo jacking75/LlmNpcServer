@@ -55,6 +55,10 @@ else
                         <span>@ValueOf(condition, condition.Left) → @ValueOf(condition, condition.Right)</span>
                     </div>
                 }
+                @if (RunComparison.UnknownConditionOf(left.Manifest, right.Manifest) is { } unknown)
+                {
+                    <p>@unknown</p>
+                }
                 <div class="fact-row">
                     <span>이동·행동의 결과</span>
                     <span>@RunWords.JudgeOf(left.Manifest) <CertaintyMark Value="left.Manifest.ResultCertainty" /> · @RunWords.JudgeOf(right.Manifest) <CertaintyMark Value="right.Manifest.ResultCertainty" /></span>

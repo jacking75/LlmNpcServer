@@ -5,8 +5,12 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Npc.Contracts;
 using Npc.Core;
+using Npc.Core.Plan;
+using Npc.MasterData;
+using Npc.Planning;
 using Npc.Studio;
 using Npc.Studio.Components.Pages;
+using Npc.Tests.World;
 using Npc.WorldSpec.Diagnostics;
 using Npc.WorldSpec.Runs;
 
@@ -295,21 +299,73 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
     [Fact]
     public void Compare_AResumedRunIsNotTheSameConditions()
     {
-        RunRecord With(string name, Action<JsonObject> edit)
-        {
-            string copy = fixture.CopyOf(fixture.Normal, name);
-            string path = Path.Combine(copy, RunFiles.Manifest);
-            JsonObject manifest = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-            edit(manifest);
-            File.WriteAllText(path, manifest.ToJsonString());
-            return RunRecord.Open(copy);
-        }
-
         RunComparison resumed = RunComparison.Of(fixture.Normal, With("resumed", m => m["startTick"] = 1440));
         Assert.False(resumed.Comparable);
         Assert.Equal(new ConditionDifference("startTick", "0", "1440"), Assert.Single(resumed.Conditions));
 
         Assert.Empty(RunComparison.Of(fixture.Normal, With("older", m => m.Remove("startTick"))).Conditions);
+    }
+
+    /// <summary>
+    /// 구워 둔 플랜이 다르면 조건이 다르다. 조건이 같다고 하면 차이가 설명되지 않는 것으로 남는다.
+    /// 올린 순서 · 들여쓰기 · 판 번호만 다른 같은 플랜은 같은 조건이고, 적혀 있지 않은 회차는 모른다고 한다.
+    /// </summary>
+    [Fact]
+    public void Compare_DifferentPlansAreADifferentCondition()
+    {
+        MasterDataSet data = Town.Data;
+        CompiledPlan first = data.Fallbacks!.Plans[0].Plan;
+        CompiledPlan other = data.Fallbacks.Plans[1].Plan;
+
+        Action<JsonObject> Baked(params (int Bucket, CompiledPlan Plan)[] loaded)
+        {
+            PlanStore store = PlanStore.CreateIdleOnly(data);
+
+            foreach ((int bucket, CompiledPlan plan) in loaded)
+            {
+                store.SetBucket(BucketKey.FromIndex(bucket), plan);
+            }
+
+            return m => m["plans"] = JsonSerializer.SerializeToNode(
+                PlanStoreIo.StampOf(store, data), JsonSerializerOptions.Web);
+        }
+
+        JsonNode document = JsonNode.Parse(PlanStoreIo.Serialize(BucketKey.FromIndex(0), first, data))!["plan"]!;
+        CompiledPlan flat = first with { SourceJson = document.ToJsonString() };
+        CompiledPlan indented = first with
+        {
+            SourceJson = document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+            Version = 7,
+        };
+
+        RunRecord baked = With("baked", Baked((0, flat), (1, other)));
+        RunRecord again = With("baked-again", Baked((1, other), (0, indented)));
+        RunRecord edited = With("baked-edited", Baked((0, flat), (1, flat)));
+
+        Assert.Empty(RunComparison.Of(baked, again).Conditions);
+
+        RunComparison comparison = RunComparison.Of(baked, edited);
+        Assert.False(comparison.Comparable);
+        Assert.Equal("plans", Assert.Single(comparison.Conditions).Name);
+
+        // 실제로 돌린 회차에는 서버가 적은 값이 있다.
+        Assert.Equal("plans", Assert.Single(RunComparison.Of(fixture.Normal, baked).Conditions).Name);
+        Assert.Null(RunComparison.UnknownConditionOf(fixture.Normal.Manifest, fixture.NormalAgain.Manifest));
+
+        RunRecord older = With("no-plans", m => m.Remove("plans"));
+        Assert.Empty(RunComparison.Of(older, baked).Conditions);
+        Assert.NotNull(RunComparison.UnknownConditionOf(older.Manifest, baked.Manifest));
+    }
+
+    /// <summary>조건만 고친 평소 회차의 사본.</summary>
+    private RunRecord With(string name, Action<JsonObject> edit)
+    {
+        string copy = fixture.CopyOf(fixture.Normal, name);
+        string path = Path.Combine(copy, RunFiles.Manifest);
+        JsonObject manifest = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        edit(manifest);
+        File.WriteAllText(path, manifest.ToJsonString());
+        return RunRecord.Open(copy);
     }
 
     /// <summary>

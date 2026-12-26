@@ -163,6 +163,7 @@ internal static class RunWords
         "startHour" => "시작 시각",
         "startTick" => "시작 틱",
         "days" => "일수",
+        "plans" => "플랜",
         "prefixSha256" => "프롬프트",
         "tier" => "LLM",
         "gameServer" => "결과를 정한 쪽",

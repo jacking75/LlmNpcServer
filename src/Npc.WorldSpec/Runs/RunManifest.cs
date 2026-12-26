@@ -9,6 +9,16 @@ namespace Npc.WorldSpec.Runs;
 /// <param name="Sha256">내용의 SHA-256.</param>
 public sealed record RunScenario(string Id, string Sha256);
 
+/// <summary>회차가 쓴 플랜 묶음. 폴백은 콘텐츠 해시가 가리키므로 세지 않는다.</summary>
+/// <param name="Generated">생성한 플랜으로 채운 버킷 수.</param>
+/// <param name="Pinned">사람이 고정한 버킷 수.</param>
+/// <param name="Sha256">버킷과 플랜 내용의 해시.</param>
+public sealed record RunPlans(int Generated, int Pinned, string Sha256)
+{
+    /// <summary>건수와 해시 앞 여덟 자. 건수가 같아도 내용이 다르면 달라 보여야 한다.</summary>
+    public override string ToString() => $"생성 {Generated} · 고정 {Pinned} · {Sha256[..Math.Min(8, Sha256.Length)]}";
+}
+
 /// <summary>
 /// 회차의 조건과 결과 해시 (<c>run.json</c>). 형식은 <c>docs/v2/DESIGN.md</c> §4.
 /// <b>시각을 적지 않는다</b> — 같은 조건의 두 회차가 같은 파일이어야 한다.
@@ -44,6 +54,9 @@ public sealed record RunManifest
 
     /// <summary>플랜 스토어 폴더. 없으면 폴백만 쓴 회차다.</summary>
     public string? Planstore { get; init; }
+
+    /// <summary>기동 때 올린 플랜 묶음. 이 칸이 없던 때의 기록은 null 이고, 어느 플랜으로 돌았는지 모른다.</summary>
+    public RunPlans? Plans { get; init; }
 
     /// <summary>독립 세계 규칙 파일의 SHA-256. 없으면 대역의 규칙으로 돈 회차다.</summary>
     public string? SimulationSha256 { get; init; }

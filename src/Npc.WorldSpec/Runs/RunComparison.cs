@@ -131,6 +131,17 @@ public sealed record RunComparison(
             SocietyComparison.Of(left, right));
     }
 
+    /// <summary>같은지 알 수 없는 조건을 한 문장으로. 다 알면 null.</summary>
+    public static string? UnknownConditionOf(RunManifest left, RunManifest right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        return left.Plans is null || right.Plans is null
+            ? "어느 플랜으로 돌았는지 적혀 있지 않은 회차라 플랜이 같은지 모른다."
+            : null;
+    }
+
     /// <summary>한 NPC 가 처음 갈라진 곳. 그 NPC 의 하루가 같거나 두 회차에 다 없으면 null.</summary>
     /// <param name="left">왼쪽 회차.</param>
     /// <param name="right">오른쪽 회차.</param>
@@ -199,6 +210,13 @@ public sealed record RunComparison(
         Add("startHour", Text(left.StartHour), Text(right.StartHour));
         Add("startTick", Text(left.StartTick), Text(right.StartTick));
         Add("days", Text(left.Days), Text(right.Days));
+
+        // 한쪽이라도 모르면 다르다고도 같다고도 하지 않는다. 모른다는 말은 UnknownConditionOf 가 한다.
+        if (left.Plans is { } a && right.Plans is { } b)
+        {
+            Add("plans", a.ToString(), b.ToString());
+        }
+
         Add("prefixSha256", left.PrefixSha256, right.PrefixSha256);
         Add("tier", left.Tier, right.Tier);
         Add("gameServer", left.GameServer ? "true" : "false", right.GameServer ? "true" : "false");
@@ -335,9 +353,13 @@ public sealed record RunComparison(
                 View(right, rightRow),
                 found.Cause ?? _shock?.CauseOf(tick) ?? RunCause.Unexplained(comparable
                     ? _reproducible
-                        ? "이 차이를 일으킨 사건이 두 회차의 기록에 없다."
+                        ? string.Join(' ', new[]
+                        {
+                            "이 차이를 일으킨 사건이 두 회차의 기록에 없다.",
+                            UnknownConditionOf(left.Run.Manifest, right.Run.Manifest),
+                        }.OfType<string>())
                         : "다시 돌리면 달라질 수 있는 회차다. 모델이나 게임서버의 답이 달랐던 것인지 조건 때문인지 가를 수 없다."
-                    : "세계 · 서버 · 시드 같은 조건이 달라 어느 것 때문인지 가를 수 없다."));
+                    : "세계 · 서버 · 시드 · 플랜 같은 조건이 달라 어느 것 때문인지 가를 수 없다."));
         }
 
         private (LinkRow?, bool, RunCause?) Explain(List<LinkRow> onlyLeft, List<LinkRow> onlyRight)

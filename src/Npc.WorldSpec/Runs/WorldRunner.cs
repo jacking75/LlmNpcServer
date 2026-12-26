@@ -351,6 +351,9 @@ public static class WorldRunner
             RosterHash = conditions.GetProperty("rosterHash").GetString()!,
             Masterdata = RunFiles.Definitions,
             Planstore = target.Planstore is { } planstore ? Relative(output, planstore) : null,
+            Plans = conditions.TryGetProperty("plans", out JsonElement plans)
+                ? plans.Deserialize<RunPlans>(WorldEnvelope.Json)
+                : null,
             SimulationSha256 = target.Simulation is { } simulation ? RunRecord.HashOf(simulation) : null,
             ServerVersion = summary.RootElement.GetProperty("version").GetString()!,
             Seed = conditions.GetProperty("seed").GetInt32(),

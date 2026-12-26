@@ -67,11 +67,20 @@ internal static class CompareVerb
             text.Append("! 모델이 답했거나 게임서버에 붙인 회차다. 조건이 같아도 다시 돌리면 달라질 수 있어 차이의 원인을 조건에서 찾지 않는다.\n");
         }
 
-        text.Append(comparison.Conditions.IsEmpty ? "조건이 같다.\n" : "다른 조건\n");
+        string? unknown = RunComparison.UnknownConditionOf(left.Manifest, right.Manifest);
+
+        text.Append(!comparison.Conditions.IsEmpty ? "다른 조건\n"
+            : unknown is null ? "조건이 같다.\n"
+            : "적혀 있는 조건은 같다.\n");
 
         foreach (ConditionDifference condition in comparison.Conditions)
         {
             text.Append($"  {condition.Name}  {Short(condition.Left)} → {Short(condition.Right)}\n");
+        }
+
+        if (unknown is not null)
+        {
+            text.Append($"? {unknown}\n");
         }
 
         if (comparison.FirstDivergence is not { } first)

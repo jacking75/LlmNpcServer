@@ -827,6 +827,9 @@ internal sealed class NpcHost : IAsyncDisposable
     /// <summary>이 회차의 로스터 해시. 회차 요약에 적는다.</summary>
     public string RosterHash { get; init; } = string.Empty;
 
+    /// <summary>기동 때 올린 플랜 묶음. 회차 요약에 적는다. 요약을 안 쓰면 재지 않는다.</summary>
+    public PlanSetStamp? PlanSet { get; init; }
+
     /// <summary>독립 세계. <c>--world</c> 를 안 주면 null 이고 대역의 규칙 그대로다.</summary>
     public StandaloneWorld? World { get; init; }
 
@@ -1312,6 +1315,7 @@ internal sealed class NpcHost : IAsyncDisposable
             Decisions = decisions,
             PrefixSha256 = prefix.Sha256,
             RosterHash = rosterHash,
+            PlanSet = options.ReportPath is null ? null : PlanStoreIo.StampOf(plans, data),
             World = world,
             StartTick = startTick,
             Play = driver is null && nullLink is null
@@ -1720,7 +1724,7 @@ internal sealed class NpcHost : IAsyncDisposable
         {
             RunReport.Write(reportPath, new RunReport.Inputs(
                 _options, s, m, _data.ContentHash, _data.StructuralHash, PrefixSha256, RosterHash, StartTick,
-                _driver?.CommandsDropped ?? 0, issue, Decisions, _link as ReplayGameServerLink, Play?.Pace));
+                PlanSet, _driver?.CommandsDropped ?? 0, issue, Decisions, _link as ReplayGameServerLink, Play?.Pace));
         }
     }
 

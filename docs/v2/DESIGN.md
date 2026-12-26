@@ -97,7 +97,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 | 파일 | 내용 | 쓰는 쪽 |
 |---|---|---|
-| `run.json` | `npc.world.run/1` — 세계·콘텐츠 해시, 프리픽스, seed, NPC 수, 틱 수, 배속, 시나리오, 종료 코드, `startTick`(되살려 이어 돈 회차가 시작한 틱. 없으면 0), `gameServer`(이동·행동의 결과를 게임서버가 정했는가. 없으면 false), `resultHash`(= `link.jsonl` 의 SHA-256) | `Npc.WorldSpec` |
+| `run.json` | `npc.world.run/1` — 세계·콘텐츠 해시, 프리픽스, seed, NPC 수, 틱 수, 배속, 시나리오, 종료 코드, `startTick`(되살려 이어 돈 회차가 시작한 틱. 없으면 0), `plans`(기동 때 올린 플랜 묶음 — `generated` · `pinned` 는 그것으로 채운 버킷 수, `sha256` 은 버킷과 플랜 내용의 해시라 올린 순서 · 파일 시각 · 들여쓰기에 흔들리지 않는다. 없으면 **모른다**), `gameServer`(이동·행동의 결과를 게임서버가 정했는가. 없으면 false), `resultHash`(= `link.jsonl` 의 SHA-256) | `Npc.WorldSpec` |
 | `link.jsonl` | 이벤트와 명령 기록 (`--link record --trace`) | 호스트 |
 | `decisions.jsonl` | 결정 기록 (`--decisions <경로>`) | 호스트 |
 | `summary.json` | 회차 요약 수치 (`--report <경로>`) | 호스트 |
@@ -209,7 +209,7 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | 필드 | 뜻 |
 |---|---|
 | `left` · `right` | 두 회차의 조건. `resultCertainty` 는 그 회차의 이동·행동 결과를 얼마나 믿을 수 있는가다 |
-| `conditions` | 다른 조건. 세계 · 서버 · 시드 순으로 먼저 말한다. 한쪽만 게임서버에 붙였으면 `gameServer` 가 나온다 |
+| `conditions` | 다른 조건. 세계 · 서버 · 시드 순으로 먼저 말한다. 한쪽만 게임서버에 붙였으면 `gameServer` 가, 쓰인 플랜이 다르면 `plans` 가 나온다. 한쪽이라도 `plans` 가 없는 회차면 다르다고 하지 않고, 화면과 `cause.detail` 이 플랜이 같은지 모른다고 말한다 |
 | `comparable` | 시나리오만 다른가. 아니면 **원인을 말하지 않는다** — 어느 조건 때문인지 가를 수 없다 |
 | `reproducible` | 두 회차 모두 다시 돌려도 같은가. 모델이 한 번이라도 답했거나 게임서버에 붙인 회차가 끼면 거짓이다 |
 | `firstDivergence` | `link.jsonl` 이 처음 달라진 틱의 두 줄과 `cause`. 상관 ID 와 시퀀스는 앞의 차이에 밀려 달라지므로 견주지 않는다 |
