@@ -52,7 +52,7 @@
 
 **M2 — 공통 호스트와 Embedded SDK (P0)** · [상세](#m2)
 
-- [ ] V2-201: Host의 조립을 `Npc.Hosting` 공통 코드로 추출. 기존 service와 inproc adapter 동일한 코어 사용.
+- [x] V2-201: Host의 조립을 `Npc.Hosting` 공통 코드로 추출. 기존 service와 inproc adapter 동일한 코어 사용. — **완료 2026-12-26 14:48 KST** · `src/Npc.Hosting` 로 로스터·플랜 적재·런타임 한 벌·인프로세스 세션을 옮김. 리플레이 day·siege 동일, v1 실행 파일과 500 NPC 하루 출력 동일(시간 수치 제외), 호스트 테스트 무변경 통과. LLM 배선은 `Npc.Host` 에, 인프로세스 링크는 `Npc.Gateway` 에 남김
 - [ ] V2-202: C# 공개 SDK API의 batch/tick/command/result/IDs/lifecycle/진단 구현. network/web/DB를 불필요하게 참조하지 않음.
 - [ ] V2-203: 10~100 NPC 실제 게임 샘플 (단순 top-down world, 물건 획득·이동·성공/실패 결과). LLM 없이 시작.
 - [ ] V2-204: game-engine integration contract tests: tick sync, ID mapping, pause/resume, 중단/종료, stale response/timeout, event duplicate, actual game state.
