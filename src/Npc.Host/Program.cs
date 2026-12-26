@@ -1744,6 +1744,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
         long start = World?.StartTick ?? 0;
         long tick = start;
+        Play.Begin();
 
         while (!ct.IsCancellationRequested && (_totalTicks == 0 || tick < _totalTicks))
         {

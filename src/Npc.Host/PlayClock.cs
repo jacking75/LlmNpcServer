@@ -111,6 +111,18 @@ internal sealed class PlayClock
     }
 
     /// <summary>
+    /// 첫 틱을 밀기 직전에 부른다. 시계를 만든 뒤 주민을 올리고 대시보드를 여는 시간은 세계의 시간이 아니다 —
+    /// 여기서 맞추지 않으면 그만큼을 첫머리에 쉬지 않고 따라잡는다.
+    /// </summary>
+    public void Begin()
+    {
+        lock (_gate)
+        {
+            _fromMs = _wall.ElapsedMilliseconds;
+        }
+    }
+
+    /// <summary>
     /// 이 틱을 민 뒤 다음 틱을 밀어도 될 때까지 기다린다. 틱을 미는 스레드에서만 부른다.
     /// 취소는 예외로 알리지 않는다 — 부른 쪽이 채널을 닫고 나가야 틱 루프가 끝난다.
     /// </summary>

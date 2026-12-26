@@ -45,6 +45,22 @@ public sealed class PlayClockTests
         Assert.Equal(twoDays, Read(host.World));
     }
 
+    /// <summary>
+    /// 서버를 만들고 첫 틱까지 걸린 시간은 세계의 시간이 아니다. 대시보드를 켜고 5만 명을 올린 회차가
+    /// 첫 틱부터 608ms 늦은 채로 시작해 그만큼을 쉬지 않고 따라잡았다.
+    /// </summary>
+    [Fact]
+    public async Task SlowStart_IsNotCaughtUp()
+    {
+        await using NpcHost host = Create(days: 0);
+        await Task.Delay(1_500);
+
+        using var stop = new CancellationTokenSource(500);
+        await host.RunAsync(stop.Token);
+
+        Assert.InRange(host.Play!.Pace.WorstMs, 0, 1_000);
+    }
+
     /// <summary>게임서버가 붙거나 기록을 재생하는 회차의 시간은 우리 것이 아니다.</summary>
     [Fact]
     public async Task Clock_ExistsOnlyWhereWeMakeTheTicks()
