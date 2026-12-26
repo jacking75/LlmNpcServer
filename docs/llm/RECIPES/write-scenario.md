@@ -33,6 +33,13 @@ dotnet run -c Release --project src/Npc.Host -- `
 npc world test <세계 폴더> --scenario <이름>
 ```
 
+평범한 날과 무엇이 달라졌고 왜 그런지는 기록에서 읽는다.
+
+```
+npc world compare <세계 폴더>/reports/normal-day <세계 폴더>/reports/<이름>
+npc world explain <세계 폴더>/reports/<이름> --npc <NPC 이름>
+```
+
 `/metrics` 와 `/status` 에서 의도한 변화가 보이는가. 안 보이면 사건이 안 걸린 것이다.
 
 ## 되돌리기

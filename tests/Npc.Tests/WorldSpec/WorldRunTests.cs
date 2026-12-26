@@ -103,8 +103,17 @@ public sealed class WorldRunFixture : IAsyncLifetime
     }
 }
 
+/// <summary>회차를 여러 시험이 나눠 읽는다. 클래스마다 다시 돌리지 않는다.</summary>
+[CollectionDefinition(Name)]
+public sealed class WorldRunCollection : ICollectionFixture<WorldRunFixture>
+{
+    /// <summary>모음의 이름.</summary>
+    public const string Name = "world-run";
+}
+
 /// <summary>격리 회차 · 채점 · 재생.</summary>
-public sealed class WorldRunTests(WorldRunFixture fixture) : IClassFixture<WorldRunFixture>
+[Collection(WorldRunCollection.Name)]
+public sealed class WorldRunTests(WorldRunFixture fixture)
 {
     /// <summary>미리 보기가 원본 세계·플랜 스토어·운영 상태를 한 바이트도 고치지 않는다.</summary>
     [Fact]

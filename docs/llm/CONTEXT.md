@@ -96,7 +96,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 세계 선언 → 마스터데이터 | `src/Npc.WorldSpec/Compile/WorldResolver.cs`(이름·상한) → `MasterDataWriter.cs`(파일) → `WorldBuilder.cs`(반영) |
 | 행동·장소의 별칭 | `src/Npc.WorldSpec/Compile/AliasRegistry.cs` |
 | 세계 선언의 오류 | `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` (**힌트도 여기에**) |
-| `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 → 그 줄의 `*Verb.cs`. 서버 띄우기는 `src/Npc.WorldSpec/Runs/ServerProcess.cs` |
+| `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 → 그 줄의 `*Verb.cs`. 서버 띄우기는 `src/Npc.WorldSpec/Runs/ServerProcess.cs`, 회차 읽기 · 비교 · 설명은 같은 폴더의 `RunFolder.cs` · `RunComparison.cs` · `DecisionExplainer.cs` |
 | 게임서버에 넘길 파일·규약 확인 | `tools/Npc.Cli/World/LinkVerbs.cs` → 번들은 `Npc.MasterData/Authoring/LinkBundle.cs`, 판정은 `tools/Npc.Conformance/Checks/` |
 | 게임서버 쪽 SDK | C# `src/Npc.Sdk.Sidecar/` · Python `sdk/python/` · C++ `sdk/cpp/`. **셋의 동작을 같이 고친다.** 예제는 `samples/sidecar_*` |
 | 독립 세계의 규칙(생산 · 거래 · 관계) | `docs/v2/DESIGN.md` §10 → `src/Npc.World/WorldEngine*.cs`. 상태는 `WorldState.Apply` 로만 바꾼다 |

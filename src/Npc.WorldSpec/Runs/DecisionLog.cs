@@ -44,11 +44,17 @@ public sealed record DecisionLog(ImmutableArray<DecisionRow> Rows, long Lost, bo
         bool complete = false;
         int line = 0;
 
-        foreach (string text in File.ReadLines(path))
+        ReadOnlyMemory<byte> bytes = File.ReadAllBytes(path);
+
+        while (!bytes.IsEmpty)
         {
+            int end = bytes.Span.IndexOf((byte)'\n');
+            ReadOnlyMemory<byte> text = end < 0 ? bytes : bytes[..end];
+
+            bytes = end < 0 ? default : bytes[(end + 1)..];
             line++;
 
-            if (text.Length == 0)
+            if (text.Span.Trim((byte)'\r').IsEmpty)
             {
                 continue;
             }

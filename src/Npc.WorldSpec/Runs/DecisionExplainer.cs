@@ -1,0 +1,350 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using Npc.Contracts;
+using Npc.Core;
+using Npc.MasterData;
+using Npc.WorldSpec.Diagnostics;
+
+namespace Npc.WorldSpec.Runs;
+
+/// <summary>결정에 쓰인 사실 하나.</summary>
+/// <param name="Fact">사실. 상태 이름이거나 <c>RegionState=War</c> 꼴이다.</param>
+/// <param name="Source"><c>event</c>(통보로 알았다) · <c>state</c>(결정한 순간의 상태) · <c>scenario</c>(NPC 서버는 모른다).</param>
+/// <param name="Sequence">근거 이벤트의 시퀀스.</param>
+public sealed record ExplainedFact(string Fact, string Source, long? Sequence);
+
+/// <summary>
+/// 정의에서 셈한 행동 후보. <b>런타임이 견준 것이 아니다</b> — 런타임은 플랜의 다음 스텝을 할 뿐이다.
+/// </summary>
+/// <param name="Action">행동.</param>
+/// <param name="Allowed">그 순간의 상태로 할 수 있었는가.</param>
+/// <param name="Reason">할 수 없었던 이유.</param>
+public sealed record ExplainedCandidate(string Action, bool Allowed, string? Reason)
+{
+    /// <summary>언제나 <c>definition</c> 이다.</summary>
+    public string Basis { get; } = "definition";
+}
+
+/// <summary>고른 것.</summary>
+/// <param name="Action">행동.</param>
+/// <param name="Target">실제로 나간 명령의 대상 장소. 장소가 없는 행동이면 null.</param>
+/// <param name="Origin">플랜의 출처. 규칙이 강제했으면 <c>interrupt</c>.</param>
+/// <param name="Policy">실패 정책이 고른 것이면 그 정책.</param>
+/// <param name="Rule">인터럽트 규칙이 강제했으면 그 규칙.</param>
+public sealed record ExplainedChoice(string Action, string? Target, string? Origin, string? Policy, string? Rule);
+
+/// <summary>결과로 돌아온 이벤트.</summary>
+/// <param name="Event">종류.</param>
+/// <param name="Reason">실패 사유.</param>
+/// <param name="Tick">틱.</param>
+public sealed record ExplainedResult(string Event, string? Reason, long Tick);
+
+/// <summary>다른 회차와 이 NPC 가 갈라진 곳.</summary>
+/// <param name="Against">견준 회차의 이름.</param>
+/// <param name="FirstTick">처음 갈라진 틱.</param>
+/// <param name="Cause">원인의 이름. 모르면 <c>unknown</c>.</param>
+public sealed record ExplainedDivergence(string Against, long FirstTick, string Cause);
+
+/// <summary>결정 하나를 가리키는 줄. 이 결정을 부른 결정들과 NPC 의 결정 목록에 쓴다.</summary>
+/// <param name="DecisionId">번호.</param>
+/// <param name="Tick">틱.</param>
+/// <param name="Kind">종류.</param>
+/// <param name="Cause">원인.</param>
+public sealed record ExplainedLink(string DecisionId, long Tick, string Kind, string Cause);
+
+/// <summary>결정 하나의 설명. 필드는 <c>docs/v2/DESIGN.md</c> §7 의 계약이다.</summary>
+public sealed record DecisionExplanation(
+    string DecisionId,
+    string NpcId,
+    long Tick,
+    string WorldHash,
+    string? PlanVersion,
+    string Kind,
+    string? Goal,
+    RunCause Cause,
+    ImmutableArray<ExplainedFact> Facts,
+    ImmutableArray<ExplainedCandidate> Candidates,
+    ExplainedChoice? Chosen,
+    long? Correlation,
+    ExplainedResult? Result,
+    ImmutableArray<ExplainedLink> Chain,
+    ExplainedDivergence? Divergence,
+    Certainty Certainty);
+
+/// <summary>
+/// 결정 기록과 링크 기록을 이어 한 결정을 설명한다. 없는 것은 null 이나 <c>unknown</c> 이고 짐작으로 채우지 않는다.
+/// </summary>
+public static class DecisionExplainer
+{
+    /// <summary>번호의 표기.</summary>
+    public static string IdOf(long id) => string.Create(CultureInfo.InvariantCulture, $"d-{id:D6}");
+
+    /// <summary><c>d-000123</c> 이나 <c>123</c> 을 읽는다.</summary>
+    public static bool TryParseId(string text, out long id)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return long.TryParse(
+            text.StartsWith("d-", StringComparison.Ordinal) ? text[2..] : text,
+            NumberStyles.None, CultureInfo.InvariantCulture, out id);
+    }
+
+    /// <summary>한 NPC 의 결정 목록. 일어난 순서다. 모르는 이름이면 비어 있다.</summary>
+    public static ImmutableArray<ExplainedLink> ListOf(RunRecord run, string npc)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(npc);
+
+        return run.Names.TryFind(npc, out NpcInstanceDef instance) && run.Decisions is { } log
+            ? [.. log.Rows.Where(d => d.Npc == instance.Id).Select(LinkTo)]
+            : [];
+    }
+
+    /// <summary>설명한다.</summary>
+    /// <param name="run">회차.</param>
+    /// <param name="npc">NPC 이름이나 번호.</param>
+    /// <param name="decisionId">결정 번호. 없으면 그 NPC 의 마지막 결정이다.</param>
+    /// <param name="against">견줄 회차. 없으면 갈라진 곳을 말하지 않는다.</param>
+    /// <exception cref="WorldSpecException">그런 NPC 나 결정이 없다.</exception>
+    public static DecisionExplanation Explain(RunRecord run, string npc, string? decisionId, RunRecord? against = null)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(npc);
+
+        if (run.Decisions is not { } log)
+        {
+            throw Fail("W658", $"{run.Folder} 에 {RunFiles.Decisions} 이 없다.");
+        }
+
+        if (!run.Names.TryFind(npc, out NpcInstanceDef instance))
+        {
+            throw Fail("W658", $"'{npc}' 라는 NPC 가 이 세계에 없다. 이름은 `<직업>_<두 자리 순번>` 이다.");
+        }
+
+        DecisionRow decision = Find(log, instance.Id, npc, decisionId);
+        var evidence = new RunEvidence(run);
+        ImmutableArray<DecisionRow> chain = log.ChainOf(decision);
+        RunCause cause = CauseOf(evidence, chain);
+        LinkRow? command = CommandOf(run, decision);
+        RunDivergence? divergence = against is null ? null : RunComparison.DivergenceOf(against, run, instance.Id);
+
+        return new DecisionExplanation(
+            IdOf(decision.Id),
+            run.Names.Of(instance.Id),
+            decision.Tick,
+            run.Manifest.WorldHash,
+            decision.PlanVersion?.ToString(CultureInfo.InvariantCulture),
+            decision.Kind.ToString(),
+            decision.Goal,
+            cause,
+            FactsOf(evidence, decision, chain, cause),
+            CandidatesOf(run.Data, instance.Archetype, decision),
+            ChosenOf(run, decision, command),
+            command?.Correlation,
+            ResultOf(run, command),
+            [.. chain.Skip(1).Select(LinkTo)],
+            divergence is null ? null : new ExplainedDivergence(against!.Name, divergence.Tick, divergence.Cause.Kind),
+            cause.Certainty);
+    }
+
+    private static ExplainedLink LinkTo(DecisionRow decision) =>
+        new(IdOf(decision.Id), decision.Tick, decision.Kind.ToString(), decision.Cause.ToString());
+
+    private static DecisionRow Find(DecisionLog log, int npc, string name, string? decisionId)
+    {
+        if (decisionId is null)
+        {
+            return log.Rows.LastOrDefault(d => d.Npc == npc)
+                ?? throw Fail("W658", $"{name} 의 결정이 이 회차에 없다. 회차의 로스터에 들지 않았을 수 있다.");
+        }
+
+        if (!TryParseId(decisionId, out long id))
+        {
+            throw Fail("W658", $"결정 번호를 읽지 못했다: {decisionId}. `d-000123` 이나 `123` 으로 적는다.");
+        }
+
+        if (log.Find(id) is not { } found)
+        {
+            throw Fail("W658", log.Whole
+                ? $"결정 {IdOf(id)} 이 이 회차에 없다."
+                : $"결정 {IdOf(id)} 을 찾지 못했다. 이 회차는 결정 {log.Lost}건을 잃어 있었는지 없었는지 알 수 없다.");
+        }
+
+        // 다른 NPC 의 번호를 조용히 설명하면 엉뚱한 이유를 이 NPC 의 것으로 읽는다.
+        return found.Npc == npc ? found : throw Fail("W658", $"결정 {IdOf(id)} 은 {name} 의 것이 아니다.");
+    }
+
+    /// <summary>뿌리까지 올라가 원인을 찾는다.</summary>
+    private static RunCause CauseOf(RunEvidence evidence, ImmutableArray<DecisionRow> chain)
+    {
+        DecisionRow root = chain[^1];
+
+        if (root.Parent != 0)
+        {
+            return RunCause.Unexplained($"이 결정을 부른 결정 {IdOf(root.Parent)} 을 잃었다.");
+        }
+
+        if (root.Sequence != 0)
+        {
+            if (evidence.EventOf(root.Sequence) is not { } row)
+            {
+                return RunCause.Unexplained($"근거 이벤트(시퀀스 {root.Sequence})가 기록에 없다.");
+            }
+
+            return evidence.ScenarioCauseOf(row) ?? new RunCause(
+                ((GameEventKind)row.Kind).ToString(),
+                $"게임서버가 {row.Tick}틱에 {evidence.FactOf(row)} 을 알렸다",
+                Certainty.Confirmed,
+                row.Sequence);
+        }
+
+        return root.Cause == DecisionCause.Unknown
+            ? RunCause.Unexplained("런타임이 원인을 남기지 않았다.")
+            : new RunCause(root.Cause.ToString(), Describe(root), Certainty.Confirmed);
+    }
+
+    private static string Describe(DecisionRow root) => root.Cause switch
+    {
+        DecisionCause.Startup => "회차가 시작할 때 받은 플랜이다",
+        DecisionCause.Spawned => "막 스폰되어 플랜을 받았다",
+        DecisionCause.TimeOfDay => "하루의 시간대가 바뀌었다",
+        DecisionCause.ZoneState => "있는 구역의 상태가 바뀌었다",
+        DecisionCause.Weather => "날씨가 바뀌었다",
+        DecisionCause.NoResponse => "게임서버가 제시간에 답하지 않아 실패로 쳤다",
+        DecisionCause.Deviation => "플랜이 기대한 것과 상황이 달라졌다",
+        DecisionCause.Replan => "재계획한 플랜이 도착했다",
+        DecisionCause.PlanReclaimed => "쓰던 플랜이 회수됐다",
+        _ => root.Cause.ToString(),
+    };
+
+    private static ImmutableArray<ExplainedFact> FactsOf(
+        RunEvidence evidence, DecisionRow decision, ImmutableArray<DecisionRow> chain, RunCause cause)
+    {
+        var facts = ImmutableArray.CreateBuilder<ExplainedFact>();
+
+        if (chain.FirstOrDefault(d => d.Sequence != 0) is { } heard && evidence.EventOf(heard.Sequence) is { } row)
+        {
+            facts.Add(new ExplainedFact(evidence.FactOf(row), "event", row.Sequence));
+
+            if (evidence.Run.PlaceOf(evidence.PlaceOf(row)) is { } place)
+            {
+                facts.Add(new ExplainedFact($"Place={place}", "event", row.Sequence));
+            }
+        }
+
+        if (cause.Scenario is { } line)
+        {
+            facts.Add(new ExplainedFact(line, "scenario", null));
+        }
+
+        facts.AddRange(decision.Flags.Select(f => new ExplainedFact(f, "state", null)));
+
+        return facts.ToImmutable();
+    }
+
+    private static ImmutableArray<ExplainedCandidate> CandidatesOf(
+        MasterDataSet data, ArchetypeId archetype, DecisionRow decision)
+    {
+        WorldFlags state = default;
+
+        foreach (string name in decision.Flags)
+        {
+            state |= data.Flags.TryParse(name, out WorldFlags flag) ? flag : default;
+        }
+
+        return [.. data.Archetypes[archetype].AllowedActions.Select(id =>
+        {
+            ActionDef action = data.Actions[id];
+            WorldFlags missing = action.Requires & ~state;
+            WorldFlags forbidden = action.Forbids & state;
+
+            string? reason = missing != default
+                ? $"PRECONDITION_UNMET:{data.Flags.Format(missing)}"
+                : action.RequiresAny != default && (action.RequiresAny & state) == default
+                    ? $"PRECONDITION_UNMET_ANY:{data.Flags.Format(action.RequiresAny)}"
+                    : forbidden != default
+                        ? $"FORBIDDEN_BY:{data.Flags.Format(forbidden)}"
+                        : null;
+
+            return new ExplainedCandidate(action.Id, reason is null, reason);
+        })];
+    }
+
+    /// <summary>실패와 버킷 변경은 고른 것이 아니라 겪은 것이다. 그때는 null 이다.</summary>
+    private static ExplainedChoice? ChosenOf(RunRecord run, DecisionRow decision, LinkRow? command)
+    {
+        bool chose = decision.Kind is DecisionKind.PlanSwap or DecisionKind.FailPolicy or DecisionKind.Interrupt;
+
+        return !chose || decision.Action is not { } action
+            ? null
+            : new ExplainedChoice(
+                action,
+                command is { } sent ? run.PlaceOf(sent.Poi) : null,
+                decision.Kind == DecisionKind.Interrupt ? "interrupt" : decision.Origin?.ToLowerInvariant(),
+                decision.Policy,
+                decision.Rule);
+    }
+
+    /// <summary>
+    /// 이 결정의 명령. 플랜 교체와 실패 정책은 다음에 발급될 번호를 적어 두므로 그 뒤의 첫 명령이고,
+    /// 나머지는 그 번호의 명령 자체다.
+    /// </summary>
+    private static LinkRow? CommandOf(RunRecord run, DecisionRow decision)
+    {
+        if (decision.Correlation == 0)
+        {
+            return null;
+        }
+
+        bool next = decision.Kind is DecisionKind.PlanSwap or DecisionKind.FailPolicy;
+
+        foreach (LinkRow row in run.Link.Rows)
+        {
+            if (row.IsCommand
+                && row.Npc == decision.Npc
+                && (next ? row.Correlation >= decision.Correlation : row.Correlation == decision.Correlation))
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+    private static ExplainedResult? ResultOf(RunRecord run, LinkRow? command)
+    {
+        if (command is not { } sent)
+        {
+            return null;
+        }
+
+        foreach (LinkRow row in run.Link.Rows)
+        {
+            if (row.IsCommand || row.Correlation != sent.Correlation || row.Npc != sent.Npc)
+            {
+                continue;
+            }
+
+            if (row.Is(GameEventKind.NpcActionFailed))
+            {
+                return new ExplainedResult(
+                    nameof(GameEventKind.NpcActionFailed), ((ActionFailReason)row.Code).ToString(), row.Tick);
+            }
+
+            if (row.Is(GameEventKind.NpcArrived) || row.Is(GameEventKind.NpcActionCompleted))
+            {
+                return new ExplainedResult(((GameEventKind)row.Kind).ToString(), null, row.Tick);
+            }
+        }
+
+        return null;
+    }
+
+    private static WorldSpecException Fail(string code, string message)
+    {
+        var bag = new DiagnosticBag();
+        bag.Error(code, string.Empty, message);
+
+        return new WorldSpecException(bag.Items);
+    }
+}

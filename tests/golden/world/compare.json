@@ -1,0 +1,120 @@
+{
+  "schema": "npc.world.compare/1",
+  "ok": true,
+  "diagnostics": [],
+  "left": {
+    "folder": "reports/normal-day",
+    "world": "village",
+    "worldHash": "11673983d6045e559e9ddb6bb0e3c316f47df9bcf42827479397241473a7f492",
+    "contentHash": "c2b4575e9058d6611aaa23986640c983ea641927193e09a8bbe8caf1d59d0789",
+    "scenario": "normal-day",
+    "scenarioSha256": "b5b9c2bb0cdbef1018a5222c3a3bdd20807af621d4f442801722dedb6908a85e",
+    "seed": 42,
+    "npcs": 60,
+    "timeScale": 600,
+    "ticks": 1440,
+    "llmCalls": 0,
+    "resultHash": "1ed7b11ee5a6876dbf476f54422e51408e67da274f5a1839983192ee6ef13fff"
+  },
+  "right": {
+    "folder": "reports/market-closed",
+    "world": "village",
+    "worldHash": "11673983d6045e559e9ddb6bb0e3c316f47df9bcf42827479397241473a7f492",
+    "contentHash": "c2b4575e9058d6611aaa23986640c983ea641927193e09a8bbe8caf1d59d0789",
+    "scenario": "market-closed",
+    "scenarioSha256": "3042cfbadb785408b70670c30a3047416abeb127b442c9e1e5d349597378c6b8",
+    "seed": 42,
+    "npcs": 60,
+    "timeScale": 600,
+    "ticks": 1440,
+    "llmCalls": 0,
+    "resultHash": "344e446aa337b7b8f7b88df86d2145661335f81c81d133458a092e4e7a785d39"
+  },
+  "same": false,
+  "comparable": true,
+  "conditions": [
+    {
+      "name": "scenario",
+      "left": "normal-day",
+      "right": "market-closed"
+    }
+  ],
+  "firstDivergence": {
+    "tick": 246,
+    "npc": "guard_01",
+    "left": null,
+    "right": {
+      "line": 838,
+      "tick": 246,
+      "npc": "guard_01",
+      "what": "NpcActionFailed",
+      "place": "market",
+      "reason": "Unreachable"
+    },
+    "cause": {
+      "kind": "ClosePlace",
+      "detail": "시나리오가 30틱부터 장소를 닫았다",
+      "certainty": "confirmed",
+      "sequence": 694,
+      "scenario": "{\"at_tick\": 30, \"sim\": \"ClosePlace\", \"place\": \"market\"}"
+    }
+  },
+  "impact": {
+    "affectedNpcs": 60,
+    "totalNpcs": 60,
+    "firstAffected": [
+      {
+        "tick": 246,
+        "npc": "guard_01",
+        "left": null,
+        "right": {
+          "line": 838,
+          "tick": 246,
+          "npc": "guard_01",
+          "what": "NpcActionFailed",
+          "place": "market",
+          "reason": "Unreachable"
+        },
+        "cause": {
+          "kind": "ClosePlace",
+          "detail": "시나리오가 30틱부터 장소를 닫았다",
+          "certainty": "confirmed",
+          "sequence": 694,
+          "scenario": "{\"at_tick\": 30, \"sim\": \"ClosePlace\", \"place\": \"market\"}"
+        }
+      }
+    ],
+    "arrivals": [
+      {
+        "profession": "farmer",
+        "name": "market",
+        "left": 23,
+        "right": 0
+      }
+    ],
+    "actions": [
+      {
+        "profession": "villager",
+        "name": "Speak",
+        "left": 1510,
+        "right": 193
+      }
+    ],
+    "failures": [
+      {
+        "profession": "farmer",
+        "name": "Unreachable",
+        "left": 0,
+        "right": 24
+      }
+    ],
+    "events": [
+      {
+        "profession": null,
+        "name": "ZoneStateChanged",
+        "left": 0,
+        "right": 1
+      }
+    ]
+  }
+}

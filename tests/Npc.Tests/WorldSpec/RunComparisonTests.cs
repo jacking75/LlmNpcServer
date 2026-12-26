@@ -1,0 +1,200 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Npc.Contracts;
+using Npc.Core;
+using Npc.WorldSpec.Diagnostics;
+using Npc.WorldSpec.Runs;
+
+namespace Npc.Tests.WorldSpec;
+
+/// <summary>회차 비교와 결정 설명. 모르는 것을 안다고 하지 않는지를 같이 본다.</summary>
+[Collection(WorldRunCollection.Name)]
+public sealed class RunComparisonTests(WorldRunFixture fixture)
+{
+    /// <summary>같은 조건의 두 회차는 갈라지지 않는다.</summary>
+    [Fact]
+    public void Compare_SameConditionsDoNotDiverge()
+    {
+        RunComparison comparison = RunComparison.Of(fixture.Normal, fixture.NormalAgain);
+
+        Assert.True(comparison.Same);
+        Assert.Empty(comparison.Conditions);
+        Assert.Null(comparison.FirstDivergence);
+        Assert.Equal(0, comparison.Impact.AffectedNpcs);
+    }
+
+    /// <summary>시장이 닫힌 날은 닫은 줄 때문에 갈라진다. 어느 쪽에 놓아도 같은 원인이다.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Compare_NamesTheClosureAsTheCause(bool swapped)
+    {
+        RunComparison comparison = swapped
+            ? RunComparison.Of(fixture.Closed, fixture.Normal)
+            : RunComparison.Of(fixture.Normal, fixture.Closed);
+
+        RunDivergence first = comparison.FirstDivergence!;
+        RunRowView refused = (swapped ? first.Left : first.Right)!;
+
+        Assert.True(comparison.Comparable);
+        Assert.Equal("scenario", Assert.Single(comparison.Conditions).Name);
+        Assert.Equal("ClosePlace", first.Cause.Kind);
+        Assert.Equal(Certainty.Confirmed, first.Cause.Certainty);
+        Assert.Contains("\"market\"", first.Cause.Scenario, StringComparison.Ordinal);
+        Assert.Equal(nameof(ActionFailReason.Unreachable), refused.Reason);
+        Assert.NotEmpty(comparison.Impact.Arrivals);
+        Assert.InRange(comparison.Impact.AffectedNpcs, 1, comparison.Impact.TotalNpcs);
+    }
+
+    /// <summary>
+    /// 근거를 치우면 설명도 사라진다. 시기가 맞는다는 이유로 원인을 지어내지 않는다.
+    /// </summary>
+    [Fact]
+    public void Compare_WithoutEvidenceSaysUnknown()
+    {
+        string copy = fixture.CopyOf(fixture.Closed, "no-evidence");
+        File.Copy(
+            Path.Combine(fixture.Normal.Folder, RunFiles.Scenario), Path.Combine(copy, RunFiles.Scenario), overwrite: true);
+
+        RunCause cause = RunComparison.Of(fixture.Normal, RunRecord.Open(copy)).FirstDivergence!.Cause;
+
+        Assert.Equal(RunCause.UnknownKind, cause.Kind);
+        Assert.Equal(Certainty.Unknown, cause.Certainty);
+        Assert.Contains("설명 불가", cause.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>시드가 다르면 그것을 먼저 말하고, 시나리오가 맞아떨어져도 원인을 단정하지 않는다.</summary>
+    [Fact]
+    public void Compare_OtherConditionsComeFirstAndBlockTheCause()
+    {
+        string copy = fixture.CopyOf(fixture.Closed, "other-seed");
+        string path = Path.Combine(copy, RunFiles.Manifest);
+        RunManifest manifest = RunManifest.Read(path);
+        (manifest with { Seed = manifest.Seed + 1 }).Write(path);
+
+        RunComparison comparison = RunComparison.Of(fixture.Normal, RunRecord.Open(copy));
+
+        Assert.False(comparison.Comparable);
+        Assert.Equal("seed", comparison.Conditions[0].Name);
+        Assert.Equal(Certainty.Unknown, comparison.FirstDivergence!.Cause.Certainty);
+    }
+
+    /// <summary>막힌 이동 뒤의 결정을 시장 폐쇄까지 거슬러 설명한다.</summary>
+    [Fact]
+    public void Explain_TracesTheDecisionToTheClosure()
+    {
+        DecisionRow decision = FailPolicyAfterClosure();
+        string npc = fixture.Closed.Names.Of(decision.Npc);
+
+        DecisionExplanation explanation = DecisionExplainer.Explain(
+            fixture.Closed, npc, DecisionExplainer.IdOf(decision.Id), fixture.Normal);
+
+        Assert.Equal("ClosePlace", explanation.Cause.Kind);
+        Assert.Equal(Certainty.Confirmed, explanation.Certainty);
+        Assert.Contains(explanation.Facts, f => f is { Fact: "NpcActionFailed=Unreachable", Source: "event", Sequence: > 0 });
+        Assert.Contains(explanation.Facts, f => f.Source == "scenario");
+        Assert.Contains(explanation.Candidates, c => c.Action == decision.Action);
+        Assert.Equal(decision.Action, explanation.Chosen!.Action);
+        Assert.Equal("ClosePlace", explanation.Divergence!.Cause);
+        Assert.True(explanation.Divergence.FirstTick <= decision.Tick);
+    }
+
+    /// <summary>부모 결정을 잃은 기록은 원인을 모른다고 한다. 중간에서 멈춘 것을 뿌리라고 하지 않는다.</summary>
+    [Fact]
+    public void Explain_LostParentIsUnknown()
+    {
+        DecisionRow decision = FailPolicyAfterClosure();
+        string copy = fixture.CopyOf(fixture.Closed, "lost-parent");
+        string path = Path.Combine(copy, RunFiles.Decisions);
+        string[] kept = [.. File.ReadAllLines(path)
+            .Where(l => !l.StartsWith($"{{\"id\":{decision.Parent},", StringComparison.Ordinal))];
+        File.WriteAllLines(path, kept);
+
+        DecisionExplanation explanation = DecisionExplainer.Explain(
+            RunRecord.Open(copy), fixture.Closed.Names.Of(decision.Npc), DecisionExplainer.IdOf(decision.Id));
+
+        Assert.Equal(Certainty.Unknown, explanation.Certainty);
+        Assert.Contains("설명 불가", explanation.Cause.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>남의 결정 번호를 이 NPC 의 이유로 설명하지 않는다.</summary>
+    [Fact]
+    public void Explain_RefusesAnotherNpcsDecision()
+    {
+        DecisionRow decision = FailPolicyAfterClosure();
+        int other = fixture.Closed.Decisions!.Rows.First(d => d.Npc != decision.Npc).Npc;
+
+        WorldSpecException error = Assert.Throws<WorldSpecException>(() => DecisionExplainer.Explain(
+            fixture.Closed, fixture.Closed.Names.Of(other), DecisionExplainer.IdOf(decision.Id)));
+
+        Assert.Equal("W658", Assert.Single(error.Diagnostics).Code);
+    }
+
+    /// <summary>
+    /// <c>--json</c> 의 필드가 골든과 같다. Studio 와 MCP 도 같은 모양을 읽으므로 이름이 바뀌면 여기서 멈춘다.
+    /// 골든의 값은 예시다. 이름과 자리만 본다.
+    /// </summary>
+    [Fact]
+    public void Json_KeepsTheContractFields()
+    {
+        DecisionRow decision = FailPolicyAfterClosure();
+
+        AssertShape("explain.json",
+            "world", "explain", fixture.Closed.Folder,
+            "--npc", fixture.Closed.Names.Of(decision.Npc),
+            "--decision", DecisionExplainer.IdOf(decision.Id),
+            "--against", fixture.Normal.Folder,
+            "--json");
+        AssertShape("compare.json", "world", "compare", fixture.Normal.Folder, fixture.Closed.Folder, "--json");
+    }
+
+    private static void AssertShape(string golden, params string[] args)
+    {
+        (int code, string output, string error) = DiagnosticCatalogTests.Run(args);
+
+        Assert.True(code == 0, error);
+        AssertShape(
+            JsonNode.Parse(File.ReadAllText(TestPaths.At("tests", "golden", "world", golden))),
+            JsonNode.Parse(output),
+            golden);
+    }
+
+    /// <summary>객체는 이름이 전부 같아야 하고, 배열은 칸마다 골든의 첫 칸과 견준다. null 은 이름만 본다.</summary>
+    private static void AssertShape(JsonNode? expected, JsonNode? actual, string path)
+    {
+        if (expected is null || actual is null)
+        {
+            return;
+        }
+
+        Assert.True(expected.GetValueKind() == actual.GetValueKind()
+            || (expected.GetValueKind() is JsonValueKind.True or JsonValueKind.False
+                && actual.GetValueKind() is JsonValueKind.True or JsonValueKind.False),
+            $"{path}: {expected.GetValueKind()} → {actual.GetValueKind()}");
+
+        if (expected is JsonObject fields)
+        {
+            Assert.Equal(
+                $"{path}: {string.Join(' ', fields.Select(f => f.Key))}",
+                $"{path}: {string.Join(' ', actual.AsObject().Select(f => f.Key))}");
+
+            foreach ((string name, JsonNode? value) in fields)
+            {
+                AssertShape(value, actual[name], $"{path}/{name}");
+            }
+        }
+        else if (expected is JsonArray examples)
+        {
+            foreach (JsonNode? item in actual.AsArray())
+            {
+                Assert.True(examples.Count > 0, $"{path}: 골든에 예시가 없다");
+                AssertShape(examples[0], item, path + "[]");
+            }
+        }
+    }
+
+    private DecisionRow FailPolicyAfterClosure() => fixture.Closed.Decisions!.Rows.First(d =>
+        d.Kind == DecisionKind.FailPolicy
+        && d.Action is not null
+        && fixture.Closed.Decisions.Find(d.Parent)?.Reason == nameof(ActionFailReason.Unreachable));
+}

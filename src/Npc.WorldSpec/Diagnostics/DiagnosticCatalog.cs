@@ -323,6 +323,11 @@ public static class DiagnosticCatalog
             "시나리오가 없다",
             "이름의 철자를 본다. 세계 폴더의 `scenarios/<이름>.jsonl` 로 두거나 파일 경로를 준다.");
 
+        Add("W658",
+            "설명할 결정을 찾지 못했다",
+            "NPC 의 이름과 결정 번호를 본다. 번호는 `npc world explain <회차 폴더> --npc <이름>` 이 마지막 결정부터 보여 준다. "
+            + "결정 기록이 없는 회차면 `npc world preview` 로 다시 돌린다.");
+
         Add("W660",
             "연동할 NPC 를 고르지 못했다",
             "`--zone` 의 존 이름과 `--shard` 의 번호가 세계에 있는지 본다. NPC 서버를 띄울 때도 같은 값을 준다.",

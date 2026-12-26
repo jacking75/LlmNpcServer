@@ -1,0 +1,76 @@
+{
+  "schema": "npc.world.explain/1",
+  "ok": true,
+  "diagnostics": [],
+  "run": "reports/market-closed",
+  "decisionId": "d-000389",
+  "npcId": "guard_01",
+  "tick": 246,
+  "worldHash": "11673983d6045e559e9ddb6bb0e3c316f47df9bcf42827479397241473a7f492",
+  "planVersion": "1",
+  "kind": "FailPolicy",
+  "goal": "watch_gate",
+  "cause": {
+    "kind": "ClosePlace",
+    "detail": "시나리오가 30틱부터 장소를 닫았다",
+    "certainty": "confirmed",
+    "sequence": 694,
+    "scenario": "{\"at_tick\": 30, \"sim\": \"ClosePlace\", \"place\": \"market\"}"
+  },
+  "facts": [
+    {
+      "fact": "NpcActionFailed=Unreachable",
+      "source": "event",
+      "sequence": 694
+    }
+  ],
+  "candidates": [
+    {
+      "action": "Sleep",
+      "allowed": false,
+      "reason": "PRECONDITION_UNMET:AtHome",
+      "basis": "definition"
+    },
+    {
+      "action": "Attack",
+      "allowed": true,
+      "reason": null,
+      "basis": "definition"
+    }
+  ],
+  "chosen": {
+    "action": "Observe",
+    "target": null,
+    "origin": "fallback",
+    "policy": "Skip",
+    "rule": null
+  },
+  "correlation": 145,
+  "result": {
+    "event": "NpcActionCompleted",
+    "reason": null,
+    "tick": 247
+  },
+  "chain": [
+    {
+      "decisionId": "d-000377",
+      "tick": 246,
+      "kind": "StepFailed",
+      "cause": "Event"
+    }
+  ],
+  "divergence": {
+    "against": "normal-day",
+    "firstTick": 246,
+    "cause": "ClosePlace"
+  },
+  "certainty": "confirmed",
+  "decisions": [
+    {
+      "decisionId": "d-000049",
+      "tick": 0,
+      "kind": "PlanSwap",
+      "cause": "Startup"
+    }
+  ]
+}

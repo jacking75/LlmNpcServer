@@ -98,6 +98,10 @@ public sealed class RunRecord
                 throw Broken($"이 회차가 쓴 마스터데이터 폴더가 없다: {masterdata}");
             }
 
+            // 하루치가 100MB 를 넘기도 한다. 서로 상관없는 읽기라 같이 시작한다.
+            string decisions = Path.Combine(full, RunFiles.Decisions);
+            Task<LinkLog> link = Task.Run(() => LinkLog.Read(Path.Combine(full, RunFiles.Link)));
+            Task<DecisionLog?> decided = Task.Run(() => File.Exists(decisions) ? DecisionLog.Read(decisions) : null);
             MasterDataSet data = MasterDataLoader.Load(masterdata);
 
             // 번호의 뜻이 달라졌을 수 있다. 틀린 이름을 붙여 설명하느니 멈춘다.
@@ -108,14 +112,13 @@ public sealed class RunRecord
                     + $"지금은 {data.ContentHash[..8]} 다: {masterdata}");
             }
 
-            string decisions = Path.Combine(full, RunFiles.Decisions);
             string scenario = Path.Combine(full, RunFiles.Scenario);
 
             return new RunRecord(
                 full,
                 manifest,
-                LinkLog.Read(Path.Combine(full, RunFiles.Link)),
-                File.Exists(decisions) ? DecisionLog.Read(decisions) : null,
+                link.GetAwaiter().GetResult(),
+                decided.GetAwaiter().GetResult(),
                 data,
                 new NpcNames(NpcInstanceTable.Load(Path.Combine(masterdata, "npc_instances.json"), data), data),
                 ScenarioScript.Parse(File.Exists(scenario) ? File.ReadLines(scenario) : [], data));

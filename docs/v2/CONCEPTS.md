@@ -52,7 +52,7 @@ npc world build MyVillage
 npc world forecast MyVillage --npc blacksmith_01
 npc world preview MyVillage --scenario normal-day --out reports/normal-day
 npc world preview MyVillage --scenario market-closed --out reports/market-closed
-npc world compare MyVillage/reports/normal-day MyVillage/reports/market-closed
+npc world compare reports/normal-day reports/market-closed
 ```
 
 다음 문서: [빠른 시작](QUICKSTART.md) · [게임에 붙이기](DEVELOPER.md) · [고급: 내부 대응표](ADVANCED.md)

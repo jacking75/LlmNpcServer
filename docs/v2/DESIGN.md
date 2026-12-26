@@ -124,6 +124,31 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 설명의 `certainty` 는 `confirmed` · `assumed` · `unsupported` · `unknown` 넷이다. 퍼센트를 쓰지 않는다. 런타임은 행동 후보를 견주지 않으므로 `candidates` 에는 항상 `"basis": "definition"` 이 붙는다.
 
+읽는 코드는 `Npc.WorldSpec.Runs` 한 벌이다 — `RunRecord.Open`(회차) · `RunComparison.Of`(비교) · `DecisionExplainer.Explain`(설명). CLI · Studio · MCP 가 같이 쓴다. `--json` 의 필드는 `tests/golden/world/{explain,compare}.json` 이 고정한다. 회차를 돌린 뒤에 세계의 콘텐츠 해시가 바뀌었으면 읽지 않는다(`W651`) — 번호에 틀린 이름이 붙는다.
+
+`npc world explain <회차|세계> --npc <이름> [--decision <번호>] [--against <회차>]`(`npc.world.explain/1`)
+
+| 필드 | 뜻 |
+|---|---|
+| `cause` | `kind` · `detail` · `certainty` · `sequence` · `scenario`(그 일을 일으킨 시나리오의 줄). `parent` 를 뿌리까지 따라가 얻는다 |
+| `chain` | 이 결정을 부른 결정들. 가까운 것부터다 |
+| `facts[].source` | `event`(통보로 알았다) · `state`(결정한 순간의 상태) · `scenario`(**NPC 서버는 모르고 있던 것**) |
+| `chosen` | `PlanSwap` · `FailPolicy` · `Interrupt` 만 있다. 실패와 버킷 변경은 고른 것이 아니라 겪은 것이라 null 이다. `target` 은 실제로 나간 명령의 장소다 |
+| `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null |
+| `divergence` | `--against` 를 준 때만. 그 회차와 이 NPC 가 처음 갈라진 곳 |
+| `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 마지막 것을 설명한다 |
+
+`npc world compare <회차> <회차>`(`npc.world.compare/1`)
+
+| 필드 | 뜻 |
+|---|---|
+| `conditions` | 다른 조건. 세계 · 서버 · 시드 순으로 먼저 말한다 |
+| `comparable` | 시나리오만 다른가. 아니면 **원인을 말하지 않는다** — 어느 조건 때문인지 가를 수 없다 |
+| `firstDivergence` | `link.jsonl` 이 처음 달라진 틱의 두 줄과 `cause`. 상관 ID 와 시퀀스는 앞의 차이에 밀려 달라지므로 견주지 않는다 |
+| `impact` | 하루가 달라진 NPC 수, 먼저 달라진 NPC, 직업별 도착 · 행동 · 실패의 차, 구역 사건의 차 |
+
+원인은 **그 회차의 시나리오에만 있는 줄**이 그 이벤트를 일으켰을 때만 `confirmed` 다. 두 회차에 다 있는 줄이거나 근거 이벤트 · 부모 결정이 기록에 없으면 `unknown` 이고 "설명 불가" 와 까닭을 적는다. 시기가 맞는다는 이유로 원인을 짓지 않는다.
+
 ## 8. Embedded 공개 API (V2-202)
 
 ```csharp
