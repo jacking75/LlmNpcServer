@@ -174,7 +174,10 @@ public sealed class NpcSidecar : IAsyncDisposable
     public WorldPos PositionOf(NpcId npc) => _mirror.TryGet(npc, out WorldMirror.Actor actor) ? actor.Position : default;
 
     /// <summary>세계에 있는 NPC 와 위치.</summary>
-    internal IEnumerable<WorldMirror.Actor> Spawned => _mirror.Spawned;
+    internal IReadOnlyList<WorldMirror.Actor> Actors => _mirror.Actors;
+
+    /// <summary>마지막으로 재동기화한 틱. 켜져 있던 근접을 이 틱에 다시 알렸다.</summary>
+    internal Tick ResyncedAt { get; private set; } = new(-ProximityTracker.PeriodTicks);
 
     /// <summary>
     /// 사건 하나를 넣는다. 다음 <see cref="PublishTick"/> 이 한꺼번에 보낸다.
@@ -384,6 +387,7 @@ public sealed class NpcSidecar : IAsyncDisposable
     private void Activate(SidecarSession session, Tick tick)
     {
         _active = session;
+        ResyncedAt = tick;
 
         // 1. 살아 있는 NPC 와 존 — 규약이 정한 순서다.
         _mirror.Resync(_scratch, tick);

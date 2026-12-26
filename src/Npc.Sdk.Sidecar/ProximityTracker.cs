@@ -6,7 +6,7 @@ namespace Npc.Sdk.Sidecar;
 /// 플레이어가 NPC 곁에 왔는지 재서 알린다. 거리 규칙은 연동 규약이 정한 것이다.
 ///
 /// <list type="bullet">
-///   <item>0.5초마다 한 번 잰다. 매 틱 재지 않는다.</item>
+///   <item>NPC 마다 0.5초에 한 번 잰다. 다섯 틱에 나눠 재므로 한 틱에 사건이 몰리지 않는다.</item>
 ///   <item>200m 안에 들어오면 알리고 220m 밖으로 나가야 떠났다고 알린다. 경계에 선 NPC 가 깜빡이지 않는다.</item>
 ///   <item>NPC 하나에 한 건 — 가장 가까운 플레이어만 싣는다. 바뀌지 않았으면 아무것도 보내지 않는다.</item>
 /// </list>
@@ -57,20 +57,25 @@ public sealed class ProximityTracker
     /// <param name="tick">이번에 알릴 틱.</param>
     public void Update(Tick tick)
     {
-        if (tick.Value % PeriodTicks != 0)
+        // 재동기화가 근접을 방금 다시 알렸다. 한 주기를 비우지 않으면 같은 NPC 에 두 건이 몰린다.
+        if (tick.Value - _npc.ResyncedAt.Value < PeriodTicks)
         {
             return;
         }
 
-        foreach (WorldMirror.Actor actor in _npc.Spawned.ToArray())
+        for (int i = (int)(tick.Value % PeriodTicks); i < _npc.Actors.Count; i += PeriodTicks)
         {
-            Measure(actor);
-        }
+            WorldMirror.Actor actor = _npc.Actors[i];
 
-        // 사라진 NPC 는 떠났다고 알릴 상대가 없다. 다시 태어나면 처음부터 잰다.
-        foreach (int gone in _observed.Keys.Where(id => !_npc.IsSpawned(new NpcId(id))).ToArray())
-        {
-            _observed.Remove(gone);
+            if (actor.Alive)
+            {
+                Measure(in actor);
+            }
+            else
+            {
+                // 사라진 NPC 는 떠났다고 알릴 상대가 없다. 다시 태어나면 처음부터 잰다.
+                _observed.Remove(actor.Id.Value);
+            }
         }
     }
 

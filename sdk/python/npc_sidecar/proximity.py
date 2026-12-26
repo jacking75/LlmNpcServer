@@ -9,7 +9,7 @@ from .model import Event, EventKind, Hostility, Position, ProximityChange
 
 
 class ProximityTracker:
-    """0.5초마다 재고, 200m 안이면 켜고 220m 밖이면 끈다. NPC 하나에 가장 가까운 플레이어 한 명만 알린다."""
+    """NPC 마다 0.5초에 한 번, 다섯 틱에 나눠 잰다. 200m 안이면 켜고 220m 밖이면 끈다. NPC 하나에 가장 가까운 플레이어 한 명만 알린다."""
 
     PERIOD = 5
     ENTER = 200.0
@@ -30,14 +30,13 @@ class ProximityTracker:
 
     def update(self, tick: int) -> None:
         """재서 바뀐 것만 넣는다. ``publish_tick`` 앞에서 틱마다 부른다."""
-        if tick % self.PERIOD:
-            return
-        alive = set()
-        for actor in self._npc.spawned():
-            alive.add(actor.id)
-            self._measure(actor)
-        for gone in self._observed.keys() - alive:
-            del self._observed[gone]
+        if tick - self._npc.resynced_at < self.PERIOD:
+            return   # 재동기화가 근접을 방금 다시 알렸다. 같은 NPC 에 두 건이 몰리지 않게 한 주기를 비운다
+        for actor in self._npc.actors()[tick % self.PERIOD::self.PERIOD]:
+            if actor.alive:
+                self._measure(actor)
+            else:
+                self._observed.pop(actor.id, None)   # 다시 태어나면 처음부터 잰다
 
     def _measure(self, actor) -> None:
         nearest, who = math.inf, 0

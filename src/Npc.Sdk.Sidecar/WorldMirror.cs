@@ -47,6 +47,9 @@ internal sealed class WorldMirror
     /// <summary>살아 있는 NPC. 로스터 순서다.</summary>
     public IEnumerable<Actor> Spawned => _actors.Where(a => a.Alive);
 
+    /// <summary>사라진 것까지 전부. 자리는 바뀌지 않고 뒤에만 붙는다.</summary>
+    public IReadOnlyList<Actor> Actors => _actors;
+
     /// <summary>이벤트 하나를 반영한다. 규약을 어겼으면 그 이유를 준다.</summary>
     /// <param name="ev">게임이 낸 이벤트.</param>
     /// <param name="tick">마지막으로 알린 틱.</param>

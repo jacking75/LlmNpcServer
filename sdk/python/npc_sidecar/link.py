@@ -185,6 +185,7 @@ class Sidecar:
         self.time_scale = time_scale
         self.stats = Stats()
         self.now = start_tick
+        self.resynced_at = start_tick - RESYNC_ALIGNMENT   # 켜져 있던 근접을 다시 알린 틱
         self._max_protocol = max_protocol
         self._secret = secret
         self._tls = tls
@@ -217,6 +218,10 @@ class Sidecar:
     def pending(self) -> int:
         """읽었지만 아직 답하지 않은 명령 수. 계속 늘면 답을 빠뜨리는 명령이 있다."""
         return len(self._pending)
+
+    def actors(self) -> list[Actor]:
+        """사라진 것까지 전부. 순서는 바뀌지 않고 뒤에만 붙는다."""
+        return list(self._world.actors.values())
 
     def spawned(self) -> list[Actor]:
         """세계에 있는 NPC 와 게임이 마지막으로 알린 위치."""
@@ -299,6 +304,7 @@ class Sidecar:
 
     def _activate(self, tick: int) -> None:
         self._active, self._ready = self._ready, None
+        self.resynced_at = tick
         self._send(self._world.resync(), tick)
         # 켜져 있던 상태는 나눠 보낸다. 한 프레임에 몰면 "모아 두었다 쏟는다" 로 읽힌다.
         still = self._world.resync_open()

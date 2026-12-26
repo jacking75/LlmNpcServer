@@ -310,6 +310,9 @@ public:
     std::size_t pending() const { return pending_.size(); }
     // 세계에 있는 NPC 와 게임이 마지막으로 알린 위치. alive 가 거짓이면 지금은 없다.
     const std::vector<Actor>& actors() const { return actors_; }
+
+    // 켜져 있던 근접을 다시 알린 틱.
+    std::int64_t resynced_at() const { return resynced_at_; }
     const Actor* find(std::int32_t npc) const {
         const auto it = index_.find(npc);
         return it == index_.end() ? nullptr : &actors_[it->second];
@@ -574,6 +577,7 @@ private:
 
     void activate(std::int64_t tick) {
         active_ = std::move(ready_);
+        resynced_at_ = tick;
         std::vector<Event> first;
         for (const Actor& a : actors_) {
             if (!a.alive) continue;
@@ -992,6 +996,7 @@ private:
     std::uint8_t time_of_day_ = 0;
     std::vector<std::unique_ptr<Session>> joining_;
     std::unique_ptr<Session> ready_, active_;
+    std::int64_t resynced_at_ = -kResyncAlignment;
     std::vector<Event> staged_;
     std::deque<Command> commands_;
     std::map<std::uint32_t, Pending> pending_;
@@ -1003,7 +1008,7 @@ private:
 
 // ---------------------------------------------------------------- 근접
 
-// 플레이어가 NPC 곁에 왔는지 재서 알린다. 0.5초마다 재고, 200m 안이면 켜고 220m 밖이면 끈다.
+// 플레이어가 NPC 곁에 왔는지 재서 알린다. NPC 마다 0.5초에 한 번, 다섯 틱에 나눠 잰다. 200m 안이면 켜고 220m 밖이면 끈다.
 // NPC 하나에 가장 가까운 플레이어 한 명만 알린다. 적대 판정은 게임이 한다.
 class ProximityTracker {
 public:
@@ -1020,8 +1025,11 @@ public:
 
     // 재서 바뀐 것만 넣는다. publish_tick 앞에서 틱마다 부른다.
     void update(std::int64_t tick) {
-        if (tick % kPeriod != 0) return;
-        for (const Actor& a : npc_.actors()) {
+        // 재동기화가 근접을 방금 다시 알렸다. 같은 NPC 에 두 건이 몰리지 않게 한 주기를 비운다.
+        if (tick - npc_.resynced_at() < kPeriod) return;
+        const std::vector<Actor>& actors = npc_.actors();
+        for (auto i = static_cast<std::size_t>(tick % kPeriod); i < actors.size(); i += kPeriod) {
+            const Actor& a = actors[i];
             if (a.alive) measure(a);
             else observed_.erase(a.id);
         }

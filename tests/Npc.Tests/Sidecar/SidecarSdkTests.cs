@@ -391,6 +391,61 @@ public sealed class SidecarSdkTests
             pair.Seen.Where(e => e.Kind == GameEventKind.PlayerProximity).Select(e => e.Code));
     }
 
+    /// <summary>
+    /// 다시 붙은 직후에 떠난 플레이어를 같은 주기에 또 알리지 않는다. 재동기화가 "곁에 있다" 를 방금 알렸으므로
+    /// 바로 이어 재면 같은 NPC 에 5틱 안에 두 건이 간다 — 적합성 C4 가 실제로 잡은 위반이다.
+    /// </summary>
+    [Fact]
+    public async Task Proximity_WaitsOnePeriodAfterAResync()
+    {
+        // 다섯 명이면 다섯 틱에 하나씩 나눠 잰다. 재동기화 바로 다음 틱에 걸리는 NPC 가 반드시 있다.
+        await using Pair pair = await Pair.StartAsync(5);
+        var tracker = new ProximityTracker(pair.Npc);
+
+        foreach (BundleNpc npc in pair.Npc.Bundle.Npcs)
+        {
+            tracker.SetPlayer(new PlayerId(npc.Id.Value), npc.Spawn);
+        }
+
+        void Step(Tick t)
+        {
+            tracker.Update(t);
+            pair.Npc.PublishTick(t);
+        }
+
+        // 붙기 전에 전원 곁에 플레이어를 두고, 붙자마자 전부 내보낸다.
+        for (long t = 1; tracker.ObservedNpcs < 5; t++)
+        {
+            Step(new Tick(t));
+        }
+
+        await pair.ConnectAsync(Step);
+
+        foreach (BundleNpc npc in pair.Npc.Bundle.Npcs)
+        {
+            tracker.RemovePlayer(new PlayerId(npc.Id.Value));
+        }
+
+        for (int i = 0; i < 12; i++)
+        {
+            await pair.StepAsync(Step);
+        }
+
+        GameEvent[] near = [.. pair.Seen.Where(e => e.Kind == GameEventKind.PlayerProximity)];
+
+        foreach (IGrouping<NpcId, GameEvent> one in near.GroupBy(e => e.Npc))
+        {
+            GameEvent[] both = [.. one];
+
+            Assert.Equal(2, both.Length);
+            Assert.True(
+                both[1].OccurredAt.Value - both[0].OccurredAt.Value >= ProximityTracker.PeriodTicks,
+                $"NPC {one.Key.Value}: {both[0].OccurredAt.Value} → {both[1].OccurredAt.Value}");
+        }
+
+        Assert.Equal(10, near.Length);
+    }
+
     // ---------------------------------------------------------------- 보조
 
     private static SidecarOptions Options(int npcs) => new()
