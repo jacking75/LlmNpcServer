@@ -223,7 +223,7 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 |---|---|---|
 | (없음) · `Contracts` · `Wire` · `TestBed` · `Determinism` | 단위 · N1~N8 강제 · 와이어 드리프트 · 종단 · 리플레이 | 항상 |
 | `FaultInjection` | LLM 전면 차단, 링크 장애 | 야간 |
-| `Load` | NPC 5,000 부하, 수 분. **`docs/measurements/W10_load.csv` 를 덮어쓴다** — `git diff` 로 의도한 갱신인지 본다 | 야간 |
+| `Load` | NPC 5,000 부하, 수 분. **`docs/measurements/W10_load.csv` 와 `v2/embedded_tick.csv` 를 덮어쓴다** — `git diff` 로 의도한 갱신인지 본다 | 야간 |
 | `Golden` | 골든 50건 × 3회. **LLM 호출·비용 발생** | 수동 / 릴리스 전 |
 | `Gate` | 실측 산출물이 있어야 판정된다. 없으면 **실패한다** — 없는 것을 통과로 세지 않는다 | 수동 |
 

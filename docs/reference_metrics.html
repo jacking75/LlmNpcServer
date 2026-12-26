@@ -702,7 +702,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
       <div class="table-wrap"><table>
         <thead><tr><th>항목</th><th>상태</th><th>내용</th></tr></thead>
         <tbody>
-          <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge warn">예정</span></td><td>v1 실행 파일과 번갈아 돌려 p99 를 견준다. 회귀 10% 이내</td></tr>
+          <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge ok">구현됨</span></td><td>v1 실행 파일과 번갈아 12쌍. 틱 p99 중앙값 1.448ms → 1.391ms(비 0.961)로 회귀 10% 이내다. 오버런이 난 회차는 양쪽 다 12회 중 9회, 틱 할당은 양쪽 다 0. 아래에 조건과 SDK 비용이 있다. 전량 매트릭스는 재지 않았다</td></tr>
           <tr><td>P02 · 단계적 규모</td><td><span class="badge warn">예정</span></td><td>1천 → 5천 → 1만 → 5만. active·remote·dormant 분포와 이벤트 밀도를 같이 적는다</td></tr>
           <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">예정</span></td><td>시간·재고·인구·통화의 합과 메모리</td></tr>
           <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge warn">예정</span></td><td>가짜 모델로 차단·지연·초과를 만든다</td></tr>
@@ -712,6 +712,35 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>U01~U10 · 사용성</td><td><span class="badge warn">예정</span></td><td>표본이 작아 방향만 본다</td></tr>
         </tbody>
       </table></div>
+
+      <h3>P01 의 조건</h3>
+      <p>빌드 <code>c83bdd1</code> 을 v1 실행 파일(<code>afe27c1</code>)과 같은 기계(i7-13700H)·같은 인자(<code>baseline.json</code> 의 <code>tick5000</code>)로 번갈아 돌렸다. 순서는 회차마다 뒤집었다. 원자료는 <code>docs/measurements/v2/tick5000.csv</code> 다. 다른 빌드와 테스트가 같이 도는 기계라 <strong>절대값이 아니라 비만 읽는다.</strong></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>조건</th><th>쌍</th><th>v1 p99</th><th>v2 p99</th><th>비</th><th>오버런이 난 회차 v1 / v2</th></tr></thead>
+        <tbody>
+          <tr><td><code>pinned</code> — 둘 다 높은 우선순위, 성능 코어 고정</td><td>12</td><td>1.448ms</td><td>1.391ms</td><td>0.961</td><td>9 / 9</td></tr>
+          <tr><td><code>shared</code> — 아무 조치 없음</td><td>10</td><td>1.863ms</td><td>1.815ms</td><td>0.974</td><td>9 / 8</td></tr>
+        </tbody>
+      </table></div>
+      <p>p99 는 회차별 값의 중앙값이다. 오버런은 v1 부터 있던 것이다. 500 NPC 로 따로 본 6회에서 5ms 를 넘긴 틱은 매번 첫 틱 하나였고, 그 값(10~21ms)이 예산 20ms 의 언저리라 기계가 바쁘면 넘는다.</p>
+
+      <h3>SDK 가 게임 루프에서 쓰는 비용</h3>
+      <p><code>Npc.Sdk</code> 로 게임 프로세스 안에서 돌렸을 때 게임 스레드가 한 프레임에 쓰는 시간이다. 7회의 중앙값이고, 원자료는 <code>docs/measurements/v2/embedded_tick.csv</code>, 다시 재는 테스트는 <code>EmbeddedLoadTests</code>(<code>Load</code>)다. “틱 알리기” 는 잠금 보조에서 NPC 틱이 끝나기를 기다리는 시간을 품는다. 같은 조건으로 12분 전에 잰 회차에서는 첫 줄의 p99 가 0.390ms 였다 — 기계 상태만큼 움직이는 값이다.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>조건</th><th>프레임 p50</th><th>프레임 p99</th><th>답하기 p99</th><th>틱 알리기 p99</th><th>명령 읽기 p99</th></tr></thead>
+        <tbody>
+          <tr><td>5,000 NPC · 600배속 · 잠금 보조</td><td>0.076ms</td><td>0.219ms</td><td>0.006ms</td><td>0.204ms</td><td>0.005ms</td></tr>
+          <tr><td>5,000 NPC · 60배속 · 잠금 보조</td><td>0.037ms</td><td>0.149ms</td><td>0.003ms</td><td>0.123ms</td><td>0.003ms</td></tr>
+          <tr><td>5,000 NPC · 60배속 · 자유 주행</td><td>0.006ms</td><td>0.030ms</td><td>0.003ms</td><td>0.006ms</td><td>0.002ms</td></tr>
+          <tr><td>샘플 게임 40 NPC · 60배속 · 잠금 보조</td><td>0.002ms</td><td>0.006ms</td><td colspan="3">게임 규칙과 섞여 가르지 않았다</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>게임 스레드의 할당은 프레임당 0 이다.</strong> 이벤트가 새 최고치로 몰린 프레임에서만 통로 버퍼가 한 번 커진다. NPC 쪽 스레드는 틱 사이에 프레임당 약 96바이트를 쓴다. 틱 안의 할당은 0 이다.</li>
+        <li><strong>잠금 보조는 CPU 경합을 게임이 그대로 받는다.</strong> 보통 우선순위로 다른 빌드와 함께 돌린 회차(<code>embedded_tick_contended.csv</code>, 샘플 게임의 계획을 고치기 전)에서는 5,000 NPC · 600배속의 프레임 p99 가 0.25~36ms 로 흔들렸다. 같은 회차의 자유 주행은 0.05~0.07ms 였다.</li>
+        <li>자유 주행은 답이 한 틱 늦다. 600배속에서는 한 틱이 게임 시간 1분이라 짧은 마감을 넘겨 시간 초과가 게임 하루에 4만 7천~5만 건 났고(원자료는 남기지 않았다), 60배속에서는 0 건이었다.</li>
+        <li>서버의 틱 p99 와 이 표는 프로세스와 게임 쪽 대역이 달라 바로 견주지 않는다.</li>
+      </ul>
     </section>
 
     <p class="footer">LlmNpcServer — 실측 데이터 레퍼런스 · 측정 2026-07-25 ~ 07-28 KST</p>
