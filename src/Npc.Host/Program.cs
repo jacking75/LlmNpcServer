@@ -127,6 +127,14 @@ if (!options.TryValidateBind(Environment.GetEnvironmentVariable("NPC_ADMIN_TOKEN
     return 2;
 }
 
+// 비밀 없이는 어떤 게임서버도 받아들일 수 없다. 띄워 두면 영영 붙기를 기다리는 것처럼 보인다 (V2-303).
+if (options.RequireLinkAuth && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NPC_LINK_SECRET")))
+{
+    Console.Error.WriteLine(
+        "--require-link-auth 인데 환경변수 NPC_LINK_SECRET 이 비어 있다. 게임서버와 같은 값(hex 64자)을 넣는다.");
+    return 2;
+}
+
 if (options.LoadedConfigPath is { } configPath)
 {
     Console.Out.WriteLine($"config: {configPath} (profile {options.Profile.ToString().ToLowerInvariant()})");
