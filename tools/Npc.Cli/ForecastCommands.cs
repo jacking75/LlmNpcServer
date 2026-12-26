@@ -129,14 +129,14 @@ public static class LintCommand
             {
                 if (targets.Length == 1)
                 {
-                    ctx.Out.WriteLine($"{Lexicon.Archetype(def.Id)} ({def.Id}) — 주의할 것이 없다.");
+                    ctx.Out.WriteLine($"{Lexicon.ArchetypeName(ctx.Data, def.Id)} ({def.Id}) — 주의할 것이 없다.");
                 }
 
                 continue;
             }
 
             total += findings.Length;
-            ctx.Out.WriteLine($"## {Lexicon.Archetype(def.Id)} (`{def.Id}`) — {findings.Length}건");
+            ctx.Out.WriteLine($"## {Lexicon.ArchetypeName(ctx.Data, def.Id)} (`{def.Id}`) — {findings.Length}건");
             ctx.Out.WriteLine();
 
             foreach (LintFinding finding in findings)

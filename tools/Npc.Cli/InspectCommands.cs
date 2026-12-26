@@ -223,7 +223,7 @@ public static class ExplainCommand
 
         var sb = new StringBuilder(1024);
 
-        sb.Append("# ").Append(Lexicon.Item(def.Id)).Append(" (`").Append(def.Id)
+        sb.Append("# ").Append(Lexicon.ItemName(ctx.Data, def.Id)).Append(" (`").Append(def.Id)
           .Append("` · code ").Append(def.Code.Value).AppendLine(")");
         sb.AppendLine();
 
@@ -259,7 +259,7 @@ public static class ExplainCommand
 
         var sb = new StringBuilder(1024);
 
-        sb.Append("# ").Append(Lexicon.Place(def.Subtype)).Append(" `").Append(def.Id)
+        sb.Append("# ").Append(Lexicon.PlaceType(ctx.Data, def.Subtype)).Append(" `").Append(def.Id)
           .Append("` (code ").Append(def.Code.Value).AppendLine(")");
         sb.AppendLine();
 
@@ -397,7 +397,7 @@ public static class TimelineCommand
         ArchetypeDef def = Program.Archetype(ctx, args[1]);
         var sb = new StringBuilder(2048);
 
-        sb.Append("# ").Append(Lexicon.Archetype(def.Id)).AppendLine(" 24시간");
+        sb.Append("# ").Append(Lexicon.ArchetypeName(ctx.Data, def.Id)).AppendLine(" 24시간");
         sb.AppendLine();
 
         Md.TableHead(sb, "시간대", "게임 시각", "근무", "이 시간대가 세우는 플래그");

@@ -108,7 +108,7 @@ public static class ReactionForecast
         }
 
         string where = target.Value != 0
-            ? $" → {Lexicon.PlaceName(data.Pois[target])}"
+            ? $" → {Lexicon.PlaceName(data, data.Pois[target])}"
             : hit.Poi != PoiSymbol.None ? $" → {Lexicon.Of(hit.Poi)}" : string.Empty;
 
         return new Reaction(

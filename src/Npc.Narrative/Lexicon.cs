@@ -209,7 +209,7 @@ public static partial class Lexicon
         ["Cook"] = "요리한다",
         ["Repair"] = "고친다",
         ["Talk"] = "대화한다",
-        ["Trade"] = "판다",
+        ["Trade"] = "거래한다",
         ["Greet"] = "인사한다",
         ["Gossip"] = "잡담한다",
         ["Pray"] = "기도한다",
@@ -502,6 +502,9 @@ public static partial class Lexicon
     /// <summary>액션 id → 서술형("일한다"). 모르면 표기 + "한다".</summary>
     public static string ActionVerb(string id) => ActionVerbs.GetValueOrDefault(id, Action(id) + "한다");
 
+    /// <summary>목적어가 있을 때의 서술형. "편자를 일한다" 는 말이 안 되므로 일한 결과인 "만든다" 로 적는다.</summary>
+    public static string ActionVerbWithItem(string id) => id == "Work" ? ActionVerb("Craft") : ActionVerb(id);
+
     /// <summary>아키타입 id → 직군. 모르는 id 는 <see cref="ArchetypeGroup.Other"/>.</summary>
     public static ArchetypeGroup Group(string id) => Groups.GetValueOrDefault(id, ArchetypeGroup.Other);
 
@@ -560,6 +563,14 @@ public static partial class Lexicon
         return Localized(data, "item." + id) ?? Item(id);
     }
 
+    /// <summary>장소 유형의 표시 이름. <c>poi.&lt;subtype&gt;</c> → 사전 → 유형 id.</summary>
+    public static string PlaceType(MasterDataSet data, string subtype)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return Localized(data, "poi." + subtype) ?? Place(subtype);
+    }
+
     /// <summary>
     /// 장소의 사람 이름. <c>house_012_04</c> → "집 #12". 지역 이름을 주면 "집 #12 (동쪽 장터)".
     /// 규칙 밖 id 는 <c>세부 유형 + id</c> 다.
@@ -568,11 +579,15 @@ public static partial class Lexicon
     {
         ArgumentNullException.ThrowIfNull(poi);
 
-        string label = Place(poi.Subtype);
-        string number = Number(poi.Id, poi.Subtype);
-        string head = number.Length == 0 ? label + " " + poi.Id : label + " #" + number;
+        return Named(poi, Place(poi.Subtype), zoneName);
+    }
 
-        return string.IsNullOrEmpty(zoneName) ? head : $"{head} ({zoneName})";
+    /// <summary>같은 규칙을 세계가 정한 이름으로 부른다. 세계를 손에 쥐고 있으면 이쪽을 쓴다.</summary>
+    public static string PlaceName(MasterDataSet data, PoiDef poi)
+    {
+        ArgumentNullException.ThrowIfNull(poi);
+
+        return Named(poi, PlaceType(data, poi.Subtype), null);
     }
 
     /// <summary>같은 규칙을 마스터데이터에서 지역 이름까지 붙여 부른다.</summary>
@@ -582,7 +597,19 @@ public static partial class Lexicon
 
         PoiDef def = data.Pois[poi];
 
-        return PlaceName(def, Zone(data, data.Zones[def.Zone].Id));
+        return Named(def, PlaceType(data, def.Subtype), Zone(data, data.Zones[def.Zone].Id));
+    }
+
+    private static string Named(PoiDef poi, string label, string? zoneName)
+    {
+        string number = Number(poi.Id, poi.Subtype);
+
+        // 하나뿐인 장소는 id 가 곧 유형이다. 뒤에 id 를 또 붙이면 "성문 gate" 가 된다.
+        string head = number.Length > 0 ? $"{label} #{number}"
+            : string.Equals(poi.Id, poi.Subtype, StringComparison.Ordinal) ? label
+            : $"{label} {poi.Id}";
+
+        return string.IsNullOrEmpty(zoneName) ? head : $"{head} ({zoneName})";
     }
 
     /// <summary><c>house_012_04</c> 의 <c>012</c> → <c>12</c>. 규칙 밖이면 빈 문자열.</summary>

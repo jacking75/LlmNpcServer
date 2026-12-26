@@ -80,7 +80,7 @@ public static class PlanExplain
 
         Md.TableHead(sb, "항목", "값");
         Md.Row(sb, "목표", Md.Code(plan.Goal));
-        Md.Row(sb, "아키타입", $"{Lexicon.Archetype(archetype.Id)} (`{archetype.Id}`)");
+        Md.Row(sb, "아키타입", $"{Lexicon.ArchetypeName(data, archetype.Id)} (`{archetype.Id}`)");
         Md.Row(
             sb,
             "버킷",
@@ -423,8 +423,8 @@ public static class PlanExplain
             string id = data.ItemName(step.Item);
 
             parts.Add(step.Count > 1
-                ? $"{Lexicon.Item(id)} ×{Md.N(step.Count)}"
-                : Lexicon.Item(id));
+                ? $"{Lexicon.ItemName(data, id)} ×{Md.N(step.Count)}"
+                : Lexicon.ItemName(data, id));
         }
         else if (step.Count > 0)
         {
@@ -443,7 +443,7 @@ public static class PlanExplain
     {
         NpcRefKind.Self => "자신",
         NpcRefKind.NearestArchetype when payload < data.Archetypes.Count =>
-            "가장 가까운 " + Lexicon.Archetype(data.Archetypes[new ArchetypeId((ushort)payload)].Id),
+            "가장 가까운 " + Lexicon.ArchetypeName(data, data.Archetypes[new ArchetypeId((ushort)payload)].Id),
         NpcRefKind.PoiOwner => Lexicon.Of((PoiSymbol)payload) + "의 주인",
         _ => "—",
     };
@@ -575,7 +575,7 @@ public static class PlanExplain
                     var d => "+" + Md.N(d),
                 };
 
-            Md.Row(sb, Lexicon.Item(data.ItemName(item)), Md.N(got), Md.N(used), balance);
+            Md.Row(sb, Lexicon.ItemName(data, data.ItemName(item)), Md.N(got), Md.N(used), balance);
         }
 
         sb.AppendLine();

@@ -70,11 +70,11 @@ public static class InstanceCard
         sb.Append('#').Append(npc.Id).Append(" 은 ").Append(Lexicon.With(zone, "의", "의"))
           .Append(' ').Append(Lexicon.With(job, "이다", "다")).Append(". ");
 
-        sb.Append(Lexicon.PlaceName(facts.Home)).Append("에 살고 ");
+        sb.Append(Lexicon.PlaceName(data, facts.Home)).Append("에 살고 ");
 
         if (facts.Workplace is { } work)
         {
-            sb.Append(Lexicon.PlaceName(work)).Append("에서 일한다 (걸어서 약 ")
+            sb.Append(Lexicon.PlaceName(data, work)).Append("에서 일한다 (걸어서 약 ")
               .Append(Md.F(facts.CommuteMeters, 0)).Append(" m). ");
         }
         else
@@ -129,7 +129,7 @@ public static class InstanceCard
         var sb = new StringBuilder(2 * 1024);
 
         sb.Append("# NPC ").Append(Md.N(npc.Id)).Append(" · ")
-          .Append(Lexicon.Archetype(archetype.Id))
+          .Append(Lexicon.ArchetypeName(data, archetype.Id))
           .Append(" (`").Append(archetype.Id).AppendLine("`)");
         sb.AppendLine();
 
@@ -173,7 +173,7 @@ public static class InstanceCard
             count++;
         }
 
-        sb.Append("# ").Append(Lexicon.Archetype(def.Id)).Append(" 인스턴스 ")
+        sb.Append("# ").Append(Lexicon.ArchetypeName(data, def.Id)).Append(" 인스턴스 ")
           .Append(Md.N(count)).AppendLine("마리");
         sb.AppendLine();
 
@@ -202,7 +202,7 @@ public static class InstanceCard
     {
         PoiDef def = data.Pois[poi];
 
-        return $"{Lexicon.Place(def.Subtype)} `{def.Id}` (정원 {Md.N(def.Capacity)})";
+        return $"{Lexicon.PlaceType(data, def.Subtype)} `{def.Id}` (정원 {Md.N(def.Capacity)})";
     }
 
     private static string Commute(MasterDataSet data, in NpcInstanceDef npc)

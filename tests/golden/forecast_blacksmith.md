@@ -14,8 +14,8 @@
 | 시각 | # | 무엇을 | 어디서 | 걸리는 시간 | 상태 |
 |---|---|---|---|---|---|
 | 07:00 | 1 | 대장간으로 걸어간다 (약 2분) | `smithy_001_02` | 2분 | `AtWorkplace\|HasFood\|HasWater\|HasTool\|HasCoin\|IsDay\|RegionPeaceful` |
-| 07:02 | 2 | 철검을 일한다 (약 10분) | `smithy_001_02` | 10분 | `AtWorkplace\|HasFood\|HasWater\|HasTool\|HasProduct\|HasCoin\|IsDay\|RegionPeaceful` |
-| 07:12 | 3 | 철검을 판다 (약 3분) | `smithy_001_02` | 3분 | `AtWorkplace\|HasFood\|HasWater\|HasTool\|HasCoin\|IsDay\|RegionPeaceful` |
+| 07:02 | 2 | 철검을 만든다 (약 10분) | `smithy_001_02` | 10분 | `AtWorkplace\|HasFood\|HasWater\|HasTool\|HasProduct\|HasCoin\|IsDay\|RegionPeaceful` |
+| 07:12 | 3 | 철검을 거래한다 (약 3분) | `smithy_001_02` | 3분 | `AtWorkplace\|HasFood\|HasWater\|HasTool\|HasCoin\|IsDay\|RegionPeaceful` |
 | 07:15 | 4 | 선술집으로 걸어간다 (약 3분) | `tavern_001_02` | 3분 | `AtTavern\|HasFood\|HasWater\|HasTool\|HasCoin\|IsDay\|RegionPeaceful` |
 | 07:18 | 5 | 마신다 (약 30초) | `tavern_001_02` | 30초 | `AtTavern\|HasFood\|HasTool\|HasCoin\|IsDay\|RegionPeaceful` |
 | 07:18 | 6 | 집으로 걸어간다 (약 2분) | `house_001_02` | 2분 | `AtHome\|HasFood\|HasTool\|HasCoin\|IsDay\|RegionPeaceful` |

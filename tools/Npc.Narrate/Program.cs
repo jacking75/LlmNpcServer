@@ -348,7 +348,7 @@ public sealed class Narrator
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"[NPC #{instance.Id} · {Lexicon.Archetype(_data.Archetypes[instance.Archetype].Id)} · "
+            $"[NPC #{instance.Id} · {Lexicon.ArchetypeName(_data, _data.Archetypes[instance.Archetype].Id)} · "
             + $"{Lexicon.Of(region)} · {Lexicon.Of(climate)} {Lexicon.Of(time)}]");
     }
 
@@ -446,7 +446,7 @@ public sealed class Narrator
         }
 
         PoiDef poi = _data.Pois[command.TargetPoi];
-        string place = Lexicon.Place(poi.Subtype);
+        string place = Lexicon.PlaceType(_data, poi.Subtype);
 
         if (command.Item.Value == 0)
         {
@@ -476,9 +476,9 @@ public sealed class Narrator
         _ => null,
     };
 
-    private string Place(PoiId poi) => Lexicon.Place(_data.Pois[poi].Subtype);
+    private string Place(PoiId poi) => Lexicon.PlaceType(_data, _data.Pois[poi].Subtype);
 
-    private string Item(ItemId item) => Lexicon.Item(_data.Items[item].Id);
+    private string Item(ItemId item) => Lexicon.ItemName(_data, _data.Items[item].Id);
 
     /// <summary>
     /// 기록의 <c>NpcId</c>(NpcStore 첨자) → 인스턴스.

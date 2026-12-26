@@ -140,7 +140,7 @@ public static class ArchetypeCard
 
             recipes.Add((
                 id,
-                string.Join(" + ", recipe.Inputs.Select(i => $"{Lexicon.Item(data.Items[i.Item].Id)} {Md.N(i.Count)}")),
+                string.Join(" + ", recipe.Inputs.Select(i => $"{Lexicon.ItemName(data, data.Items[i.Item].Id)} {Md.N(i.Count)}")),
                 recipe.DurationSeconds,
                 true));
         }
@@ -225,7 +225,7 @@ public static class ArchetypeCard
         var sb = new StringBuilder(4 * 1024);
         ArchetypeFacts facts = Facts(data, def, population);
 
-        Header(sb, def);
+        Header(sb, data, def);
         Overview(sb, data, facts);
         Actions(sb, data, facts);
         Interrupts(sb, data, facts);
@@ -235,9 +235,9 @@ public static class ArchetypeCard
         return sb.ToString();
     }
 
-    private static void Header(StringBuilder sb, ArchetypeDef def)
+    private static void Header(StringBuilder sb, MasterDataSet data, ArchetypeDef def)
     {
-        sb.Append("# ").Append(Lexicon.Archetype(def.Id))
+        sb.Append("# ").Append(Lexicon.ArchetypeName(data, def.Id))
           .Append(" (`").Append(def.Id).Append("` · code ").Append(Md.N(def.Code.Value)).AppendLine(")");
         sb.AppendLine();
         sb.AppendLine(def.Description);
@@ -260,7 +260,7 @@ public static class ArchetypeCard
         Md.Row(sb, "근무 시간", Duty(facts), "`duty_hours` · `EventApplier`");
         Md.Row(sb, "성향", Traits(def), "`traits`");
         Md.Row(sb, "전투 가능", def.CombatCapable ? "예" : "아니오", "`combat_capable`");
-        Md.Row(sb, "주력 레시피", Recipes(facts), "`items.json` recipes");
+        Md.Row(sb, "주력 레시피", Recipes(data, facts), "`items.json` recipes");
         Md.Row(sb, "기본 목표", Md.Codes(def.DefaultGoals), "`default_goals` · 서픽스에 실린다");
         Md.Row(sb, "초기 소지품", Inventory(data, facts), "`initial_inventory` · `grants`");
         Md.Row(sb, "폴백 플랜", Md.Code(def.FallbackPlanId), "`fallback_plans.json` · V7");
@@ -321,7 +321,7 @@ public static class ArchetypeCard
         $"근면 {def.Traits.Diligence} · 사교 {def.Traits.Sociability} · "
         + $"용기 {def.Traits.Courage} · 탐욕 {def.Traits.Greed}";
 
-    private static string Recipes(ArchetypeFacts facts)
+    private static string Recipes(MasterDataSet data, ArchetypeFacts facts)
     {
         if (facts.Recipes.IsEmpty)
         {
@@ -333,7 +333,7 @@ public static class ArchetypeCard
         foreach ((string recipe, string inputs, int seconds, bool exists) in facts.Recipes)
         {
             parts.Add(exists
-                ? $"{Lexicon.Item(recipe)}({(inputs.Length == 0 ? "재료 없음" : inputs)} → {Md.Seconds(seconds)})"
+                ? $"{Lexicon.ItemName(data, recipe)}({(inputs.Length == 0 ? "재료 없음" : inputs)} → {Md.Seconds(seconds)})"
                 : $"`{recipe}` (레시피 없음 ✗)");
         }
 
@@ -352,7 +352,7 @@ public static class ArchetypeCard
 
         foreach ((string item, int count) in facts.Inventory)
         {
-            parts.Add($"{Lexicon.Item(item)} {Md.N(count)}");
+            parts.Add($"{Lexicon.ItemName(data, item)} {Md.N(count)}");
         }
 
         return $"{string.Join(" · ", parts)} → 시작 플래그 `{data.Flags.Format(facts.StartFlags)}`";

@@ -413,7 +413,7 @@ public static class DayForecast
         ArchetypeDef def = forecast.Subject.Archetype;
         var sb = new StringBuilder(4 * 1024);
 
-        sb.Append("# ").Append(Lexicon.Archetype(def.Id)).Append("의 하루 — ")
+        sb.Append("# ").Append(Lexicon.ArchetypeName(data, def.Id)).Append("의 하루 — ")
           .AppendLine(forecast.Bucket.Format(def.Id));
         sb.AppendLine();
 
@@ -538,7 +538,7 @@ public static class DayForecast
         if (kind == SegmentKind.Move)
         {
             // 장소 번호는 조사를 흔든다 ("대장간 #1으로"). 유형 이름으로 조사를 붙이고 번호는 지도가 보여 준다.
-            string place = target.Value == 0 ? Lexicon.Of(step.Poi) : Lexicon.Place(data.Pois[target].Subtype);
+            string place = target.Value == 0 ? Lexicon.Of(step.Poi) : Lexicon.PlaceType(data, data.Pois[target].Subtype);
             string how = ActionDuration.IsRunning(action, step) ? "뛰어간다" : "걸어간다";
 
             return $"{Lexicon.To(place)} {how} ({minutes})";
@@ -557,10 +557,10 @@ public static class DayForecast
 
         if (step.Item != default)
         {
-            string item = Lexicon.Item(data.ItemName(step.Item));
+            string item = Lexicon.ItemName(data, data.ItemName(step.Item));
             string count = step.Count > 1 ? $" {step.Count}개" : string.Empty;
 
-            return $"{Lexicon.With(item, "을", "를")}{count} {verb} ({minutes})";
+            return $"{Lexicon.With(item, "을", "를")}{count} {Lexicon.ActionVerbWithItem(action.Id)} ({minutes})";
         }
 
         return $"{verb} ({minutes})";

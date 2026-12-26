@@ -69,6 +69,26 @@ public sealed class ForecastVerbTests
         Assert.Equal(started, studio.Forecast.StartClockSeconds);
     }
 
+    /// <summary>
+    /// 예상은 선언에 적은 이름으로 말한다. 기본 사전에 없는 장소가 id 로 나와서 "장터" 를 "market" 이라 부른 적이 있다.
+    /// 거래는 사는 것인지 파는 것인지 데이터에 없으므로 어느 쪽이라고도 하지 않는다 — 빵을 사 먹는 대장장이를 "빵을 판다" 고 했다.
+    /// </summary>
+    [Fact]
+    public void Captions_UseTheNamesTheWorldGives()
+    {
+        using var world = new WorldFixture();
+        world.Edit(root => root.Set("professions/1/name", "\"편자공\""));
+        world.Build();
+
+        string text = DiagnosticCatalogTests.Run("world", "forecast", world.Directory, "--npc", "blacksmith_01").Output;
+
+        Assert.Contains("편자공의 하루", text, StringComparison.Ordinal);
+        Assert.Contains("장터로 걸어간다", text, StringComparison.Ordinal);
+        Assert.Contains("편자를 6개 만든다", text, StringComparison.Ordinal);
+        Assert.Contains("빵을 거래한다", text, StringComparison.Ordinal);
+        Assert.Contains("→ 성문\n", text.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+    }
+
     /// <summary>예상마다 무엇을 놓고 셈했고 어디서 틀릴 수 있는지 적는다. 시간표만 있으면 약속으로 읽힌다.</summary>
     [Fact]
     public void EveryPrediction_StatesItsAssumptionsAndLimits()
