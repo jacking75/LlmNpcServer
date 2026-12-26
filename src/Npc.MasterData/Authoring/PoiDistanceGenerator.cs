@@ -9,6 +9,23 @@ namespace Npc.MasterData.Authoring;
 /// <param name="MaxDistance">가장 먼 두 POI 의 거리(m).</param>
 public sealed record PoiDistances(byte[] Bytes, int Size, double MaxDistance);
 
+/// <summary>가장 먼 두 POI 의 거리가 거리표의 한 칸에 담기지 않는다.</summary>
+/// <param name="from">한쪽 POI 의 id.</param>
+/// <param name="to">다른 쪽 POI 의 id.</param>
+/// <param name="distance">둘 사이의 거리(m).</param>
+public sealed class PoiDistanceRangeException(string from, string to, double distance) : Exception(
+    $"'{from}' 에서 '{to}' 까지 {distance:F1}m 가 거리표의 한계 {PoiDistanceGenerator.Limit:F0}m 를 넘는다.")
+{
+    /// <summary>한쪽 POI 의 id.</summary>
+    public string From { get; } = from;
+
+    /// <summary>다른 쪽 POI 의 id.</summary>
+    public string To { get; } = to;
+
+    /// <summary>둘 사이의 거리(m).</summary>
+    public double Distance { get; } = distance;
+}
+
 /// <summary>
 /// <c>poi_distances.bin</c> 생성기. <c>tools/gen_poi_distances.cs</c> 와 <c>npc world build</c> 가 같은 코드를 부른다.
 ///
@@ -27,8 +44,12 @@ public sealed record PoiDistances(byte[] Bytes, int Size, double MaxDistance);
 /// </summary>
 public static class PoiDistanceGenerator
 {
+    /// <summary>한 칸에 담을 수 있는 가장 먼 거리(m). 칸이 <see cref="Half"/> 라서 정해진다.</summary>
+    public static double Limit => (double)Half.MaxValue;
+
     /// <summary>거리표를 만든다.</summary>
     /// <param name="masterDataDirectory"><c>zones.json</c>·<c>pois.json</c> 이 있는 폴더.</param>
+    /// <exception cref="PoiDistanceRangeException">두 POI 의 거리가 <see cref="Limit"/> 를 넘는다.</exception>
     public static PoiDistances Generate(string masterDataDirectory)
     {
         ArgumentException.ThrowIfNullOrEmpty(masterDataDirectory);
@@ -120,6 +141,7 @@ public static class PoiDistanceGenerator
 
         var matrix = new Half[n * n];
         double maxDistance = 0;
+        (int From, int To) farthest = default;
 
         for (int i = 0; i < n; i++)
         {
@@ -143,13 +165,17 @@ public static class PoiDistanceGenerator
                 if (!missing && d > maxDistance)
                 {
                     maxDistance = d;
+                    farthest = (i, j);
                 }
             }
         }
 
-        if (maxDistance > 65_504)
+        if (maxDistance > Limit)
         {
-            throw new InvalidDataException($"최대 거리 {maxDistance:F1}m 가 Half 의 표현 범위를 넘는다.");
+            string IdOf(int slot) =>
+                pois.First(p => p.GetProperty("code").GetInt32() == slot + 1).GetProperty("id").GetString()!;
+
+            throw new PoiDistanceRangeException(IdOf(farthest.From), IdOf(farthest.To), maxDistance);
         }
 
         return new PoiDistances(Encode(matrix, n), n, maxDistance);

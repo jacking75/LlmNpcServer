@@ -141,12 +141,32 @@ public static class WorldCompiler
 
             return bag.HasErrors ? null : MasterDataLoader.Load(directory);
         }
+        catch (PoiDistanceRangeException e)
+        {
+            (string from, _) = PlaceOf(world, e.From);
+            (string to, string pointer) = PlaceOf(world, e.To);
+
+            bag.Error("W309", pointer,
+                $"{from} 에서 {to} 까지 {Math.Ceiling(e.Distance):F0}m 다. 거리표에 담을 수 있는 것은 {PoiDistanceGenerator.Limit:F0}m 까지다.",
+                line: world.Source.LineOf(pointer));
+            return null;
+        }
         catch (Exception e) when (e is InvalidDataException or MasterDataValidationException or KeyNotFoundException
             or InvalidOperationException or IndexOutOfRangeException or System.Text.Json.JsonException)
         {
             bag.Error("W902", string.Empty, $"생성물을 v1 로더가 받지 않았다: {e.Message}");
             return null;
         }
+    }
+
+    /// <summary>장소를 부르는 말과 선언에서의 자리.</summary>
+    private static (string Name, string Pointer) PlaceOf(ResolvedWorld world, string id)
+    {
+        (int r, int p) = world.Document.Regions
+            .SelectMany((region, r) => region.Places.Select((place, p) => (place.Id, At: (r, p))))
+            .First(x => x.Id == id).At;
+
+        return ($"구역 '{world.Document.Regions[r].Id}' 의 '{id}'", $"/regions/{r}/places/{p}");
     }
 
     /// <summary>파생물 둘과 그 잠금.</summary>

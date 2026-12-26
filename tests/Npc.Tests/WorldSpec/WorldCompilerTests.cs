@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Npc.Contracts;
 using Npc.Core.Plan;
 using Npc.MasterData;
+using Npc.MasterData.Authoring;
 using Npc.WorldSpec;
 using Npc.WorldSpec.Compile;
 using Npc.WorldSpec.Diagnostics;
@@ -93,6 +94,36 @@ public sealed class WorldCompilerTests
 
         static void SetCount(JsonNode root, int count) =>
             root.Set("professions/5/count", count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// 거리표에 딱 담기는 세계는 빌드되고, 1m 만 넘어도 어느 두 장소인지 말한다. 마을 50개를 한 줄로 이은 세계가
+    /// 컴파일러 결함(W902)으로 떨어진 적이 있다.
+    /// </summary>
+    [Fact]
+    public void FarthestPlaces_FitUpToTheTableLimit()
+    {
+        double half = PoiDistanceGenerator.Limit / 2;
+        using var world = new WorldFixture();
+
+        PoiTable places = Apart(half).Compile().Data.Pois;
+        Assert.Equal(PoiDistanceGenerator.Limit, places.Distance(Code("temple"), Code("gate")));
+
+        WorldDiagnostic found = Assert.Single(Apart(half + 1).Fail());
+        Assert.Equal(("W309", "/regions/0/places/12"), (found.Code, found.Pointer));
+        Assert.True(found.Line > 0, "줄 번호가 없다.");
+        Assert.Contains("temple", found.Message, StringComparison.Ordinal);
+        Assert.Contains("gate", found.Message, StringComparison.Ordinal);
+
+        WorldFixture Apart(double gate) => world.Edit(root =>
+        {
+            Move(root.At("regions/0/places/11"), -half);
+            Move(root.At("regions/0/places/12"), gate);
+        });
+
+        static void Move(JsonNode place, double x) => (place["x"], place["z"]) = (x, 0);
+
+        PoiId Code(string id) => places.Pois.Single(p => p.Id == id).Code;
     }
 
     /// <summary>
@@ -277,7 +308,7 @@ public sealed class WorldCompilerTests
         { "W412", "simulation/history", "true", "/simulation/history" },
     };
 
-    /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이, 경고인 W411 은 <c>CustomActionTests</c> 가, 경제는 그쪽의 표가 본다.</summary>
+    /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이, 거리표의 W309 는 위의 경계 시험이, 경고인 W411 은 <c>CustomActionTests</c> 가, 경제는 그쪽의 표가 본다.</summary>
     [Fact]
     public void InvalidWorlds_CoverEverySemanticCode()
     {
@@ -286,7 +317,7 @@ public sealed class WorldCompilerTests
 
         Assert.All(
             DiagnosticCatalog.Entries.Select(e => e.Code)
-                .Where(c => c[1] is >= '2' and <= '4' && c is not ("W303" or "W308" or "W408" or "W411")),
+                .Where(c => c[1] is >= '2' and <= '4' && c is not ("W303" or "W308" or "W309" or "W408" or "W411")),
             c => Assert.Contains(c, covered));
     }
 
