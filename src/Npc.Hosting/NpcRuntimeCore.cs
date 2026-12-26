@@ -15,6 +15,15 @@ public sealed record RuntimeCoreOptions
     /// <summary>시작 게임 시각 0~23. 게임서버가 시각을 알려 주면 그쪽이 이긴다.</summary>
     public int InitialHour { get; init; } = 6;
 
+    /// <summary>
+    /// 게임이 이미 지나온 틱. 첫 틱은 이 다음이다. 0 이 아니면 그 틱의 시각에서 시작한다 —
+    /// 저장한 게임을 이어 할 때 지난 틱을 전부 다시 돌지 않게 한다.
+    /// </summary>
+    public long StartTick { get; init; }
+
+    /// <summary>전원이 이미 세계에 있는가. 거짓이면 <c>NpcSpawned</c> 를 받은 NPC 만 움직인다.</summary>
+    public bool Spawned { get; init; } = true;
+
     /// <summary>재계획 점수 가중치.</summary>
     public Weights Weights { get; init; } = Weights.Default;
 
@@ -61,6 +70,12 @@ public sealed class NpcRuntimeCore
         Store.Allocate(roster.Capacity, data.Items.MaxCode + 1, roster.MaxInstanceId());
 
         Clock = new GameClock(data.Buckets, options.TimeScale, options.InitialHour);
+
+        if (options.StartTick > 0)
+        {
+            Clock.RestoreTo(new Tick(options.StartTick), options.StartTick);
+        }
+
         Correlations = new CorrelationTable(roster.Capacity);
         ZoneStates = new ZoneStateTable(data);
 
@@ -104,8 +119,9 @@ public sealed class NpcRuntimeCore
             // B-05 — 슬롯 거주자를 기록한다. 정적 회차에서도 채운다: 경로를 갈라 두면
             // 한쪽만 나는 버그가 생긴다.
             Store.Bind(i, def.Id);
-            Store.StepStatus[i] = (byte)StepStatus.Ready;
+            Store.StepStatus[i] = (byte)(options.Spawned ? StepStatus.Ready : StepStatus.Unspawned);
             Executor.AssignPlan(i, new PlanId(plans.FallbackOf[def.Archetype.Value]));
+            Store.PlanAssignedTick[i] = options.StartTick;
         }
 
         // B-05 — 켜지 않으면 null 이라 스폰이 슬롯을 새로 배정하지 않는다.

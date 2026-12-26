@@ -131,6 +131,12 @@ public sealed class GameClock
     public long TicksForGameDays(int days) => TicksPerGameDay * days;
 
     /// <summary>
+    /// 그 틱의 시간대. 시계를 움직이지 않는다 — 세계를 미는 쪽이 시간대 경계를 알릴 때 쓴다.
+    /// </summary>
+    public TimeOfDay TimeOfDayAt(Tick tick) => _buckets.TimeOfDayAt(
+        (int)((_originGameSeconds + (tick.Value * TimeScale / Tick.PerSecond)) / 3600 % 24));
+
+    /// <summary>
     /// 게임서버 틱과 동기화한다. <c>TickSync</c> 수신 시 <see cref="EventApplier"/> 가 부른다.
     /// 과거로는 되돌리지 않는다 — 재전송된 이벤트가 시계를 되감으면 안 된다 (N7).
     /// </summary>

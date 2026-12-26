@@ -20,6 +20,8 @@
 
 `Npc.Host` 는 위에서 `Npc.Hosting` · `Npc.World` · `Npc.World.Storage` 를 더 참조한다. `Npc.Runtime` 은 이 중 어느 것도 모른다.
 
+**조립의 경계 (V2-201).** `Npc.Hosting` 은 로스터 선택(`RosterPlan`) · 플랜 적재(`PlanStoreBoot`) · 런타임 한 벌(`NpcRuntimeCore`) · 인프로세스 세션(`InProcessSession`)을 갖는다. LLM 배선(`Replan/`) · 스냅숏 · 경보 · 웹은 `Npc.Host` 에 남는다. 인프로세스 링크는 `Npc.Gateway` 의 `LoopbackGameServerLink` 를 그대로 쓴다 — 역압 정책을 TCP 링크와 나눠 갖지 않으려는 것이고, 대신 SDK 에 MemoryPack 이 따라온다.
+
 **게임서버 대역은 하나다.** `Npc.Sim.SimWorld` 가 이동·욕구·명령 접수를 계속 맡고, 행동의 **성패와 재고**를 정하는 자리만 `Npc.Sim` 의 작은 인터페이스로 뺀다. 독립 세계에서는 `Npc.World` 가 그 판정을 하고 둘을 잇는 어댑터는 `Npc.Host` 에 둔다. 인터페이스를 끼우지 않으면 지금 동작 그대로다.
 
 ## 2. 세계 폴더
