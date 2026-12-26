@@ -171,7 +171,11 @@ while (npc.TryReadCommands(buffer, out int count))
 | 모르는 번호는 넣는 자리에서 예외다 | 틱 루프까지 가면 어느 줄이 넣었는지 알 수 없다 |
 | 낡은 생성물이면 열지 않는다 | 옛 세계로 조용히 도는 것이 가장 찾기 어렵다 |
 
-표면은 V2-206 에서 스냅숏으로 고정한다. 내부 플랜·배열 첨자·`RunTick` 은 드러내지 않는다.
+공개 표면은 `tests/Npc.Tests/Sdk/PublicApi.txt` 가 고정한다. 바뀌면 테스트가 깨지고, 사람이 그 파일을 고쳐 승인한다.
+내부 플랜·배열 첨자·`RunTick` 은 드러내지 않는다.
+
+배포는 zip 동봉이다(D7). `tools/pack-sdk.ps1` 이 `Npc.Sdk` · `Npc.Sdk.Sidecar` 와 그 의존을 폴더 하나(로컬 NuGet 피드)로 묶고,
+`tools/publish.ps1` 이 그것을 `sdk/` 로, 그것으로 빌드되는 샘플을 `samples/embedded_game/` 로 넣는다. 공개 피드에는 올리지 않는다.
 
 ## 9. 게이트
 

@@ -1,0 +1,105 @@
+class Npc.Sdk.ItemInfo
+  ImmutableArray<ItemStack> Ingredients { get; init; }
+  ImmutableArray<ItemStack> Products { get; init; }
+  Int32 StackLimit { get; init; }
+  ItemId Id { get; init; }
+  String Name { get; init; }
+  new(ItemId Id, String Name, Int32 StackLimit, ImmutableArray<ItemStack> Ingredients, ImmutableArray<ItemStack> Products)
+struct Npc.Sdk.ItemStack
+  Int32 Count { get; init; }
+  ItemId Item { get; init; }
+  new(ItemId Item, Int32 Count)
+enum Npc.Sdk.NpcActivity
+  Waiting = 0
+  Holding = 1
+  Deciding = 2
+  Absent = 3
+  Idle = 4
+class Npc.Sdk.NpcInfo
+  ImmutableArray<ItemStack> Inventory { get; init; }
+  NpcId Id { get; init; }
+  PoiId Home { get; init; }
+  PoiId Workplace { get; init; }
+  String Job { get; init; }
+  String Name { get; init; }
+  WorldPos Position { get; init; }
+  new(NpcId Id, String Name, String Job, PoiId Home, PoiId Workplace, WorldPos Position, ImmutableArray<ItemStack> Inventory)
+struct Npc.Sdk.NpcStatus
+  ActionFailReason LastFailure { get; init; }
+  Boolean OnDefaultPlan { get; init; }
+  NpcActivity Activity { get; init; }
+  NpcId Id { get; init; }
+  PoiId Place { get; init; }
+  String Action { get; init; }
+  String Goal { get; init; }
+  new(NpcId Id, NpcActivity Activity, String Goal, String Action, PoiId Place, Boolean OnDefaultPlan, ActionFailReason LastFailure)
+class Npc.Sdk.NpcWorld
+  Boolean PublishTick(Tick tick, CancellationToken ct = default)
+  Boolean TryReadCommands(Span<NpcCommand> buffer, out Int32 count)
+  NpcStatus Inspect(NpcId npc)
+  String Id { get; }
+  ValueTask DisposeAsync()
+  Void ReportDespawned(NpcId npc)
+  Void ReportDone(in NpcCommand command)
+  Void ReportDone(in NpcCommand command, Int32 amount)
+  Void ReportFailed(in NpcCommand command, ActionFailReason reason)
+  Void ReportInventory(NpcId npc, ItemId item, Int32 delta)
+  Void ReportPosition(NpcId npc, WorldPos position, Single heading = default)
+  Void ReportSpawned(NpcId npc, WorldPos position, PoiId place = default)
+  Void ReportVitals(NpcId npc, Int16 hp, Int16 stamina)
+  Void SubmitEvent(in GameEvent gameEvent)
+  Void SubmitEvents(ReadOnlySpan<GameEvent> gameEvents)
+  WorldCatalog Catalog { get; }
+  WorldDiagnostics Diagnostics { get; }
+  WorldState State { get; }
+  static Task<NpcWorld> OpenAsync(String path, WorldOptions options = default, CancellationToken ct = default)
+class Npc.Sdk.NpcWorldException
+  new(String message, Exception inner = default)
+class Npc.Sdk.PlaceInfo
+  PoiId Id { get; init; }
+  String Kind { get; init; }
+  String Name { get; init; }
+  String Zone { get; init; }
+  WorldPos Position { get; init; }
+  new(PoiId Id, String Name, String Zone, String Kind, WorldPos Position)
+enum Npc.Sdk.TickMode
+  Lockstep = 0
+  FreeRun = 1
+class Npc.Sdk.WorldCatalog
+  ImmutableArray<ItemInfo> Items { get; }
+  ImmutableArray<NpcInfo> Npcs { get; }
+  ImmutableArray<PlaceInfo> Places { get; }
+  ItemInfo Item(ItemId id)
+  ItemInfo Item(String name)
+  NpcInfo Npc(NpcId id)
+  NpcInfo Npc(String name)
+  PlaceInfo Place(PoiId id)
+  PlaceInfo Place(String name)
+  String NameOf(AnimationId id)
+  String NameOf(DialogueId id)
+  ZoneId Zone(String name)
+struct Npc.Sdk.WorldDiagnostics
+  Int64 CommandsIssued { get; init; }
+  Int64 CommandsLost { get; init; }
+  Int64 EventsApplied { get; init; }
+  Int64 Fallbacks { get; init; }
+  Int64 LastCommittedTick { get; init; }
+  Int64 LastPublishedTick { get; init; }
+  Int64 StaleResponses { get; init; }
+  Int64 Timeouts { get; init; }
+  new(Int64 LastPublishedTick, Int64 LastCommittedTick, Int64 EventsApplied, Int64 CommandsIssued, Int64 CommandsLost, Int64 StaleResponses, Int64 Timeouts, Int64 Fallbacks)
+class Npc.Sdk.WorldOptions
+  Boolean Spawned { get; init; }
+  Int64 StartTick { get; init; }
+  Nullable<Int32> InitialHour { get; init; }
+  Nullable<Int32> Npcs { get; init; }
+  Nullable<Int32> TimeScale { get; init; }
+  String PlanStore { get; init; }
+  String PlanStoreSha { get; init; }
+  TextWriter Log { get; init; }
+  TickMode TickMode { get; init; }
+  new()
+enum Npc.Sdk.WorldState
+  Running = 0
+  Stopped = 1
+  Faulted = 2

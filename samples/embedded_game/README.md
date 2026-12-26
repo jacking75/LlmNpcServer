@@ -32,6 +32,18 @@ dotnet run -c Release --project samples/embedded_game -- --headless # 요약만.
 
 잘 붙었는지는 `world.Diagnostics` 로 봅니다. `Timeouts` 와 `CommandsLost` 가 0 이어야 합니다. NPC 하나가 무엇을 하는지는 `world.Inspect(id)` 가 말해 줍니다.
 
+## 자기 프로젝트에서 참조하기
+
+배포 zip 에는 SDK 패키지가 `sdk/` 에 들어 있습니다. zip 을 푼 자리에서 이 샘플은 그대로 빌드됩니다. 자기 프로젝트에는 셋을 옮깁니다.
+
+1. `sdk/` 폴더
+2. 이 폴더의 `NuGet.config` — `sdk/` 를 가리키는 경로를 자기 자리에 맞게 고칩니다
+3. `<PackageReference Include="Npc.Sdk" Version="1.0.0" />`
+
+.NET 10 SDK 면 인터넷 없이 빌드됩니다. 취약성 자료를 못 받았다는 경고(NU1900)는 나옵니다. 더 새 SDK 는 .NET 10 참조 팩을 nuget.org 에서 한 번 받습니다.
+
+`NuGet.config` 는 zip 에만 있습니다. 저장소에서는 샘플이 소스를 바로 참조합니다.
+
 ## 세계
 
 `world/masterdata` 는 `samples/worlds/minimal` 을 빌드할 때 복사한 것이고, `world/planstore/pinned` 의 계획 둘이 이 예제가 더한 전부입니다. 자기 세계를 쓰려면 `NpcWorld.OpenAsync` 에 그 폴더를 줍니다.

@@ -78,6 +78,43 @@ try {
     New-Item -ItemType Directory -Path $sampleTarget -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $repoRoot 'samples/worlds') -Destination $sampleTarget -Recurse
     Copy-Item -LiteralPath (Join-Path $repoRoot 'samples/python_gs') -Destination $sampleTarget -Recurse
+    # 게임에 붙이는 SDK 와 그것으로 빌드되는 샘플 게임. SDK 와 그 의존은 sdk/ 에서만 가져온다.
+    # nuget.org 는 .NET 10 보다 새 SDK 가 .NET 10 참조 팩을 받을 때만 쓰인다. .NET 10 SDK 면 인터넷이 필요 없다.
+    & (Join-Path $PSScriptRoot 'pack-sdk.ps1') -Output (Join-Path $package 'sdk')
+    $gameSource = Join-Path $repoRoot 'samples/embedded_game'
+    $gameTarget = Join-Path $sampleTarget 'embedded_game'
+    New-Item -ItemType Directory -Path $gameTarget -Force | Out-Null
+    Get-ChildItem -LiteralPath $gameSource | Where-Object { $_.Name -notin 'bin', 'obj' } |
+        Copy-Item -Destination $gameTarget -Recurse
+    Set-Content -LiteralPath (Join-Path $gameTarget 'NuGet.config') -Encoding ascii -Value @'
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="npc-sdk" value="../../sdk" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="npc-sdk">
+      <package pattern="Npc.*" />
+      <package pattern="MemoryPack*" />
+      <package pattern="Microsoft.Extensions.*" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
+'@
+    Set-Content -LiteralPath (Join-Path $gameTarget 'Directory.Packages.props') -Encoding ascii -Value @"
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Npc.Sdk" Version="$version" />
+  </ItemGroup>
+</Project>
+"@
     Copy-Item -LiteralPath (Join-Path $repoRoot 'QUICKSTART.md') -Destination $package
     $securityTarget = Join-Path $package 'docs/security'
     New-Item -ItemType Directory -Path $securityTarget -Force | Out-Null
