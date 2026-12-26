@@ -13,7 +13,7 @@ class Actor:
     id: int
     alive: bool
     position: Position
-    poi: int
+    poi: int        # 지금 서 있는 장소. 길 위면 0 이다
     zone: int
     instance: int
 
@@ -84,14 +84,15 @@ class World:
 
         if kind == K.NPC_SPAWNED:
             actor.alive, actor.position, actor.instance = True, event.position, event.instance
-            actor.poi = event.poi or actor.poi
+            actor.poi = event.poi
             actor.zone = event.zone or self._zone_of(event.poi, actor.zone)
         elif kind == K.NPC_DESPAWNED:
             actor.alive = False
             for state in (self._nearby, self._combat, self._hostile):
                 state.open.pop(event.npc, None)
         elif kind == K.NPC_TRANSFORM:
-            actor.position = event.position
+            # 장소를 떼지 않으면 다시 붙은 NPC 서버가 위치 대신 그 장소로 옮겨 놓는다.
+            actor.position, actor.poi = event.position, 0
         elif kind == K.NPC_ARRIVED:
             actor.poi, actor.zone = event.poi, self._zone_of(event.poi, actor.zone)
             if event.position != Position():

@@ -161,7 +161,8 @@ class LinkRules(unittest.TestCase):
         npc.submit(Event(EventKind.NPC_DESPAWNED, 101))
         again = Peer(npc)
         again.step(5)
-        self.assertEqual([(100, 12.0, 34.0)], [(e["Npc"], e["PosX"], e["PosZ"]) for e in again.of(EventKind.NPC_SPAWNED)])
+        self.assertEqual([(100, 12.0, 34.0, 0)],   # 길 위의 NPC 에 장소를 실으면 NPC 서버가 그 장소로 옮긴다
+                         [(e["Npc"], e["PosX"], e["PosZ"], e["Poi"]) for e in again.of(EventKind.NPC_SPAWNED)])
         self.assertEqual([1], [e["Code"] for e in again.of(EventKind.PLAYER_PROXIMITY)])
         self.assertGreater(again.events[0]["Sequence"], peer.events[-1]["Sequence"])
 
@@ -177,8 +178,9 @@ class LinkRules(unittest.TestCase):
         npc.submit(reply.succeeded(old, Position(2, 0, 0)))
         again.step()
         self.assertEqual([], [e for e in again.events if e["Correlation"]])
-        npc.submit(reply.succeeded(fresh))
+        npc.submit(reply.succeeded(fresh, Position(3, 0, 4)))
         again.step()
+        self.assertEqual([2.0, 3.0], [e["PosX"] for e in again.of(EventKind.NPC_TRANSFORM)])
         self.assertEqual([(EventKind.NPC_ACTION_COMPLETED, 1)],
                          [(e["Kind"], e["Correlation"]) for e in again.events if e["Correlation"]])
         self.assertEqual(0, npc.pending)

@@ -242,6 +242,10 @@ class Sidecar:
         """사건 하나를 넣는다. 다음 ``publish_tick`` 이 한꺼번에 보낸다."""
         if event.kind == EventKind.TICK_SYNC:
             raise ValueError("TICK_SYNC 는 직접 넣지 않는다. publish_tick 을 부른다")
+        if (event.kind == EventKind.NPC_ACTION_COMPLETED and event.position != Position()
+                and self.is_spawned(event.npc) and event.position != self.position_of(event.npc)):
+            # 완료 이벤트의 위치는 NPC 서버가 읽지 않는다. 장소가 아닌 곳으로 걸어간 결과를 따로 알린다.
+            self.submit(Event(EventKind.NPC_TRANSFORM, event.npc, position=event.position, instance=event.instance))
         staged: Event | None = event
         if event.correlation:
             staged = self._resolve(event)

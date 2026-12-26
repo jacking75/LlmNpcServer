@@ -97,7 +97,7 @@ internal sealed class WorldMirror
                 {
                     Alive = true,
                     Position = ev.Pos,
-                    Poi = ev.Poi.Value != 0 ? ev.Poi : actor.Poi,
+                    Poi = ev.Poi,
                     Zone = ev.Zone.Value != 0 ? ev.Zone : ZoneOf(ev.Poi, actor.Zone),
                     Instance = ev.Instance,
                 };
@@ -111,7 +111,8 @@ internal sealed class WorldMirror
                 break;
 
             case GameEventKind.NpcTransform:
-                actor = actor with { Position = ev.Pos };
+                // 장소를 떼지 않으면 다시 붙은 NPC 서버가 위치 대신 그 장소로 옮겨 놓는다.
+                actor = actor with { Position = ev.Pos, Poi = default };
                 break;
 
             case GameEventKind.NpcArrived:

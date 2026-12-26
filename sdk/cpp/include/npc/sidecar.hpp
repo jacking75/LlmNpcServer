@@ -260,7 +260,8 @@ struct Actor {
     std::int32_t id = 0;
     bool alive = false;
     Position position;
-    std::uint16_t poi = 0, zone = 0, instance = 0;
+    std::uint16_t poi = 0;   // 지금 서 있는 장소. 길 위면 0 이다
+    std::uint16_t zone = 0, instance = 0;
 };
 
 // ---------------------------------------------------------------- 연결
@@ -331,6 +332,18 @@ public:
     void submit(const Event& event) {
         if (kind_of(event) == EventKind::TickSync)
             throw std::invalid_argument("TickSync 는 직접 넣지 않는다. publish_tick 을 부른다");
+        if (kind_of(event) == EventKind::NpcActionCompleted && position_of(event) != Position{}) {
+            const Actor* actor = find(event.npc);
+            if (actor && actor->position != position_of(event)) {
+                // 완료 이벤트의 위치는 NPC 서버가 읽지 않는다. 장소가 아닌 곳으로 걸어간 결과를 따로 알린다.
+                Event moved = event;
+                moved.kind = static_cast<std::uint8_t>(EventKind::NpcTransform);
+                moved.correlation = 0;
+                moved.item = 0;
+                moved.amount = 0;
+                submit(moved);
+            }
+        }
         Event staged = event;
         const bool deliver = event.correlation == 0 || resolve(staged);
         apply(event);
@@ -474,13 +487,17 @@ private:
                 a.position = position_of(e);
                 a.instance = e.instance;
                 a.zone = e.zone ? e.zone : zone_of(e.poi, a.zone);
-                if (e.poi) a.poi = e.poi;
+                a.poi = e.poi;
                 break;
             case EventKind::NpcDespawned:
                 a.alive = false;
                 for (Open* s : {&nearby_, &combat_, &hostile_}) s->on.erase(e.npc);
                 break;
-            case EventKind::NpcTransform: a.position = position_of(e); break;
+            case EventKind::NpcTransform:
+                // 장소를 떼지 않으면 다시 붙은 NPC 서버가 위치 대신 그 장소로 옮겨 놓는다.
+                a.position = position_of(e);
+                a.poi = 0;
+                break;
             case EventKind::NpcArrived:
                 a.poi = e.poi;
                 a.zone = zone_of(e.poi, a.zone);

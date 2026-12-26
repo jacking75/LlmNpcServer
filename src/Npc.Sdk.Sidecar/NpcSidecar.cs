@@ -193,6 +193,21 @@ public sealed class NpcSidecar : IAsyncDisposable
             throw new ArgumentException("TickSync 는 직접 넣지 않는다. PublishTick 을 부른다.", nameof(ev));
         }
 
+        // 완료 이벤트의 위치는 NPC 서버가 읽지 않는다. 장소가 아닌 곳으로 걸어간 결과를 따로 알린다.
+        if (ev.Kind == GameEventKind.NpcActionCompleted && ev.Pos != default && ev.Pos != PositionOf(ev.Npc))
+        {
+            Submit(new GameEvent
+            {
+                Kind = GameEventKind.NpcTransform,
+                Sequence = 0,
+                OccurredAt = ev.OccurredAt,
+                Npc = ev.Npc,
+                Pos = ev.Pos,
+                Heading = ev.Heading,
+                Instance = ev.Instance,
+            });
+        }
+
         GameEvent staged = ev;
         bool deliver = true;
 

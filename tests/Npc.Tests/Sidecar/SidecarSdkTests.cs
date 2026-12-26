@@ -185,7 +185,9 @@ public sealed class SidecarSdkTests
 
         GameEvent[] seen = [.. pair.Seen];
 
-        Assert.Equal(there, seen.Single(e => e.Kind == GameEventKind.NpcSpawned && e.Npc == moved).Pos);
+        // 장소를 같이 실으면 NPC 서버는 위치를 버리고 그 장소에 세운다. 길 위의 NPC 는 장소가 없다.
+        GameEvent back = seen.Single(e => e.Kind == GameEventKind.NpcSpawned && e.Npc == moved);
+        Assert.Equal((there, default(PoiId)), (back.Pos, back.Poi));
         Assert.DoesNotContain(seen, e => e.Kind == GameEventKind.NpcSpawned && e.Npc == gone);
         Assert.Equal(2, seen.Single(e => e.Kind == GameEventKind.ZoneStateChanged && e.Zone == zone).Code);
         Assert.Equal(
@@ -220,9 +222,10 @@ public sealed class SidecarSdkTests
         Assert.Equal(1, pair.Npc.Stats.RepliesDiscarded);
         Assert.DoesNotContain(pair.Seen, e => e.Correlation.Value != 0);
 
-        pair.Npc.Submit(CommandReply.Succeeded(in fresh));
+        pair.Npc.Submit(CommandReply.Succeeded(in fresh, new WorldPos(3, 0, 4)));
         await pair.StepAsync();
         await pair.WaitSeenAsync(e => e.Correlation.Value == 1);
+        Assert.Contains(pair.Seen, e => e.Kind == GameEventKind.NpcTransform && e.Pos == new WorldPos(3, 0, 4));
         Assert.Equal(GameEventKind.NpcActionCompleted, pair.Seen.Single(e => e.Correlation.Value == 1).Kind);
         Assert.Equal(0, pair.Npc.Stats.CommandsPending);
     }
