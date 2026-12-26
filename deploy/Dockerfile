@@ -18,8 +18,10 @@ ARG REVISION=unknown
 WORKDIR /src
 
 # 복원을 먼저 캐시한다. 소스가 바뀌어도 패키지 그래프가 같으면 이 레이어는 재사용된다.
-COPY Directory.Build.props Directory.Packages.props NpcServer.sln ./
+COPY NpcServer.sln ./
 COPY src/ ./src/
+COPY tools/Directory.Build.props ./tools/
+COPY testbed/Directory.Build.props ./testbed/
 COPY tools/Npc.Prebake/ ./tools/Npc.Prebake/
 COPY tools/Npc.Narrate/ ./tools/Npc.Narrate/
 COPY testbed/Npc.TestBed.Protocol/ ./testbed/Npc.TestBed.Protocol/

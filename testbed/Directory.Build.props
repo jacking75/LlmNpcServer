@@ -1,0 +1,6 @@
+<Project>
+
+  <!-- 공통 빌드 설정은 src/Directory.Build.props 에 있다. 여기에는 설정을 적지 않는다. -->
+  <Import Project="$(MSBuildThisFileDirectory)../src/Directory.Build.props" />
+
+</Project>

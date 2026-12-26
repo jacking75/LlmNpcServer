@@ -8,9 +8,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $distRoot = Join-Path $repoRoot 'dist'
-$version = ([xml](Get-Content (Join-Path $repoRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup.VersionPrefix |
+$version = ([xml](Get-Content (Join-Path $repoRoot 'src/Directory.Build.props') -Raw)).Project.PropertyGroup.VersionPrefix |
     Where-Object { $_ } | Select-Object -Last 1
-if (-not $version) { throw 'Directory.Build.props에 VersionPrefix가 없다.' }
+if (-not $version) { throw 'src/Directory.Build.props에 VersionPrefix가 없다.' }
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'LICENSE') -PathType Leaf)) {
     throw 'LICENSE가 없다. 배포 zip의 사용 조건을 먼저 확정해야 한다.'
 }

@@ -1205,7 +1205,7 @@ npc world replay reports/day-cycle/events.jsonl
 | `planstore/` 의 고정 플랜과 데모 플랜 팩 | preset 용 플랜은 따로 구워야 한다. 굽지 않으면 preset 은 폴백으로 돈다 (§5.3) — 비용이 드는 결정이다 |
 | `samples/python_gs` · `appsettings.Llm.json` · `LICENSE` · `QUICKSTART.md` | `Npc.Sdk`(D7), 샘플 게임, 이행 안내 |
 
-배포 버전은 `Directory.Build.props` 의 `VersionPrefix`(지금 1.0.0)가 정한다. v2 출시 후보의 버전 표기와, 제품 버전 v2 · 와이어 프로토콜 v2 · WorldSpec `schemaVersion: 2` 가 **서로 다른 숫자**라는 설명을 이행 안내 첫머리에 둔다. 셋이 같은 "v2" 로 읽히면 "v2 서버에는 v2 와이어가 필수인가" 같은 오해가 생긴다 (필수가 아니다 — v1 와이어는 동결된 채 계속 지원한다).
+배포 버전은 `src/Directory.Build.props` 의 `VersionPrefix`(지금 1.0.0)가 정한다. v2 출시 후보의 버전 표기와, 제품 버전 v2 · 와이어 프로토콜 v2 · WorldSpec `schemaVersion: 2` 가 **서로 다른 숫자**라는 설명을 이행 안내 첫머리에 둔다. 셋이 같은 "v2" 로 읽히면 "v2 서버에는 v2 와이어가 필수인가" 같은 오해가 생긴다 (필수가 아니다 — v1 와이어는 동결된 채 계속 지원한다).
 
 ## 13. 구현자가 먼저 해야 할 일
 
@@ -1278,7 +1278,7 @@ npc world replay reports/day-cycle/events.jsonl
 - [NpcTraceEndpoint](../src/Npc.Host/Api/NpcTraceEndpoint.cs), [GameEvent](../src/Npc.Contracts/GameEvent.cs) — 지금 남는 결정 흔적과 결정 통로 (§3.4 · §6.5)
 - [ArchitectureTests](../tests/Npc.Tests/Architecture/ArchitectureTests.cs) — 의존 규칙의 강제 지점 (§4.5)
 - [호스트 조립](../src/Npc.Host/Program.cs), [호스트 옵션 표](../docs/host_options.md) — 추출 대상의 크기와 격리 실행 인자 (§4.6 · V2-201)
-- [publish.ps1](../tools/publish.ps1), [중앙 패키지 버전](../Directory.Packages.props) — 배포물 구성과 현재 외부 의존 (§12 · D1 · D8)
+- [publish.ps1](../tools/publish.ps1), [중앙 패키지 버전](../src/Directory.Packages.props) — 배포물 구성과 현재 외부 의존 (§12 · D1 · D8)
 - 도입성 보강 계획(`ADOPTION_PLAN.md`, 삭제됨 — 기준 커밋에 남아 있다) — 상단 태스크 목록·의존 표·결정 표의 형식을 여기서 따랐다
 
 대조하지 **않은** 것도 적는다. 직업 번호에 구멍이 났을 때의 검증기 동작(§5.4), `Npc.Studio` 의 `Live.razor` 가 실제로 무엇을 그리는지(§8 표는 파일 이름만 옮겼다), `docs/reference_metrics.html` §14 의 미측정 목록 전문은 읽지 않았다. 결정 반영 때 더한 것 중에는 사용자 정의 액션이 게임 대역과 4단 검증을 데이터만으로 통과하는지(V2-115), 정적 플래그 표를 세계별 표로 옮겼을 때 예제 마을의 해시가 실제로 같게 나오는지(V2-114)를 돌려 보지 않았다 — 둘 다 그 태스크의 첫 일이다. 이 문서의 v2 경로·이름·코드 구간·JSON 형태는 전부 제안이고 실측값은 하나도 새로 만들지 않았다.

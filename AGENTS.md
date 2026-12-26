@@ -36,7 +36,9 @@ dotnet run --project tools/Npc.Cli -- perf --check             # 부하 CSV 를 
 dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 500 --time-scale 600 --days 1 --no-llm
 ```
 
-**경고는 오류다.** 억제(`#pragma warning disable`)하지 말고 고친다.
+- **경고는 오류다.** 억제(`#pragma warning disable`)하지 말고 고친다.
+- 공통 빌드 설정과 제품 버전은 `src/Directory.Build.props`, 패키지 버전은 `src/Directory.Packages.props` **한 곳에서만** 정한다.
+  csproj 에는 패키지 이름만 적는다. 새 최상위 폴더에 프로젝트를 두면 `tools/Directory.Build.props` 같은 연결 파일을 같이 둔다.
 
 ---
 

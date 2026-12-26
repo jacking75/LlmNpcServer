@@ -26,7 +26,7 @@ public sealed class DeployArtifactTests
         "deploy/k8s/deployment.yaml",
         "deploy/k8s/secrets.example.yaml",
         ".dockerignore",
-        "Directory.Packages.props",
+        "src/Directory.Packages.props",
     ];
 
     [Theory]

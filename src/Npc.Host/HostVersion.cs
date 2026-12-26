@@ -5,7 +5,7 @@ namespace Npc.Host;
 /// <summary>
 /// 릴리스 버전 (A-09).
 ///
-/// <b>버전은 빌드가 정한다.</b> <c>Directory.Build.props</c> 의 <c>VersionPrefix</c> 를
+/// <b>버전은 빌드가 정한다.</b> <c>src/Directory.Build.props</c> 의 <c>VersionPrefix</c> 를
 /// CI 가 태그에서 덮어쓰고(<c>-p:VersionPrefix=1.2.3</c>), 커밋 해시는
 /// <c>SourceRevisionId</c> 로 들어와 정보 버전의 <c>+</c> 뒤에 붙는다.
 ///
