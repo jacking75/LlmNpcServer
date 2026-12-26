@@ -33,7 +33,7 @@ MyVillage/
   world.schema.json             입력 스키마 (생성물)
   scenarios/<id>.jsonl
   .npc/generated/manifest.json  아래 §3
-  .npc/generated/masterdata/    v1 형식 생성물
+  .npc/generated/masterdata/    v1 과 같은 파일 형식의 생성물 (v1.0.0 서버가 받아 준다는 뜻은 아니다)
   .npc/generated/world.sim.json 독립 세계의 규칙. 경제를 켠 세계에만 있다 (§10.11)
   .npc/generated/planstore/     있을 때만
   .npc/link/                    `world export-link` 가 쓴다. 게임서버가 읽는 `bundle.json` 과 NPC 서버가 읽는 `npc.settings.json`
