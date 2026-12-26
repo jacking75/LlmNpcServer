@@ -52,7 +52,7 @@ public static class Program
         if (options.IsPublic && !options.ReadOnly)
         {
             Console.WriteLine(
-                $"경고: --bind {options.Bind} 은 루프백이 아니다 — 같은 망의 누구나 이 마스터데이터를 고칠 수 있다.");
+                $"경고: --bind {options.Bind} 은 루프백이 아니다. 같은 망의 누구나 이 마스터데이터를 고칠 수 있다.");
         }
 
         app.Run();
@@ -67,7 +67,14 @@ public static class Program
     {
         // 이름을 적어 둔다. 다른 프로세스(시험)가 띄워도 이 프로젝트의 정적 자산을 찾는다.
         WebApplicationBuilder builder = WebApplication.CreateBuilder(
-            new WebApplicationOptions { Args = args, ApplicationName = typeof(Program).Assembly.GetName().Name });
+            new WebApplicationOptions
+            {
+                Args = args,
+                ApplicationName = typeof(Program).Assembly.GetName().Name,
+
+                // 기본값은 작업 폴더다. zip 을 푼 자리에서 띄우면 wwwroot 를 거기서 찾아 스타일과 스크립트가 빈 채로 나간다.
+                ContentRootPath = AppContext.BaseDirectory,
+            });
 
         // Windows Event Log는 제한된 개발 계정에서 쓰기 권한이 없을 수 있다.
         // Studio는 로컬 도구이므로 콘솔 로그만으로 충분하며 시작 실패도 피할 수 있다.

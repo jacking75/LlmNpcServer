@@ -91,7 +91,7 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
     /// <summary>도움말. 인자가 잘못되면 이것을 찍는다.</summary>
     public static string Usage =>
         """
-        NPC Studio — NPC 정의를 읽고 · 예측하고 · 만든다.
+        NPC Studio - NPC 정의를 읽고 · 예측하고 · 만든다.
 
           --world      <폴더>    세계 폴더(world.json). 비어 있는 폴더면 시작 화면에서 새로 만든다
           --masterdata <경로>    마스터데이터 폴더를 직접 연다 (기본 ./masterdata). --world 와 같이 쓰지 않는다
