@@ -357,6 +357,7 @@ public static class WorldRunner
             Npcs = conditions.GetProperty("npcs").GetInt32(),
             TimeScale = conditions.GetProperty("timeScale").GetInt32(),
             StartHour = conditions.GetProperty("startHour").GetInt32(),
+            StartTick = conditions.TryGetProperty("startTick", out JsonElement from) ? from.GetInt64() : 0,
             Days = conditions.GetProperty("days").GetInt32(),
             Ticks = counts.GetProperty("ticks").GetInt64(),
             Tier = conditions.GetProperty("tier").GetString()!,

@@ -91,7 +91,7 @@
                             <td>@(row.Manifest.Scenario?.Id ?? "평소의 하루")</td>
                             <td>@row.Manifest.Seed</td>
                             <td>@row.Manifest.Npcs</td>
-                            <td>@RunWords.Clock(row.Manifest, row.Manifest.Ticks)</td>
+                            <td>@RunWords.Clock(row.Manifest, row.Manifest.EndTick)</td>
                             <td>@RunWords.JudgeOf(row.Manifest) <CertaintyMark Value="row.Manifest.ResultCertainty" /></td>
                             <td>@row.Written.ToString("MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
                         </tr>

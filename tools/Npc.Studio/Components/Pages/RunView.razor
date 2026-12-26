@@ -24,7 +24,7 @@ else
             <small>RUN</small>
             <h1>@run.Name</h1>
             <p>
-                @(run.Manifest.Scenario?.Id ?? "평소의 하루") · NPC @run.Manifest.Npcs 명 · @RunWords.Clock(run.Manifest, run.Manifest.Ticks) 까지 · 시드 @run.Manifest.Seed · LLM 호출 @run.Manifest.LlmCalls 회
+                @(run.Manifest.Scenario?.Id ?? "평소의 하루") · NPC @run.Manifest.Npcs 명 · @RunWords.Clock(run.Manifest, run.Manifest.EndTick) 까지 · 시드 @run.Manifest.Seed · LLM 호출 @run.Manifest.LlmCalls 회
             </p>
             @if (run.Manifest.SimulationSha256 is not null)
             {

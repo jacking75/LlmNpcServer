@@ -161,6 +161,7 @@ internal static class RunWords
         "rosterHash" => "NPC 명단",
         "timeScale" => "배속",
         "startHour" => "시작 시각",
+        "startTick" => "시작 틱",
         "days" => "일수",
         "prefixSha256" => "프롬프트",
         "tier" => "LLM",

@@ -197,6 +197,7 @@ public sealed record RunComparison(
         Add("rosterHash", left.RosterHash, right.RosterHash);
         Add("timeScale", Text(left.TimeScale), Text(right.TimeScale));
         Add("startHour", Text(left.StartHour), Text(right.StartHour));
+        Add("startTick", Text(left.StartTick), Text(right.StartTick));
         Add("days", Text(left.Days), Text(right.Days));
         Add("prefixSha256", left.PrefixSha256, right.PrefixSha256);
         Add("tier", left.Tier, right.Tier);
@@ -217,7 +218,7 @@ public sealed record RunComparison(
             }
         }
 
-        static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+        static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);
 
         // 판 뒤에는 읽은 세계의 해시(+md.…)가 붙는다. 그대로 견주면 세계만 고쳐도 서버까지 다르다고 말한다.
         static string BuildOf(string version) => version.Split("+md.")[0];

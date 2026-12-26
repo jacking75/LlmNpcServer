@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Npc.Host;
 using Npc.Host.Persistence;
 
@@ -91,7 +92,7 @@ public sealed class SnapshotHostTests : IDisposable
     [Fact]
     public async Task RestoredRun_GoesOnForItsDaysAndEnds()
     {
-        HostOptions options = Options();
+        HostOptions options = Options() with { ReportPath = Path.Combine(_dir, "summary.json") };
         long day;
 
         await using (NpcHost first = NpcHost.Create(options, TextWriter.Null))
@@ -104,10 +105,15 @@ public sealed class SnapshotHostTests : IDisposable
         Assert.Equal(day, second.Restore.Tick);
 
         await second.RunAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+        second.Report(TextWriter.Null);
 
         Assert.Equal((day * 2, day), (second.Snapshot().Tick, second.Loop.TicksProcessed));
         Assert.Equal(0, second.Snapshot().TimeoutsSynthesized);
         Assert.Equal(0, second.Metrics.Snapshot().Link.EventGaps);
+
+        // 회차 기록이 처음부터 돈 것과 갈리는 자리다 (npc world compare).
+        using JsonDocument summary = JsonDocument.Parse(File.ReadAllBytes(options.ReportPath!));
+        Assert.Equal(day, summary.RootElement.GetProperty("conditions").GetProperty("startTick").GetInt64());
     }
 
     [Fact]

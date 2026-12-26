@@ -63,6 +63,13 @@ public sealed record RunManifest
     /// <summary>시작 게임 시각.</summary>
     public required int StartHour { get; init; }
 
+    /// <summary>되살려 이어 돈 회차가 시작한 틱. 처음부터 돈 회차와 이 칸이 없는 기록은 0 이다.</summary>
+    public long StartTick { get; init; }
+
+    /// <summary>끝난 틱. 기록과 결정의 틱은 여기까지다.</summary>
+    [JsonIgnore]
+    public long EndTick => StartTick + Ticks;
+
     /// <summary>게임 일수.</summary>
     public required int Days { get; init; }
 

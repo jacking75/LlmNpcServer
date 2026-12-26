@@ -1712,7 +1712,7 @@ internal sealed class NpcHost : IAsyncDisposable
         if (_options.ReportPath is { } reportPath)
         {
             RunReport.Write(reportPath, new RunReport.Inputs(
-                _options, s, m, _data.ContentHash, _data.StructuralHash, PrefixSha256, RosterHash,
+                _options, s, m, _data.ContentHash, _data.StructuralHash, PrefixSha256, RosterHash, StartTick,
                 _driver?.CommandsDropped ?? 0, issue, Decisions, _link as ReplayGameServerLink, Play?.Pace));
         }
     }

@@ -27,6 +27,7 @@ internal static class RunReport
         string StructuralHash,
         string PrefixSha256,
         string RosterHash,
+        long StartTick,
         long SimCommandsDropped,
         string? Issue,
         DecisionRecorder? Decisions,
@@ -69,6 +70,7 @@ internal static class RunReport
         json.WriteNumber("npcs", host.Npcs);
         json.WriteNumber("timeScale", options.TimeScale);
         json.WriteNumber("startHour", options.StartHour);
+        json.WriteNumber("startTick", inputs.StartTick);
         json.WriteNumber("days", options.Days);
         json.WriteNumber("failRate", options.FailRate);
         json.WriteNumber("dropRate", options.DropRate);

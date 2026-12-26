@@ -97,7 +97,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 | 파일 | 내용 | 쓰는 쪽 |
 |---|---|---|
-| `run.json` | `npc.world.run/1` — 세계·콘텐츠 해시, 프리픽스, seed, NPC 수, 틱 수, 배속, 시나리오, 종료 코드, `gameServer`(이동·행동의 결과를 게임서버가 정했는가. 없으면 false), `resultHash`(= `link.jsonl` 의 SHA-256) | `Npc.WorldSpec` |
+| `run.json` | `npc.world.run/1` — 세계·콘텐츠 해시, 프리픽스, seed, NPC 수, 틱 수, 배속, 시나리오, 종료 코드, `startTick`(되살려 이어 돈 회차가 시작한 틱. 없으면 0), `gameServer`(이동·행동의 결과를 게임서버가 정했는가. 없으면 false), `resultHash`(= `link.jsonl` 의 SHA-256) | `Npc.WorldSpec` |
 | `link.jsonl` | 이벤트와 명령 기록 (`--link record --trace`) | 호스트 |
 | `decisions.jsonl` | 결정 기록 (`--decisions <경로>`) | 호스트 |
 | `summary.json` | 회차 요약 수치 (`--report <경로>`) | 호스트 |

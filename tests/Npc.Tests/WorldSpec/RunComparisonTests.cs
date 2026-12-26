@@ -289,6 +289,30 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
     }
 
     /// <summary>
+    /// 되살려 이어 돈 회차는 처음부터 돈 회차와 조건이 다르다. 같다고 하면 결정론이 깨진 것처럼 읽힌다.
+    /// 이 칸이 없던 때의 기록은 처음부터 돈 것이다.
+    /// </summary>
+    [Fact]
+    public void Compare_AResumedRunIsNotTheSameConditions()
+    {
+        RunRecord With(string name, Action<JsonObject> edit)
+        {
+            string copy = fixture.CopyOf(fixture.Normal, name);
+            string path = Path.Combine(copy, RunFiles.Manifest);
+            JsonObject manifest = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            edit(manifest);
+            File.WriteAllText(path, manifest.ToJsonString());
+            return RunRecord.Open(copy);
+        }
+
+        RunComparison resumed = RunComparison.Of(fixture.Normal, With("resumed", m => m["startTick"] = 1440));
+        Assert.False(resumed.Comparable);
+        Assert.Equal(new ConditionDifference("startTick", "0", "1440"), Assert.Single(resumed.Conditions));
+
+        Assert.Empty(RunComparison.Of(fixture.Normal, With("older", m => m.Remove("startTick"))).Conditions);
+    }
+
+    /// <summary>
     /// 게임서버에 붙여 돌린 기록은 들여서 읽고, 그 결과는 가정이 아니다. 다른 세계의 기록은 들이지 않는다 —
     /// 번호에 틀린 이름이 붙는다.
     /// </summary>
