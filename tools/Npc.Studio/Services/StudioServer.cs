@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
+using Npc.WorldSpec;
 using Npc.WorldSpec.Compile;
 using Npc.WorldSpec.Diagnostics;
 using Npc.WorldSpec.Runs;
+using Npc.WorldSpec.Scenarios;
 
 namespace Npc.Studio.Services;
 
@@ -19,6 +21,9 @@ public sealed record StudioPlayOptions
 
     /// <summary>LLM 티어. <b>고르지 않으면 부르지 않는다.</b></summary>
     public string Tier { get; set; } = "none";
+
+    /// <summary>겪게 할 시나리오. 비면 사건이 없다.</summary>
+    public string Scenario { get; set; } = string.Empty;
 }
 
 /// <summary>서버 실행의 형편.</summary>
@@ -41,7 +46,7 @@ public enum PlayPhase
 /// Studio 가 띄운 <c>npc-server</c> 하나. <c>npc world run</c> 과 같은 <see cref="LiveRun"/> 을 부르고,
 /// Studio 가 끝나면 같이 끝난다. <b>남이 띄운 서버는 멈추지 않는다.</b>
 /// </summary>
-public sealed class StudioServer(StudioWorld world) : IAsyncDisposable
+public sealed class StudioServer(StudioWorld world, StudioRuns runs) : IAsyncDisposable
 {
     private const int TailLines = 200;
 
@@ -91,6 +96,7 @@ public sealed class StudioServer(StudioWorld world) : IAsyncDisposable
         }
 
         ServerLocation server = ServerLocator.Find(null);
+        ScenarioFile? scenario = runs.Load(play.Scenario);
 
         lock (_gate)
         {
@@ -117,9 +123,12 @@ public sealed class StudioServer(StudioWorld world) : IAsyncDisposable
                 Server = server,
                 Port = LiveRun.FreePort(out _),
                 Days = Number(play.Days),
-                TimeScale = Number(play.TimeScale),
+
+                // 시나리오의 틱은 그 배속으로 센 것이다. 다르면 엉뚱한 시각에 일어난다.
+                TimeScale = Number(scenario?.Script.TimeScale ?? play.TimeScale),
                 Seed = Number(play.Seed),
                 Tier = play.Tier,
+                PassThrough = [.. ScenarioArguments(scenario), "--dev-control"],
                 OnLine = Take,
                 OnUrl = url =>
                 {
@@ -173,6 +182,21 @@ public sealed class StudioServer(StudioWorld world) : IAsyncDisposable
 
         Url = null;
         Move(PlayPhase.Stopped);
+    }
+
+    /// <summary>시나리오를 적어 두고 넘긴다. 내장 시나리오는 파일이 아니라서 서버가 읽을 자리가 있어야 한다.</summary>
+    private string[] ScenarioArguments(ScenarioFile? scenario)
+    {
+        if (scenario is null)
+        {
+            return [];
+        }
+
+        string path = Path.Combine(world.Folder, WorldFolder.State, "scenario.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, scenario.Text);
+
+        return ["--scenario", path];
     }
 
     private void Take(string line)

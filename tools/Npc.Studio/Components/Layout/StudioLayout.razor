@@ -254,13 +254,14 @@
 
     private bool _hasManual;
 
-    /// <summary>기본 화면 다섯. 처음 온 사람은 여기만으로 한 바퀴를 돈다.</summary>
+    /// <summary>기본 화면. 처음 온 사람은 여기만으로 한 바퀴를 돈다.</summary>
     private static readonly (string Url, string Label, string Hint)[] Basic =
     [
         ("/", "시작", "무엇을 할 수 있나"),
         ("/map", "지도", "지역 전체"),
         ("/npcs", "NPC", string.Empty),
         ("/live", "플레이", "돌리고 지켜본다"),
+        ("/economy", "경제", "재고 · 값 · 거래"),
         ("/runs", "견주기", "조건을 바꿔 본다"),
         ("/issues", "진단", "문제와 주의"),
     ];
@@ -288,7 +289,7 @@
 
     /// <summary>생성물이 없어도 열리는 화면인가. 세계를 만들고 고치는 자리는 열려 있어야 한다.</summary>
     private bool WorksWithoutData =>
-        "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0] is "/" or "/world" or "/issues" or "/concepts" or "/runs" or "/runs/view" or "/runs/compare";
+        "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0] is "/" or "/world" or "/issues" or "/concepts" or "/economy" or "/runs" or "/runs/view" or "/runs/compare";
 
     protected override void OnInitialized()
     {

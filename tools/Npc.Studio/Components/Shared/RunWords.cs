@@ -4,6 +4,27 @@ using Npc.WorldSpec.Runs;
 
 namespace Npc.Studio.Components.Shared;
 
+/// <summary>틱을 게임 시각으로 옮기는 데 필요한 둘.</summary>
+/// <param name="StartHour">틱 0 의 게임 시각.</param>
+/// <param name="TimeScale">배속.</param>
+public readonly record struct GameClock(int StartHour, int TimeScale)
+{
+    /// <summary>회차의 것.</summary>
+    public static GameClock Of(RunManifest manifest) => new(manifest.StartHour, manifest.TimeScale);
+
+    /// <summary>게임 하루의 틱 수.</summary>
+    public long TicksPerDay => 24L * 60 * 60 * 10 / TimeScale;
+
+    /// <summary>이 틱의 게임 시각. 첫날은 날을 안 적는다.</summary>
+    public string At(long tick)
+    {
+        (long day, int second) = RunTimeline.ClockOf(StartHour, TimeScale, tick);
+        string clock = string.Create(CultureInfo.InvariantCulture, $"{second / 3600:00}:{second / 60 % 60:00}");
+
+        return day == 1 ? clock : string.Create(CultureInfo.InvariantCulture, $"{day}일째 {clock}");
+    }
+}
+
 /// <summary>
 /// 회차 기록의 이름을 화면 말로 바꾼다. 판정은 하지 않는다 — 모르는 이름은 그대로 보인다.
 /// </summary>
@@ -27,13 +48,7 @@ internal static class RunWords
     };
 
     /// <summary>게임 시각.</summary>
-    public static string Clock(RunManifest manifest, long tick)
-    {
-        (long day, int second) = RunTimeline.ClockOf(manifest, tick);
-        string clock = string.Create(CultureInfo.InvariantCulture, $"{second / 3600:00}:{second / 60 % 60:00}");
-
-        return day == 1 ? clock : string.Create(CultureInfo.InvariantCulture, $"{day}일째 {clock}");
-    }
+    public static string Clock(RunManifest manifest, long tick) => GameClock.Of(manifest).At(tick);
 
     /// <summary>게임서버에 보낸 명령.</summary>
     public static string Command(string kind) => kind switch
@@ -98,6 +113,21 @@ internal static class RunWords
     /// <summary>두 회차가 갈라진 원인. 모르는 이름은 시나리오 동작의 이름이라 그대로 보인다.</summary>
     public static string Cause(string kind) => kind == RunCause.UnknownKind ? "원인은 불명" : kind;
 
+    /// <summary>독립 세계에 넣은 지시.</summary>
+    /// <param name="name">지시의 이름.</param>
+    /// <param name="on">걸었는가, 되돌렸는가.</param>
+    public static string Directive(string name, bool on) => (name, on) switch
+    {
+        ("CloseRoute", true) => "길을 막았다",
+        ("CloseRoute", false) => "길을 열었다",
+        ("StopSource", true) => "공급을 멈췄다",
+        ("StopSource", false) => "공급을 이었다",
+        ("CloseAccount", true) => "닫았다",
+        ("CloseAccount", false) => "열었다",
+        (_, true) => name,
+        _ => name + " 되돌림",
+    };
+
     /// <summary>계획의 출처.</summary>
     public static string Origin(string origin) => origin switch
     {
@@ -134,6 +164,7 @@ internal static class RunWords
         "tier" => "LLM",
         "gameServer" => "결과를 정한 쪽",
         "scenario" => "시나리오",
+        "simulationSha256" => "경제 규칙",
         _ => name,
     };
 

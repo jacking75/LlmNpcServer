@@ -1,0 +1,119 @@
+@* 세계의 시계. 언제 미는가만 정하고 무엇이 일어나는가는 바꾸지 않는다 — 세웠다 가도 쉬지 않고 돌린 회차와 같은 세계다. *@
+@implements IDisposable
+@inject StudioSession Session
+@inject LiveClient Client
+@inject StudioOptions Options
+
+<div class="fact" data-part="clock">
+    <h3>세계의 시간</h3>
+    @if (_clock is { } clock)
+    {
+        <p>
+            <strong>@(new GameClock(clock.StartHour, clock.TimeScale).At(clock.Tick))</strong> · @EconomyWords.Tick(clock.Tick) ·
+            @(clock.Running ? "가고 있다" : "서 있다")@(clock.StopAt is { } stop ? $" · {new GameClock(clock.StartHour, clock.TimeScale).At(stop)} 에 선다" : null)
+        </p>
+        <div class="inline-row">
+            <button class="@(clock.Running ? "secondary" : "primary")" @onclick="() => Set(run: !clock.Running)" disabled="@Locked">@(clock.Running ? "❚❚ 세우기" : "▶ 이어 가기")</button>
+            <button class="secondary" @onclick="() => Set(days: 1)" disabled="@Locked">하루 진행</button>
+            <label>빠르기
+                <select value="@clock.Speed" @onchange="PickSpeed" disabled="@Locked">
+                    @foreach ((int speed, string name) in Speeds(clock))
+                    {
+                        <option value="@speed">@name</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <p class="related">
+            '하루 진행' 은 회차가 시작한 시각이 다시 돌아올 때 선다. 빠르기를 바꿔도 일어나는 일은 같다.
+            세계의 배속(@(clock.TimeScale)배)은 세계를 정하는 조건이라 도는 중에는 못 바꾼다.
+        </p>
+    }
+    else
+    {
+        <p class="related">@_problem</p>
+    }
+</div>
+
+@code {
+    private LiveClock? _clock;
+    private string _problem = "시계를 읽는 중이다.";
+    private bool _busy;
+    private CancellationTokenSource? _loop;
+
+    /// <summary>사람이 시계를 바꿨다.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private bool Locked => _busy || Options.ReadOnly;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _loop = new CancellationTokenSource();
+            _ = Poll(_loop.Token);
+        }
+    }
+
+    private async Task Poll(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(LiveClient.SharedMs));
+
+        try
+        {
+            do
+            {
+                if (!_busy)
+                {
+                    Take(await Client.ClockAsync());
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+            while (await timer.WaitForNextTickAsync(token));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // 화면이 닫혔다.
+        }
+    }
+
+    private async Task Set(bool? run = null, int? speed = null, int? days = null)
+    {
+        _busy = true;
+        LiveAnswer<LiveClock> answer = await Client.SetClockAsync(run, speed, days);
+        _busy = false;
+
+        if (answer.Value is null)
+        {
+            Session.Notify(answer.Problem, error: true);
+            return;
+        }
+
+        Take(answer);
+        await Changed.InvokeAsync();
+    }
+
+    private async Task PickSpeed(ChangeEventArgs args) => await Set(
+        speed: int.Parse(args.Value!.ToString()!, System.Globalization.CultureInfo.InvariantCulture));
+
+    private void Take(LiveAnswer<LiveClock> answer) => (_clock, _problem) = (answer.Value, answer.Problem);
+
+    /// <summary>고를 수 있는 빠르기. 지금 것이 목록에 없으면 같이 보인다.</summary>
+    private static IEnumerable<(int Speed, string Name)> Speeds(LiveClock clock)
+    {
+        int[] known = [1, 5, 20, 100, 0];
+
+        return known.Append(clock.Speed).Distinct().Select(speed => (speed, speed == 0
+            ? "쉬지 않고"
+            : $"{speed}배 (하루 {Span(clock.TicksPerDay / 10.0 / speed)})"));
+    }
+
+    private static string Span(double seconds) => seconds < 90 ? $"{seconds:0}초" : $"{seconds / 60:0}분";
+
+    /// <summary>그만 읽는다. 서버의 시계는 그대로 간다.</summary>
+    public void Dispose()
+    {
+        _loop?.Cancel();
+        _loop?.Dispose();
+    }
+}

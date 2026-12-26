@@ -1,0 +1,295 @@
+@* 이벤트 이력. 세계가 실제로 적은 원장을 한 쪽씩 읽는다. 원인이 적힌 줄은 그 원인으로 건너갈 수 있다. *@
+
+<section class="panel" id="history">
+    <div class="panel-head">
+        <div>
+            <small>EVENTS</small>
+            <h2>이벤트 이력</h2>
+            <p class="page-lead">
+                세계가 적은 원장이다. 재고와 돈이 움직인 까닭은 전부 여기에 있다.
+                @if (_slice is { } known)
+                {
+                    <span>순번 @EconomyWords.Count(known.Oldest)~@EconomyWords.Count(known.Last) 이 남아 있다@(known.Oldest > 1 ? ". 그 앞은 밀려났다" : null).</span>
+                }
+            </p>
+        </div>
+    </div>
+    <div class="inline-row ledger-filter">
+        <label>무엇
+            <select value="@_kind" @onchange="PickKind">
+                <option value="">전부</option>
+                @foreach (string kind in EconomyWords.Kinds)
+                {
+                    <option value="@kind">@EconomyWords.Kind(kind)</option>
+                }
+            </select>
+        </label>
+        <label>누구
+            <input value="@_who" @onchange="PickWho" placeholder="farmer_01 이나 번호" />
+        </label>
+        <button class="secondary" @onclick="First" disabled="@_busy">처음</button>
+        <button class="secondary" @onclick="Back" disabled="@(_busy || _back.Count == 0)">이전</button>
+        <button class="secondary" @onclick="Next" disabled="@(_busy || _slice is null || _slice.Next >= _slice.Last)">다음</button>
+        @if (!Filtered)
+        {
+            <button class="secondary" @onclick="LastPage" disabled="@(_busy || _slice is null)">마지막</button>
+        }
+    </div>
+    @if (_problem.Length > 0)
+    {
+        <p class="related warn-mark">@_problem</p>
+    }
+    @if (_slice is { } slice)
+    {
+        <div class="md-table-wrap">
+            <table class="run-table ledger">
+                <thead><tr><th>순번</th><th>때</th><th>무엇</th><th>누가</th><th>어디서</th><th>내용</th></tr></thead>
+                <tbody>
+                    @foreach (LedgerEntry entry in slice.Entries)
+                    {
+                        LedgerEntry row = entry;
+                        <tr class="@(row.Seq == _marked ? "active" : null)" data-seq="@row.Seq">
+                            <td>@EconomyWords.Count(row.Seq)</td>
+                            <td title="@(row.Tick)틱">@At(row.Tick)</td>
+                            <td>@EconomyWords.Kind(row.Kind)</td>
+                            <td>
+                                @if (row.Npc is { } npc)
+                                {
+                                    @if (UrlOf(npc) is { } url)
+                                    {
+                                        <a href="@url">@NameOf(npc)</a>
+                                    }
+                                    else
+                                    {
+                                        @NameOf(npc)
+                                    }
+                                }
+                                @(row.Other is { } other ? " ↔ " + NameOf(other) : null)
+                            </td>
+                            <td>@row.Place</td>
+                            <td>
+                                @Summary(row)
+                                @if (row.Why is { } why)
+                                {
+                                    <strong class="bad-mark"> ✗ @EconomyWords.Why(why)</strong>
+                                }
+                                @if (Note?.Invoke(row) is { } note)
+                                {
+                                    <span> @note</span>
+                                }
+                                @if (row.Cause > 0)
+                                {
+                                    <button class="link" style="margin-left:8px" @onclick="() => Follow(row.Cause)">← @EconomyWords.Count(row.Cause)번에서</button>
+                                }
+                                @if (!row.Candidates.IsEmpty)
+                                {
+                                    <details>
+                                        <summary>견준 것 @row.Candidates.Length</summary>
+                                        <CandidateTable Items="row.Candidates" Data="Data" NameOf="Account" />
+                                    </details>
+                                }
+                                @if (row.Postings.Length > Inline || (row.Good is not null && !row.Postings.IsEmpty))
+                                {
+                                    <details>
+                                        <summary>오간 것 @row.Postings.Length 줄</summary>
+                                        @foreach (LedgerPosting posting in row.Postings.Take(MaxPostings))
+                                        {
+                                            <div class="fact-row"><span>@Account(posting.Account)</span><span>@Moved(posting)</span></div>
+                                        }
+                                        @if (row.Postings.Length > MaxPostings)
+                                        {
+                                            <p class="related">그 밖 @(row.Postings.Length - MaxPostings)줄</p>
+                                        }
+                                    </details>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (slice.Entries.IsEmpty)
+        {
+            <p class="related">@(slice.Next < slice.Last ? "이 구간에는 없다. '다음' 을 누르면 이어서 찾는다." : "없다.")</p>
+        }
+    }
+</section>
+
+@code {
+    /// <summary>한 쪽의 줄 수.</summary>
+    private const int Size = 40;
+
+    /// <summary>줄 안에 바로 적는 분개의 수.</summary>
+    private const int Inline = 4;
+
+    /// <summary>펼쳤을 때 보이는 분개의 수. 세계가 열리는 줄에는 주민 수만큼 있다.</summary>
+    private const int MaxPostings = 40;
+
+    private readonly Stack<long> _back = new();
+    private LedgerSlice? _slice;
+    private string _problem = string.Empty;
+    private string _kind = string.Empty;
+    private string _who = string.Empty;
+    private int? _npc;
+    private long _after;
+    private long _marked;
+    private bool _busy;
+    private bool _tail;
+    private object? _source;
+
+    /// <summary>한 쪽을 읽는다. 인자는 순번(이 뒤부터) · 줄 수 · NPC id · 종류다.</summary>
+    [Parameter, EditorRequired] public Func<long, int, int?, string?, Task<LiveAnswer<LedgerSlice>>> Read { get; set; } = null!;
+
+    /// <summary>무엇의 원장인가. 바뀌면 처음부터 읽는다.</summary>
+    [Parameter, EditorRequired] public object Source { get; set; } = null!;
+
+    /// <summary>물건의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>틱을 시각으로 옮기는 법.</summary>
+    [Parameter, EditorRequired] public Func<long, string> At { get; set; } = null!;
+
+    /// <summary>NPC 의 이름.</summary>
+    [Parameter, EditorRequired] public Func<int, string> NameOf { get; set; } = null!;
+
+    /// <summary>이름이나 번호로 NPC 를 찾는다. 없으면 null.</summary>
+    [Parameter, EditorRequired] public Func<string, int?> Find { get; set; } = null!;
+
+    /// <summary>NPC 의 화면. 없으면 null.</summary>
+    [Parameter, EditorRequired] public Func<int, string?> UrlOf { get; set; } = null!;
+
+    /// <summary>원장에 없는 덧붙일 말.</summary>
+    [Parameter] public Func<LedgerEntry, string?>? Note { get; set; }
+
+    /// <summary>처음에 이 순번 뒤부터 보인다. 음수면 마지막 쪽이다.</summary>
+    [Parameter] public long From { get; set; }
+
+    /// <summary>처음에 볼 종류.</summary>
+    [Parameter] public string? Kind { get; set; }
+
+    private bool Filtered => _kind.Length > 0 || _npc is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Equals(_source, Source))
+        {
+            return;
+        }
+
+        _source = Source;
+        _kind = Kind ?? string.Empty;
+        _back.Clear();
+
+        if (From < 0)
+        {
+            await LastPage();
+        }
+        else
+        {
+            await Load(From);
+        }
+    }
+
+    /// <summary>마지막 쪽을 보고 있으면 새로 적힌 것까지 다시 읽는다. 앞을 읽는 사람의 화면은 건드리지 않는다.</summary>
+    public async Task RefreshAsync()
+    {
+        if (_tail && !_busy)
+        {
+            await LastPage();
+            StateHasChanged();
+        }
+    }
+
+    private async Task Load(long after)
+    {
+        _tail = false;
+
+        if (await Ask(after) is { } slice)
+        {
+            (_slice, _after) = (slice, after);
+        }
+    }
+
+    private async Task<LedgerSlice?> Ask(long after)
+    {
+        _busy = true;
+        LiveAnswer<LedgerSlice> answer = await Read(after, Size, _npc, _kind.Length == 0 ? null : _kind);
+        _busy = false;
+        _problem = answer.Problem;
+
+        return answer.Value;
+    }
+
+    private async Task First()
+    {
+        _back.Clear();
+        _marked = 0;
+        await Load(0);
+    }
+
+    private async Task Next()
+    {
+        _back.Push(_after);
+        await Load(_slice!.Next);
+    }
+
+    private async Task Back() => await Load(_back.Pop());
+
+    private async Task LastPage()
+    {
+        // 끝 순번은 답마다 들어 있다. 끝보다 뒤를 물으면 줄 없이 그것만 온다.
+        if (await Ask(long.MaxValue - Size) is { } end)
+        {
+            _back.Clear();
+            await Load(Math.Max(0, end.Last - Size));
+            _tail = true;
+        }
+    }
+
+    private async Task Follow(long cause)
+    {
+        _back.Push(_after);
+        (_kind, _who, _npc, _marked) = (string.Empty, string.Empty, null, cause);
+        await Load(Math.Max(0, cause - 1));
+
+        if (_slice is { } slice && cause < slice.Oldest)
+        {
+            _problem = $"{EconomyWords.Count(cause)}번은 남아 있지 않다. 오래된 줄은 밀려났다.";
+        }
+    }
+
+    private async Task PickKind(ChangeEventArgs args)
+    {
+        _kind = args.Value?.ToString() ?? string.Empty;
+        await First();
+    }
+
+    private async Task PickWho(ChangeEventArgs args)
+    {
+        _who = args.Value?.ToString()?.Trim() ?? string.Empty;
+        _npc = _who.Length == 0 ? null : Find(_who);
+
+        if (_who.Length > 0 && _npc is null)
+        {
+            _problem = $"'{_who}' 라는 NPC 가 없다.";
+            return;
+        }
+
+        await First();
+    }
+
+    private string Summary(LedgerEntry entry) => entry.Good is { } good
+        ? $"{EconomyWords.Good(Data, good)} {EconomyWords.Count(entry.Amount)}"
+        : entry.Postings.Length <= Inline
+            ? string.Join(" · ", entry.Postings.Select(p => $"{Account(p.Account)} {Moved(p)}"))
+            : string.Empty;
+
+    private string Moved(LedgerPosting posting) =>
+        $"{EconomyWords.Good(Data, posting.Good)} {(posting.Amount > 0 ? "+" : "−")}{EconomyWords.Count(Math.Abs(posting.Amount))}";
+
+    private string Account(string account) =>
+        account.StartsWith("npc:", StringComparison.Ordinal)
+        && int.TryParse(account.AsSpan(4), System.Globalization.CultureInfo.InvariantCulture, out int npc)
+            ? NameOf(npc)
+            : EconomyWords.Account(account);
+}

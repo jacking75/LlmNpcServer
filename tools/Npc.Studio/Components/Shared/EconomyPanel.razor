@@ -1,0 +1,261 @@
+@* 경제 한 벌. 돌고 있는 서버든 끝난 회차든 같은 화면이다. 수치는 전부 세계가 낸 것이고 여기서 셈하지 않는다. *@
+
+<div class="facts">
+    <div class="fact" data-part="alerts">
+        <h3>이상 상태</h3>
+        @if (_alerts.IsEmpty)
+        {
+            <p class="ok-mark">없다. 원장 규칙이 전부 서고, 끊긴 곳도 시장에서 바닥난 물건도 없다.</p>
+        }
+        @foreach ((bool bad, string name, string text) in _alerts)
+        {
+            <div class="fact-row"><span class="@(bad ? "bad-mark" : "warn-mark")">@(bad ? "✗" : "!") @name</span><span>@text</span></div>
+        }
+    </div>
+
+    <div class="fact" data-part="goods">
+        <h3>자원 재고</h3>
+        <p class="related">처음 + 만든 양 − 쓴 양 − 버린 양 = 지금. 물건은 이 밖으로 새거나 저절로 생기지 않는다.</p>
+        <table class="run-table numbers">
+            <thead><tr><th>물건</th><th>처음</th><th>만든 양</th><th>쓴 양</th><th>버린 양</th><th>지금</th></tr></thead>
+            <tbody>
+                @foreach (GoodStock good in Screen.State.Goods)
+                {
+                    <tr data-good="@good.Id">
+                        <td>@Good(good.Id)</td>
+                        <td>@Count(good.Initial)</td>
+                        <td>@Count(good.Produced)</td>
+                        <td>@Count(good.Consumed)</td>
+                        <td>@Count(good.Discarded)</td>
+                        <td><strong>@Count(good.Held)</strong></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="fact" data-part="markets">
+        <h3>시장의 값과 재고</h3>
+        <p class="related">값은 주기마다 한 번 바뀐다. 재고가 목표보다 모자라면 오르고 남으면 내린다.</p>
+        <table class="run-table numbers">
+            <thead><tr><th>파는 곳</th><th>물건</th><th>값</th><th>기준값</th><th>재고</th><th>목표 재고</th><th>지난 주기에 못 산 양</th></tr></thead>
+            <tbody>
+                @foreach (MarketState market in Screen.State.Markets)
+                {
+                    <tr data-market="@($"{market.Account}/{market.Good}")">
+                        <td>@market.Account</td>
+                        <td>@Good(market.Good)</td>
+                        <td><strong>@Count(market.Price)</strong></td>
+                        <td>@Count(market.BasePrice)</td>
+                        <td><strong>@Count(market.Stock)</strong></td>
+                        <td>@Count(market.TargetStock)</td>
+                        <td>@Count(market.Unmet)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Screen.Series.Points.IsEmpty)
+        {
+            <div class="trend-grid">
+                @for (int i = 0; i < Screen.Series.Markets.Length; i++)
+                {
+                    int at = i;
+                    string subject = EconomyWords.Subject(Screen.Data, Screen.Series.Markets[at]);
+                    MarketState? market = Screen.State.Markets.FirstOrDefault(m => $"{m.Account}/{m.Good}" == Screen.Series.Markets[at]);
+                    <TrendChart Title="@($"{subject} 값")" Ticks="_ticks" Lines="Line(p => p.Prices[at])" At="Screen.At" TicksPerDay="Screen.Clock?.TicksPerDay"
+                                Reference="@(market is null ? null : new TrendChart.TrendReference("기준값", market.BasePrice))" />
+                    <TrendChart Title="@($"{subject} 재고")" Ticks="_ticks" Lines="Line(p => p.Stocks[at])" At="Screen.At" TicksPerDay="Screen.Clock?.TicksPerDay"
+                                Reference="@(market is null ? null : new TrendChart.TrendReference("목표", market.TargetStock))" />
+                }
+            </div>
+        }
+    </div>
+
+    <div class="fact" data-part="trades">
+        <h3>거래</h3>
+        @if (Screen.Series.Points is [.., { } last])
+        {
+            <p>지난 주기(@Screen.At(last.Tick) 마감)에 <strong>@Count(last.Trades)</strong>건이 이루어지고 <strong>@Count(last.Refused)</strong>건이 안 됐다. 굶은 주민은 @Count(last.Hungry)명이다.</p>
+            <div class="trend-grid">
+                <TrendChart Title="이루어진 거래 → 안 된 거래" Ticks="_ticks" At="Screen.At" TicksPerDay="Screen.Clock?.TicksPerDay"
+                            Lines="@([.. Line(p => p.Trades, "이루어진 거래"), .. Line(p => p.Refused, "안 된 거래")])" />
+                <TrendChart Title="굶은 주민" Ticks="_ticks" At="Screen.At" TicksPerDay="Screen.Clock?.TicksPerDay" Lines="Line(p => p.Hungry)" />
+            </div>
+            <p class="trend-legend"><span class="key-0">이루어진 거래</span> <span class="key-1">안 된 거래</span></p>
+        }
+        else
+        {
+            <p>아직 끝난 주기가 없다.</p>
+        }
+        @if (Screen.Report is { } report)
+        {
+            <details open>
+                <summary>왜 안 됐나 — 날과 직업마다 (많은 것부터)</summary>
+                <table class="run-table numbers">
+                    <thead><tr><th>날</th><th>누가</th><th>무엇을</th><th>왜</th><th>횟수</th></tr></thead>
+                    <tbody>
+                        @foreach (RefusalCount row in report.Refusals.OrderByDescending(r => r.Count).Take(_all ? int.MaxValue : Shown))
+                        {
+                            <tr>
+                                <td>@EconomyWords.Day(row.Day)</td>
+                                <td>@Lexicon.ArchetypeName(Screen.Data, row.Profession)</td>
+                                <td>@Good(row.Good)</td>
+                                <td>@EconomyWords.Why(row.Why)</td>
+                                <td>@Count(row.Count)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (report.Refusals.Length > Shown)
+                {
+                    <button class="secondary" @onclick="() => _all = !_all">@(_all ? "접기" : $"그 밖 {report.Refusals.Length - Shown}줄")</button>
+                }
+            </details>
+        }
+        else
+        {
+            <p class="related">까닭마다의 합계는 회차가 끝나면 보고서에 나온다. 지금은 아래 이벤트 이력에서 한 건씩 본다.</p>
+        }
+    </div>
+
+    <div class="fact" data-part="supply">
+        <h3>공급망</h3>
+        <table class="run-table numbers">
+            <thead><tr><th>단계</th><th>이름</th><th>물건</th><th>어디서 어디로</th><th>지금 있는 양</th><th></th></tr></thead>
+            <tbody>
+                @foreach (FlowState source in Screen.State.Sources)
+                {
+                    <tr data-flow="@source.Id">
+                        <td>나는 곳</td>
+                        <td>@source.Id</td>
+                        <td>@Good(source.Good)</td>
+                        <td>@(Rules?.Sources.FirstOrDefault(s => s.Id == source.Id) is { } rule ? string.Join(" · ", rule.Places) : "—")</td>
+                        <td>@Count(source.Amount)</td>
+                        <td>@Stopped(source.Stopped, "멈췄다")</td>
+                    </tr>
+                }
+                @foreach (RecipeDef recipe in _recipes)
+                {
+                    <tr>
+                        <td>만드는 것</td>
+                        <td>@recipe.Id</td>
+                        <td>@string.Join(" · ", recipe.Outputs.Select(o => Good(Screen.Data.Items[o.Item].Id)))</td>
+                        <td>@string.Join(" + ", recipe.Inputs.Select(i => $"{Good(Screen.Data.Items[i.Item].Id)} {i.Count}")) → @string.Join(" + ", recipe.Outputs.Select(o => $"{Good(Screen.Data.Items[o.Item].Id)} {o.Count}"))</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                }
+                @foreach (FlowState route in Screen.State.Routes)
+                {
+                    <tr data-flow="@route.Id">
+                        <td>나르는 길</td>
+                        <td>@route.Id</td>
+                        <td>@Good(route.Good)</td>
+                        <td>@(Rules?.Routes.FirstOrDefault(r => r.Id == route.Id) is { } rule ? $"{rule.From} → {rule.To} ({rule.TravelMinutes}분)" : "—")</td>
+                        <td>@Count(route.Amount)</td>
+                        <td>@Stopped(route.Stopped, "막혔다")</td>
+                    </tr>
+                }
+                @foreach (AccountState account in Screen.State.Accounts)
+                {
+                    <tr data-account="@account.Id">
+                        <td>@EconomyWords.Role(account.Role)</td>
+                        <td>@account.Id</td>
+                        <td colspan="2">@Holdings(account.Holdings)</td>
+                        <td></td>
+                        <td>@Stopped(account.Closed, "닫혔다")</td>
+                    </tr>
+                }
+                @if (Screen.Report is { } ended)
+                {
+                    @foreach (GroupState group in ended.Groups)
+                    {
+                        <tr data-group="@group.Profession">
+                            <td>주민</td>
+                            <td>@Lexicon.ArchetypeName(Screen.Data, group.Profession) @group.Residents 명</td>
+                            <td colspan="2">@Holdings(group.Holdings)</td>
+                            <td></td>
+                            <td>@(group.Hungry > 0 ? $"굶은 주민 {group.Hungry}명" : null)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    /// <summary>처음에 보이는 줄 수.</summary>
+    private const int Shown = 12;
+
+    private ImmutableArray<(bool Bad, string Name, string Text)> _alerts = [];
+    private ImmutableArray<long> _ticks = [];
+    private ImmutableArray<RecipeDef> _recipes = [];
+    private bool _all;
+
+    /// <summary>경제.</summary>
+    [Parameter, EditorRequired] public EconomyScreen Screen { get; set; } = null!;
+
+    /// <summary>물건이 어디서 나서 어디로 가는가. 규칙 파일을 못 찾으면 null 이고 그 칸을 비운다.</summary>
+    [Parameter] public SupplyRules? Rules { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _ticks = [.. Screen.Series.Points.Select(p => p.Tick)];
+        _alerts = [.. Alerts()];
+        _recipes = [.. (Rules?.Recipes ?? []).Select(id => Screen.Data.Items.TryGetRecipe(id, out RecipeDef recipe) ? recipe : null).OfType<RecipeDef>()];
+    }
+
+    private IEnumerable<(bool Bad, string Name, string Text)> Alerts()
+    {
+        EconomyState state = Screen.State;
+
+        foreach (string rule in Screen.Broken)
+        {
+            yield return (true, "원장 규칙이 깨졌다", rule);
+        }
+
+        if (Screen.Fault is { } fault)
+        {
+            yield return (true, "저장이 멈췄다", fault);
+        }
+
+        foreach (FlowState source in state.Sources.Where(s => s.Stopped))
+        {
+            yield return (false, "공급이 멈췄다", $"{source.Id} — {Good(source.Good)}. 남은 {Count(source.Amount)} 를 다 쓰면 끊긴다.");
+        }
+
+        foreach (FlowState route in state.Routes.Where(r => r.Stopped))
+        {
+            yield return (false, "길이 막혔다", $"{route.Id} — {Good(route.Good)}");
+        }
+
+        foreach (AccountState account in state.Accounts.Where(a => a.Closed))
+        {
+            yield return (false, "닫혔다", account.Id);
+        }
+
+        foreach (MarketState market in state.Markets.Where(m => m.Stockout))
+        {
+            yield return (false, "바닥났다", $"{market.Account} 의 {Good(market.Good)}. 지난 주기에 {Count(market.Unmet)} 을 사려다 못 샀다.");
+        }
+
+        if (Screen.Series.Points is [.., { Hungry: > 0 } last])
+        {
+            yield return (false, "굶은 주민이 있다", $"{Count(last.Hungry)}명이 끼니를 두 번 넘게 걸렀다.");
+        }
+    }
+
+    private ImmutableArray<TrendChart.TrendLine> Line(Func<EconomyPoint, long> value, string name = "") =>
+        [new TrendChart.TrendLine(name, [.. Screen.Series.Points.Select(value)])];
+
+    private string Good(string good) => EconomyWords.Good(Screen.Data, good);
+
+    private static string Count(long value) => EconomyWords.Count(value);
+
+    private string Holdings(IReadOnlyDictionary<string, int> holdings) => holdings.Values.All(v => v == 0)
+        ? "가진 것이 없다"
+        : string.Join(" · ", holdings.Where(h => h.Value != 0).Select(h => $"{Good(h.Key)} {Count(h.Value)}"));
+
+    private static string? Stopped(bool stopped, string word) => stopped ? "! " + word : null;
+}

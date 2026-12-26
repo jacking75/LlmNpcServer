@@ -1,0 +1,303 @@
+@page "/economy"
+@implements IDisposable
+@inject StudioSession Session
+@inject StudioWorkspace Workspace
+@inject StudioRuns Runs
+@inject StudioServer Server
+@inject StudioWorld World
+@inject LiveClient Client
+
+@* 경제. 돌고 있는 서버의 질의나 끝난 회차의 보고서를 읽는다. 둘은 같은 읽기 모델이라 같은 화면이 그린다. *@
+
+<PageTitle>경제 · NPC Studio</PageTitle>
+
+@if (Run is not null)
+{
+    <Breadcrumb Trail="@([("시작", "/"), ("경제", "/economy"), (Run, "")])" />
+}
+
+<section class="hero-card">
+    <div>
+        <small>ECONOMY</small>
+        <h1>@(_run is { } opened ? $"{opened.Name} 의 경제" : "경제")</h1>
+        @if (_run is { Economy: { } report } run)
+        {
+            <p>
+                끝난 회차의 보고서다. @(run.Manifest.Scenario?.Id ?? "평소의 하루") · 주민 @EconomyWords.Count(report.Residents)명 · @RunWords.Clock(run.Manifest, report.Tick) 까지 ·
+                시드 @run.Manifest.Seed · 세계 해시 <code>@report.StateHash[..12]</code>
+            </p>
+            <p class="related"><a href="@RunView.UrlOf(Run!)">NPC 마다 무엇을 왜 했나</a></p>
+        }
+        else if (_status is { } status)
+        {
+            <p>
+                지금 도는 세계 <strong>@status.WorldId</strong> 다. 주민 @EconomyWords.Count(status.Residents)명 · 세계 해시 <code>@status.StateHash[..12]</code> ·
+                세계를 셈하는 데 틱마다 @status.CostP99Ms.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) ms (p99)
+            </p>
+        }
+        <p>값과 재고와 거래는 <strong>독립 세계</strong>가 정한다. NPC 는 그것을 미리 알지 못하고 시장에 가서야 겪는다.</p>
+    </div>
+</section>
+
+@if (Run is null)
+{
+    <section class="panel">
+        <div class="facts" style="padding:0">
+            @if (Client.Configured)
+            {
+                <ClockControls Changed="Refresh" />
+            }
+            <div class="fact">
+                <h3>끝난 회차</h3>
+                @if (_runs.IsEmpty)
+                {
+                    <p>경제를 켜고 돌린 회차가 없다. <a href="/runs">돌려 보고 견주기</a>에서 돌리면 여기서 연다.</p>
+                }
+                else
+                {
+                    <div class="chips">
+                        @foreach (StudioRun item in _runs)
+                        {
+                            <a class="chip" href="@UrlOf(item.Name)">@item.Name <small>@item.Manifest.Npcs 명</small></a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<WorldIssues Items="_problems" />
+
+@if (_screen is { } screen)
+{
+    <section class="panel">
+        @if (_problem.Length > 0)
+        {
+            <p class="related warn-mark">@_problem 아래는 마지막으로 읽은 것이다.</p>
+        }
+        <EconomyPanel Screen="screen" Rules="_rules" />
+    </section>
+    <LedgerView @ref="_ledger" Source="Source" Read="ReadLedger" Data="screen.Data" At="screen.At" NameOf="NameOf" Find="Find" UrlOf="NpcUrl"
+                Note="NoteOf" From="_from" Kind="@Kind" />
+}
+else if (_problems.IsEmpty)
+{
+    <section class="panel">
+        <div class="empty-state">
+            <div class="empty-icon">◇</div>
+            <h2>볼 경제가 없다</h2>
+            <p>@_problem</p>
+            <p>경제를 켠 세계를 <a href="/live">플레이</a>하거나, 위에서 끝난 회차를 고른다.</p>
+        </div>
+    </section>
+}
+
+@code {
+    /// <summary>재고와 값을 다시 읽는 간격.</summary>
+    private const int PollMs = 2_000;
+
+    /// <summary>주기 기록은 길어서 이만큼 건너 한 번 읽는다.</summary>
+    private const int SeriesEvery = 3;
+
+    /// <summary>회차의 이름이나 폴더. 없으면 돌고 있는 서버다.</summary>
+    [SupplyParameterFromQuery] public string? Run { get; set; }
+
+    /// <summary>이력을 이 틱부터 보인다.</summary>
+    [SupplyParameterFromQuery] public long? Tick { get; set; }
+
+    /// <summary>이력에서 볼 종류.</summary>
+    [SupplyParameterFromQuery] public string? Kind { get; set; }
+
+    [CascadingParameter] public StudioLayout? Layout { get; set; }
+
+    private ImmutableArray<StudioRun> _runs = [];
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private RunRecord? _run;
+    private EconomyScreen? _screen;
+    private LiveWorldStatus? _status;
+    private SupplyRules? _rules;
+    private Dictionary<int, string> _names = [];
+    private LedgerView? _ledger;
+    private CancellationTokenSource? _loop;
+    private string? _opened;
+    private string _problem = "서버의 답을 기다리는 중이다.";
+    private long _from = -1;
+
+    private object Source => _run is null ? Client.Server : (_run.Folder, Tick);
+
+    /// <summary>이 화면의 주소.</summary>
+    internal static string UrlOf(string run, long? tick = null, string? kind = null) =>
+        "/economy?run=" + Uri.EscapeDataString(run)
+        + (tick is { } at ? "&tick=" + at.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)
+        + (kind is null ? null : "&kind=" + Uri.EscapeDataString(kind)) + (tick is null ? null : "#history");
+
+    protected override void OnParametersSet()
+    {
+        Layout?.SetHelp(Help);
+        var bag = new DiagnosticBag();
+
+        try
+        {
+            if (Run is null)
+            {
+                if (_run is not null)
+                {
+                    (_run, _screen, _opened) = (null, null, null);
+                }
+
+                _runs = [.. Runs.List().Where(r => r.Manifest.SimulationSha256 is not null)];
+                _rules ??= Runs.SupplyOf(null);
+                _problem = Client.Configured ? _problem : Client.ConfigProblem;
+            }
+            else
+            {
+                if (_opened != Run)
+                {
+                    (_run, _screen) = (null, null);
+                    RunRecord run = Runs.Open(Run);
+                    _screen = EconomyScreen.Of(run);
+                    _problem = _screen is null ? "이 회차는 독립 세계 없이 돌았다. 재고와 값이 없다." : string.Empty;
+                    _rules = _screen is null ? null : Runs.SupplyOf(run.Manifest.SimulationSha256);
+                    (_run, _opened) = (run, Run);
+                }
+
+                _from = Tick is { } tick && _run?.Ledger is { } ledger ? ledger.Before(tick) : 0;
+            }
+        }
+        catch (Exception ex) when (bag.TryAdd(ex))
+        {
+            // 아래에서 보인다.
+        }
+
+        _problems = bag.Items;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Run is null && _loop is null && Client.Configured)
+        {
+            _loop = new CancellationTokenSource();
+            _ = Poll(_loop.Token);
+        }
+        else if (Run is not null)
+        {
+            Stop();
+        }
+    }
+
+    private async Task Poll(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(PollMs));
+        int round = 0;
+
+        try
+        {
+            do
+            {
+                await InvokeAsync(() => ReadLive(series: round++ % SeriesEvery == 0));
+            }
+            while (await timer.WaitForNextTickAsync(token));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // 화면이 닫혔다.
+        }
+    }
+
+    private async Task Refresh() => await ReadLive(series: true);
+
+    private async Task ReadLive(bool series)
+    {
+        LiveAnswer<EconomyState> state = await Client.EconomyAsync();
+
+        if (Run is not null)
+        {
+            return;
+        }
+
+        if (state.Value is not { } economy)
+        {
+            // 한 번 못 읽었다고 보던 것을 지우지 않는다. 서버가 없어졌으면 지운다.
+            _problem = state.Problem;
+            _screen = Client.Configured ? _screen : null;
+            StateHasChanged();
+            return;
+        }
+
+        LiveAnswer<LiveWorldStatus> status = await Client.WorldStatusAsync();
+        LiveAnswer<EconomySeries>? points = series || _screen is null ? await Client.SeriesAsync() : null;
+        LiveAnswer<LiveClock> clock = await Client.ClockAsync();
+        _status = status.Value ?? _status;
+
+        if (_names.Count == 0)
+        {
+            _names = Session.Npcs().ToDictionary(n => n.Id, n => n.Name);
+        }
+
+        EconomySeries history = points?.Value ?? _screen?.Series ?? new EconomySeries([], [], []);
+        MasterDataSet data = _screen?.Data ?? Workspace.WithData((all, _) => all);
+
+        _problem = string.Empty;
+        _screen = new EconomyScreen(
+            data, economy, history,
+            clock.Value is { } now ? new GameClock(now.StartHour, now.TimeScale) : null,
+            _status?.Broken ?? [], _status?.Fault, Report: null);
+        StateHasChanged();
+
+        if (_ledger is not null)
+        {
+            await _ledger.RefreshAsync();
+        }
+    }
+
+    private async Task<LiveAnswer<LedgerSlice>> ReadLedger(long after, int limit, int? npc, string? kind)
+    {
+        if (_run is { } run)
+        {
+            return run.Ledger is { } file
+                ? new LiveAnswer<LedgerSlice>(file.Page(after, limit, npc, kind), string.Empty)
+                : new LiveAnswer<LedgerSlice>(null, "이 회차에는 원장 파일이 없다. 옛 서버로 돌렸으면 다시 돌린다.");
+        }
+
+        return await Client.LedgerAsync(after, limit, npc, kind);
+    }
+
+    private string NameOf(int npc) => _run?.Names.Of(npc) ?? _names.GetValueOrDefault(npc, $"#{npc}");
+
+    private int? Find(string text)
+    {
+        if (_run is { } run)
+        {
+            return run.Names.TryFind(text, out NpcInstanceDef instance) ? instance.Id : null;
+        }
+
+        return int.TryParse(text.TrimStart('#'), System.Globalization.CultureInfo.InvariantCulture, out int id) && _names.ContainsKey(id)
+            ? id
+            : _names.Where(n => string.Equals(n.Value, text, StringComparison.OrdinalIgnoreCase)).Select(n => (int?)n.Key).FirstOrDefault();
+    }
+
+    private string? NpcUrl(int npc) => _run is null ? $"/npcs/{npc}" : RunView.UrlOf(Run!, NameOf(npc));
+
+    /// <summary>원장은 충격이 있었다는 것만 적고 무엇을 끊었는지는 적지 않는다. 회차면 시나리오에 있다.</summary>
+    private string? NoteOf(LedgerEntry entry) => entry.Kind != "Shock" || _run is null
+        ? null
+        : string.Join(" · ", _run.Scenario.Steps.Where(s => s.World is not null && s.AtTick == entry.Tick)
+            .Select(s => $"{RunWords.Directive(s.World!.Value.Name, s.World.Value.On)}: {s.World.Value.Target}"));
+
+    private void Stop()
+    {
+        _loop?.Cancel();
+        _loop?.Dispose();
+        _loop = null;
+    }
+
+    /// <summary>그만 읽는다. 서버는 계속 돈다.</summary>
+    public void Dispose() => Stop();
+
+    private static readonly RenderFragment Help = @<div>
+        <p>여기의 수는 세계가 낸 그대로다. 화면이 따로 셈하지 않으므로 끝난 회차의 보고서와 늘 같다.</p>
+        <p>이 화면이 묻는 것은 틱과 틱 사이에 한 건씩 답한다. 화면을 여럿 열어도 세계가 느려지지 않고, 대신 답이 늦어질 수 있다.</p>
+        <p>NPC 를 고르면 그 NPC 가 <em>왜</em> 그렇게 했는지로 간다.</p>
+    </div>;
+}

@@ -1,0 +1,148 @@
+@* 주기마다의 수치 하나를 선으로 그린다. 두 회차를 겹치면 왼쪽이 파랑, 오른쪽이 주황이다. 축은 하나뿐이다 — 값과 재고는 따로 그린다. *@
+
+<figure class="trend" role="img" aria-label="@Label">
+    <figcaption>@Title <strong>@string.Join(" → ", Lines.Where(l => l.Values.Length > 0).Select(l => EconomyWords.Count(l.Values[^1])))</strong></figcaption>
+    <svg viewBox="0 0 @Width @Height">
+        @if (Band is { } band && Count > 1)
+        {
+            <rect class="trend-band" x="@N(XOf(band.From))" y="@Top" width="@N(Math.Max(1, XOf(band.Until ?? Ticks[^1]) - XOf(band.From)))" height="@(Height - Top - Bottom)">
+                <title>@band.Name</title>
+            </rect>
+        }
+        <line class="trend-axis" x1="@Left" x2="@(Width - Right)" y1="@(Height - Bottom)" y2="@(Height - Bottom)" />
+        <line class="trend-axis" x1="@Left" x2="@(Width - Right)" y1="@Top" y2="@Top" />
+        <g class="trend-label">
+            <text x="@(Left - 6)" y="@(Top + 4)" text-anchor="end">@EconomyWords.Count(_max)</text>
+            <text x="@(Left - 6)" y="@(Height - Bottom)" text-anchor="end">0</text>
+        </g>
+        @foreach ((double x, string name) in _days)
+        {
+            <g class="trend-label">
+                <line class="trend-axis" x1="@N(x)" x2="@N(x)" y1="@Top" y2="@(Height - Bottom + 4)" />
+                <text x="@N(x + 3)" y="@(Height - 4)">@name</text>
+            </g>
+        }
+        @if (Reference is { } reference && reference.Value <= _max)
+        {
+            <g class="trend-label">
+                <line class="trend-reference" x1="@Left" x2="@(Width - Right)" y1="@N(YOf(reference.Value))" y2="@N(YOf(reference.Value))" />
+                <text x="@(Width - Right)" y="@N(YOf(reference.Value) - 4)" text-anchor="end">@reference.Name @EconomyWords.Count(reference.Value)</text>
+            </g>
+        }
+        @for (int i = 0; i < Lines.Length; i++)
+        {
+            <path class="@($"trend-line trend-{i}")" d="@_paths[i]" />
+        }
+        @foreach (int at in _columns)
+        {
+            <g class="trend-hit">
+                <rect x="@N(X(at) - (_step / 2))" y="0" width="@N(_step)" height="@Height" />
+                <line x1="@N(X(at))" x2="@N(X(at))" y1="@Top" y2="@(Height - Bottom)" />
+                <title>@TextOf(at)</title>
+            </g>
+        }
+    </svg>
+</figure>
+
+@code {
+    private const int Width = 560;
+    private const int Height = 132;
+    private const int Left = 52;
+    private const int Right = 8;
+    private const int Top = 10;
+    private const int Bottom = 20;
+
+    /// <summary>손을 대 읽을 수 있는 자리의 수. 주기마다 두면 긴 회차에서 화면이 무거워진다.</summary>
+    private const int Columns = 150;
+
+    private long _max = 1;
+    private double _step = 1;
+    private ImmutableArray<string> _paths = [];
+    private ImmutableArray<int> _columns = [];
+    private ImmutableArray<(double X, string Name)> _days = [];
+
+    /// <summary>무엇을 그렸나.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>주기가 끝난 틱.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<long> Ticks { get; set; }
+
+    /// <summary>선. 하나이거나 견주는 둘이다.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<TrendLine> Lines { get; set; }
+
+    /// <summary>틱을 시각으로 옮기는 법.</summary>
+    [Parameter, EditorRequired] public Func<long, string> At { get; set; } = null!;
+
+    /// <summary>게임 하루의 틱 수. 있으면 날이 지난 자리에 금을 긋는다.</summary>
+    [Parameter] public long? TicksPerDay { get; set; }
+
+    /// <summary>눈여겨볼 구간.</summary>
+    [Parameter] public TrendBand? Band { get; set; }
+
+    /// <summary>견줄 기준.</summary>
+    [Parameter] public TrendReference? Reference { get; set; }
+
+    private int Count => Ticks.Length;
+
+    private string Label => $"{Title}: " + string.Join(", ", Lines.Where(l => l.Values.Length > 0).Select(
+        l => $"{l.Name} {EconomyWords.Count(l.Values[0])}에서 {EconomyWords.Count(l.Values[^1])}, 가장 낮을 때 {EconomyWords.Count(l.Values.Min())}, 가장 높을 때 {EconomyWords.Count(l.Values.Max())}"));
+
+    protected override void OnParametersSet()
+    {
+        _max = Math.Max(1, Lines.SelectMany(l => l.Values).Append(Reference?.Value ?? 0).Max());
+        _paths = [.. Lines.Select(PathOf)];
+        int skip = Math.Max(1, (Count + Columns - 1) / Columns);
+        _step = Count < 2 ? Width : (X(1) - X(0)) * skip;
+        _columns = [.. Enumerable.Range(0, Count).Where(i => i % skip == 0 || i == Count - 1)];
+        _days = Count > 1 && TicksPerDay is { } day ? DaysOf(day) : [];
+    }
+
+    private string PathOf(TrendLine line)
+    {
+        var path = new System.Text.StringBuilder(line.Values.Length * 12);
+
+        for (int i = 0; i < Math.Min(Count, line.Values.Length); i++)
+        {
+            path.Append(i == 0 ? 'M' : 'L').Append(N(X(i))).Append(' ').Append(N(YOf(line.Values[i])));
+        }
+
+        return path.ToString();
+    }
+
+    private ImmutableArray<(double X, string Name)> DaysOf(long day)
+    {
+        long days = Ticks[^1] / day;
+        long every = Math.Max(1, (days + 7) / 8);
+
+        return [.. Enumerable.Range(1, (int)days).Where(d => d % every == 0 && d * day < Ticks[^1])
+            .Select(d => (XOf(d * day), $"{d}일 뒤"))];
+    }
+
+    private double X(int index) => Count < 2 ? Left : Left + ((Width - Left - Right) * index / (double)(Count - 1));
+
+    private double XOf(long tick) => Left + ((Width - Left - Right)
+        * (Math.Clamp(tick, Ticks[0], Ticks[^1]) - Ticks[0]) / (double)Math.Max(1, Ticks[^1] - Ticks[0]));
+
+    private double YOf(long value) => Height - Bottom - ((Height - Top - Bottom) * value / (double)_max);
+
+    private string TextOf(int at) => At(Ticks[at]) + "\n" + string.Join('\n', Lines.Where(l => at < l.Values.Length)
+        .Select(l => (l.Name.Length == 0 ? Title : l.Name) + " " + EconomyWords.Count(l.Values[at])));
+
+    private static string N(double value) => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>선 하나.</summary>
+    /// <param name="Name">이름. 하나만 그리면 비워 둔다.</param>
+    /// <param name="Values">주기마다의 값.</param>
+    public sealed record TrendLine(string Name, ImmutableArray<long> Values);
+
+    /// <summary>구간.</summary>
+    /// <param name="From">시작 틱.</param>
+    /// <param name="Until">끝 틱. 끝까지면 null.</param>
+    /// <param name="Name">무엇인가.</param>
+    public sealed record TrendBand(long From, long? Until, string Name);
+
+    /// <summary>기준선.</summary>
+    /// <param name="Name">무엇인가.</param>
+    /// <param name="Value">값.</param>
+    public sealed record TrendReference(string Name, long Value);
+}

@@ -41,6 +41,12 @@
         <label>시드
             <input type="number" min="0" @bind="_seed" placeholder="세계의 시드" disabled="@Busy" />
         </label>
+        <label>일수
+            <input type="number" min="1" max="60" @bind="_days" placeholder="시나리오가 끝날 때까지" disabled="@Busy" />
+        </label>
+        <label>NPC 수
+            <input type="number" min="1" @bind="_npcs" placeholder="세계의 인원" disabled="@Busy" />
+        </label>
         <div class="button-row compact">
             <button class="primary" @onclick="RunBoth" disabled="@(Busy || _left == _right)">둘 다 돌리고 견준다</button>
             <button class="secondary" @onclick="RunOne" disabled="@Busy">기준만 돌린다</button>
@@ -128,6 +134,8 @@
     private string _folder = string.Empty;
     private string _step = string.Empty;
     private int? _seed;
+    private int? _days;
+    private int? _npcs;
 
     private bool Busy => _stop is not null;
 
@@ -170,19 +178,19 @@
         using var stop = new CancellationTokenSource();
         _stop = stop;
         _problems = [];
-        int? seed = _seed;
+        (int? seed, int? npcs, int? days) = (_seed, _npcs, _days);
         var names = new List<string>();
         var bag = new DiagnosticBag();
 
         try
         {
-            int? timeScale = Runs.TimeScaleOf(scenarios);
+            RunLength length = Runs.LengthOf(scenarios, days);
 
             foreach (string scenario in scenarios)
             {
                 _step = $"{(scenario.Length == 0 ? "평소의 하루" : scenario)} 를 돌리는 중이다 ({names.Count + 1}/{scenarios.Length})…";
                 StateHasChanged();
-                names.Add(await Task.Run(() => Runs.RunAsync(scenario, seed, timeScale, onLine: null, stop.Token)));
+                names.Add(await Task.Run(() => Runs.RunAsync(scenario, seed, npcs, length, onLine: null, stop.Token)));
             }
 
             return names;

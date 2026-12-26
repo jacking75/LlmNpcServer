@@ -110,6 +110,10 @@ public sealed class EconomyLedger
         return new LedgerSlice(Oldest, Last, page.Length == limit ? page[^1].Seq : Last, page);
     }
 
+    /// <summary>이 틱보다 앞선 마지막 순번. <see cref="Page"/> 의 <c>after</c> 에 넣으면 그 틱부터 나온다.</summary>
+    /// <param name="tick">틱.</param>
+    public long Before(long tick) => Entries.LastOrDefault(e => e.Tick < tick)?.Seq ?? Oldest - 1;
+
     /// <summary>
     /// 이 명령이 부른 거래. 성립했거나 실패한 줄이다. 거래가 아니었거나 앞이 잘려 나갔으면 null.
     /// </summary>

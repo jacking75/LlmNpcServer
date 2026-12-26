@@ -1281,7 +1281,7 @@ internal sealed class NpcHost : IAsyncDisposable
             World = world,
             Play = driver is null && nullLink is null
                 ? null
-                : new PlayClock(world?.StartTick ?? 0, clock.TicksPerGameDay, options.TimeScale, options.MaxSpeed),
+                : new PlayClock(world?.StartTick ?? 0, clock.TicksPerGameDay, options.TimeScale, options.StartHour, options.MaxSpeed),
 
             // A-07 — 리로드는 기동 때 읽은 것과 같은 경로·같은 프리픽스를 다시 읽는다.
             // 프리픽스를 여기서 다시 만들지 않는 것이 핵심이다: 다시 만들면 그 사이에 바뀐

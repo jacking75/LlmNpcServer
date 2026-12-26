@@ -364,3 +364,30 @@ details.nav-group > summary { padding: 4px 12px; }
 .md-code { margin: 6px 0; padding: 10px 12px; border-radius: 8px; background: #0d1626; overflow-x: auto; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .outline-item.active { background: #1d2c45; }
 @media (max-width: 900px) { .run-columns { grid-template-columns: minmax(0, 1fr); } }
+
+/* V2-405 — 경제. 선의 두 색은 이 바탕에서 색각 이상에도 갈리는 짝이다. 글자에는 쓰지 않는다. */
+.run-table.numbers td, .run-table.numbers th { font-variant-numeric: tabular-nums; }
+.run-table tr.active { background: #1d2c45; }
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+.trend { margin: 0; }
+.trend figcaption { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.trend figcaption strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.trend svg { display: block; width: 100%; height: auto; }
+.trend-axis { stroke: #2a3851; stroke-width: 1; }
+.trend-reference { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.trend-label text { fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: #151f31; stroke-width: 3px; }
+.trend-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend-0 { stroke: #3987e5; }
+.trend-1 { stroke: #d95926; }
+.trend-band { fill: #ffffff; opacity: .06; }
+.trend-hit rect { fill: transparent; }
+.trend-hit line { stroke: var(--text); stroke-width: 1; opacity: 0; }
+.trend-hit:hover line { opacity: .6; }
+.trend-legend { display: flex; gap: 16px; margin: 8px 0 0; font-size: 12.5px; }
+.trend-legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: #3987e5; }
+.trend-legend .key-1::before { background: #d95926; }
+.trend-legend .key-band::before { height: 10px; background: rgba(255, 255, 255, .14); }
+.ledger-filter { padding: 0 0 12px; }
+.ledger-filter label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+button.link { padding: 0; border: 0; background: none; color: var(--cyan); font-weight: 400; cursor: pointer; }
+a.chip { color: inherit; text-decoration: none; }

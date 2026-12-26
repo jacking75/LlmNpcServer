@@ -5,6 +5,7 @@
 @inject StudioWorld World
 @inject LiveClient Client
 @inject StudioOptions Options
+@inject StudioRuns Runs
 
 <div class="facts">
     <div class="fact">
@@ -27,6 +28,15 @@
                         <option value="3600">3600배 (하루 24초)</option>
                     </select>
                 </label>
+                <label>사건
+                    <select @bind="_play.Scenario">
+                        <option value="">없음</option>
+                        @foreach (string id in _scenarios)
+                        {
+                            <option value="@id">@id</option>
+                        }
+                    </select>
+                </label>
                 <label>시드 <input type="number" min="0" @bind="_play.Seed" placeholder="@(Manifest?.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture))" /></label>
                 <label>LLM
                     <select @bind="_play.Tier">
@@ -38,6 +48,10 @@
                 </label>
                 <button class="primary" @onclick="Start" disabled="@(_busy || Options.ReadOnly || Elsewhere)">▶ 플레이</button>
             </div>
+            @if (_play.Scenario.Length > 0)
+            {
+                <p class="related">시나리오에 적힌 때에 사건이 일어난다. 시나리오가 배속을 적어 두었으면 그 배속으로 돈다.</p>
+            }
             @if (_play.Tier is "t2" or "all")
             {
                 <p class="warn-mark">
@@ -90,6 +104,7 @@
 
     private readonly StudioPlayOptions _play = new();
     private ImmutableArray<WorldDiagnostic> _problems = [];
+    private ImmutableArray<string> _scenarios = [];
     private bool _busy;
 
     private int Scale
@@ -105,7 +120,11 @@
 
     private PlanCost Cost => PlanCost.Of((Manifest?.Plans.Fallback ?? 0) * WorldCompiler.BucketsPerProfession);
 
-    protected override void OnInitialized() => Server.Changed += OnServerChanged;
+    protected override void OnInitialized()
+    {
+        Server.Changed += OnServerChanged;
+        _scenarios = Runs.Scenarios();
+    }
 
     private async Task Start()
     {

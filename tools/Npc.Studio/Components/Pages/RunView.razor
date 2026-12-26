@@ -26,6 +26,10 @@ else
             <p>
                 @(run.Manifest.Scenario?.Id ?? "평소의 하루") · NPC @run.Manifest.Npcs 명 · @RunWords.Clock(run.Manifest, run.Manifest.Ticks) 까지 · 시드 @run.Manifest.Seed · LLM 호출 @run.Manifest.LlmCalls 회
             </p>
+            @if (run.Manifest.SimulationSha256 is not null)
+            {
+                <p class="related"><a href="@EconomyView.UrlOf(Run!)">이 회차의 재고 · 값 · 거래</a></p>
+            }
             <p>이동과 행동의 결과는 <strong>@Lexicon.With(RunWords.JudgeOf(run.Manifest), "이", "가")</strong> 정했다 <CertaintyMark Value="run.Manifest.ResultCertainty" /></p>
         </div>
         <div class="stat-grid">
@@ -87,7 +91,7 @@ else
                     <h2>@RunWords.Clock(run.Manifest, item.Tick) — @RunWords.Decision(item.Kind)</h2>
                 </div>
             </div>
-            <DecisionView Run="run" Item="item" OnPick="PickDecision" />
+            <DecisionView Run="run" Item="item" OnPick="PickDecision" LedgerUrl="tick => EconomyView.UrlOf(Run!, tick)" />
             <p class="related" style="padding:0 16px 16px">터미널에서 같은 답: <code>npc world explain "@run.Folder" --npc @_npc --decision @item.DecisionId</code></p>
         }
     </section>

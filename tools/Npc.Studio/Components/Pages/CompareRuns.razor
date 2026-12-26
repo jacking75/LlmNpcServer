@@ -76,6 +76,11 @@ else
         </div>
     </section>
 
+    @if (comparison.Economy is { } economy)
+    {
+        <EconomyDiff Diff="economy" Left="left" Right="right" LeftKey="@(Left!)" RightKey="@(Right!)" />
+    }
+
     @if (!comparison.Impact.FirstAffected.IsEmpty)
     {
         <section class="panel">
@@ -87,7 +92,7 @@ else
                 </div>
                 <a class="primary" href="@RunView.UrlOf(Right!, _npc, against: Left)">왜 그렇게 했나</a>
             </div>
-            <div class="button-row" style="padding:0 16px">
+            <div class="chips" style="padding:0 16px 12px">
                 @foreach (RunDivergence item in comparison.Impact.FirstAffected.Where(d => d.Npc is not null))
                 {
                     <a class="chip @(item.Npc == _npc ? "active" : null)" href="@UrlOf(Left!, Right!, item.Npc)">@item.Npc <small>@RunWords.Clock(left.Manifest, item.Tick)</small></a>

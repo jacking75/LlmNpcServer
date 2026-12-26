@@ -1,0 +1,29 @@
+@* 거래에서 세계가 견준 후보. 가장 낮은 점수를 산다. *@
+
+<table class="run-table numbers">
+    <thead><tr><th>물건</th><th>파는 이</th><th>값</th><th>살 수 있던 양</th><th>점수</th><th></th></tr></thead>
+    <tbody>
+        @foreach (LedgerCandidate item in Items)
+        {
+            <tr>
+                <td>@EconomyWords.Good(Data, item.Good)</td>
+                <td>@(NameOf?.Invoke(item.Seller) ?? item.Seller)</td>
+                <td>@EconomyWords.Count(item.Price)</td>
+                <td>@EconomyWords.Count(item.Amount)</td>
+                <td>@EconomyWords.Count(item.Cost)</td>
+                <td>@EconomyWords.Why(item.Why)</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    /// <summary>후보.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<LedgerCandidate> Items { get; set; }
+
+    /// <summary>물건의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>계정의 이름. 없으면 원장의 이름 그대로다.</summary>
+    [Parameter] public Func<string, string>? NameOf { get; set; }
+}

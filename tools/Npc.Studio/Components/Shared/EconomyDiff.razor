@@ -1,0 +1,208 @@
+@* 두 회차의 재고 · 값 · 거래를 나란히 놓는다. 판정은 `npc world compare` 와 같은 코드가 한다. *@
+@using Npc.Studio.Components.Pages
+
+<section class="panel" id="economy">
+    <div class="panel-head">
+        <div>
+            <small>ECONOMY</small>
+            <h2>재고와 값은 어떻게 달라졌나</h2>
+            @if (Diff.Shifts.IsEmpty)
+            {
+                <p class="page-lead">두 회차의 재고 · 값 · 거래가 같다.</p>
+            }
+            else if (Diff.Shock is { } shock)
+            {
+                <p class="page-lead" data-part="shock">
+                    두 회차에서 다른 지시는 하나다 — <strong>@RunWords.Directive(shock.Directive, on: true): @shock.Target</strong>
+                    (@At(shock.AtTick)부터 @(shock.UntilTick is { } until ? At(until) + "까지" : "끝까지")) <CertaintyMark Value="Certainty.Assumed" />
+                </p>
+                <p class="page-lead">조건이 같으면 결과가 같으므로 그 뒤의 차이는 여기서 왔다고 본다. NPC 에게는 알려 주지 않았다.</p>
+            }
+            else
+            {
+                <p class="page-lead">다른 세계 지시가 꼭 하나가 아니라서 무엇 때문인지 가르지 않는다 <CertaintyMark Value="Certainty.Unknown" /></p>
+            }
+        </div>
+    </div>
+
+    @if (!Diff.Shifts.IsEmpty)
+    {
+        <p class="trend-legend"><span class="key-0">@Left.Name</span> <span class="key-1">@Right.Name</span> @if (_band is not null) { <span class="key-band">@_band.Name</span> }</p>
+        <div class="trend-grid">
+            @foreach ((string title, ImmutableArray<long> a, ImmutableArray<long> b) in _charts)
+            {
+                <TrendChart Title="@title" Ticks="_ticks" At="At" TicksPerDay="_perDay" Band="_band"
+                            Lines="@([new TrendChart.TrendLine(Left.Name, a), new TrendChart.TrendLine(Right.Name, b)])" />
+            }
+        </div>
+
+        <div class="facts" style="padding:16px 0 0">
+            <div class="fact" data-part="shifts">
+                <h3>먼저 달라진 순서</h3>
+                <p class="related">시간의 순서다. 앞의 것이 뒤의 것을 일으켰다는 증명이 아니다. 무엇이 움직였는지는 원장에서 본다.</p>
+                <table class="run-table numbers">
+                    <thead><tr><th>무엇</th><th>처음 달라진 때</th><th>그때</th><th>가장 벌어진 때</th><th>그때</th><th>끝</th><th>원장</th></tr></thead>
+                    <tbody>
+                        @foreach (EconomyShift shift in Diff.Shifts)
+                        {
+                            <tr>
+                                <td>@EconomyWords.Subject(Left.Data, shift.Subject) @EconomyWords.What(shift.What)</td>
+                                <td>@At(shift.First.Tick)</td>
+                                <td>@Pair(shift.First)</td>
+                                <td>@At(shift.Largest.Tick)</td>
+                                <td><strong>@Pair(shift.Largest)</strong></td>
+                                <td>@(shift.Last.Left == shift.Last.Right ? $"{EconomyWords.Count(shift.Last.Left)} (같아졌다)" : Pair(shift.Last))</td>
+                                <td><a href="@LedgerUrl(LeftKey, shift)">기준</a> · <a href="@LedgerUrl(RightKey, shift)">바꾼 쪽</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="fact" data-part="days">
+                <h3>날마다</h3>
+                <p class="related">@Left.Name → @Right.Name. 두 회차가 같은 줄은 뺐다. 하루는 회차가 시작한 시각부터 24시간이다.</p>
+                <table class="run-table numbers">
+                    <thead><tr><th>날</th><th>시장</th><th>그날 끝의 값</th><th>가장 적던 재고</th></tr></thead>
+                    <tbody>
+                        @foreach ((int day, string market, MarketDay a, MarketDay b) in _markets)
+                        {
+                            <tr data-day="@day" data-market="@market">
+                                <td>@EconomyWords.Day(day)</td>
+                                <td>@EconomyWords.Subject(Left.Data, market)</td>
+                                <td>@Pair(a.Price, b.Price)</td>
+                                <td>@Pair(a.LowestStock, b.LowestStock)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <table class="run-table numbers">
+                    <thead><tr><th>날</th><th>물건</th><th>만든 양</th><th>쓴 양</th></tr></thead>
+                    <tbody>
+                        @foreach ((int day, string good, GoodDay a, GoodDay b) in _goods)
+                        {
+                            <tr data-day="@day" data-good="@good">
+                                <td>@EconomyWords.Day(day)</td>
+                                <td>@EconomyWords.Good(Left.Data, good)</td>
+                                <td>@Pair(a.Produced, b.Produced)</td>
+                                <td>@Pair(a.Consumed, b.Consumed)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="fact" data-part="trips">
+                <h3>발걸음과 거절</h3>
+                <p class="related">명령과 거래를 센 것이다. 많이 달라진 것부터 보인다. 값만 바뀌고 이것이 그대로면 행동은 안 바뀐 것이다.</p>
+                <table class="run-table numbers">
+                    <thead><tr><th>날</th><th>누가</th><th>무엇을</th><th>@Left.Name</th><th>@Right.Name</th></tr></thead>
+                    <tbody>
+                        @foreach (EconomyCount row in _counts.Take(_all ? int.MaxValue : Shown))
+                        {
+                            <tr>
+                                <td>@EconomyWords.Day(row.Day)</td>
+                                <td>@Lexicon.ArchetypeName(Left.Data, row.Profession)</td>
+                                <td>@(row.Why is { } why ? $"{EconomyWords.Good(Left.Data, row.Name)} 거래 못 함 — {EconomyWords.Why(why)}" : $"{Lexicon.To(Lexicon.Place(row.Name))} 떠났다")</td>
+                                <td>@EconomyWords.Count(row.Left)</td>
+                                <td>@EconomyWords.Count(row.Right)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (_counts.Length > Shown)
+                {
+                    <button class="secondary" @onclick="() => _all = !_all">@(_all ? "접기" : $"그 밖 {_counts.Length - Shown}줄")</button>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>처음에 보이는 줄 수.</summary>
+    private const int Shown = 12;
+
+    private ImmutableArray<(string Title, ImmutableArray<long> Left, ImmutableArray<long> Right)> _charts = [];
+    private ImmutableArray<(int Day, string Market, MarketDay Left, MarketDay Right)> _markets = [];
+    private ImmutableArray<(int Day, string Good, GoodDay Left, GoodDay Right)> _goods = [];
+    private ImmutableArray<EconomyCount> _counts = [];
+    private ImmutableArray<long> _ticks = [];
+    private TrendChart.TrendBand? _band;
+    private long _perDay;
+    private long _period;
+    private bool _all;
+
+    /// <summary>비교.</summary>
+    [Parameter, EditorRequired] public EconomyComparison Diff { get; set; } = null!;
+
+    /// <summary>왼쪽 회차.</summary>
+    [Parameter, EditorRequired] public RunRecord Left { get; set; } = null!;
+
+    /// <summary>오른쪽 회차.</summary>
+    [Parameter, EditorRequired] public RunRecord Right { get; set; } = null!;
+
+    /// <summary>주소에 쓰는 왼쪽 회차의 이름.</summary>
+    [Parameter, EditorRequired] public string LeftKey { get; set; } = string.Empty;
+
+    /// <summary>주소에 쓰는 오른쪽 회차의 이름.</summary>
+    [Parameter, EditorRequired] public string RightKey { get; set; } = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        (EconomySeries a, EconomySeries b) = (Left.Economy!.Series, Right.Economy!.Series);
+        int count = Math.Min(a.Points.Length, b.Points.Length);
+
+        _ticks = [.. a.Points.Take(count).Select(p => p.Tick)];
+        _period = count > 0 ? _ticks[0] : 0;
+        _perDay = RunTimeline.TicksPerDay(Left.Manifest);
+        _band = Diff.Shock is { } shock ? new TrendChart.TrendBand(
+            shock.AtTick, shock.UntilTick, $"{RunWords.Directive(shock.Directive, on: true)}: {shock.Target}") : null;
+        _charts =
+        [
+            .. a.Markets.Intersect(b.Markets).SelectMany(m => new[]
+            {
+                Chart($"{EconomyWords.Subject(Left.Data, m)} 값", p => p.Prices[a.Markets.IndexOf(m)], p => p.Prices[b.Markets.IndexOf(m)]),
+                Chart($"{EconomyWords.Subject(Left.Data, m)} 재고", p => p.Stocks[a.Markets.IndexOf(m)], p => p.Stocks[b.Markets.IndexOf(m)]),
+            }),
+            Chart("안 된 거래", p => p.Refused, p => p.Refused),
+            Chart("굶은 주민", p => p.Hungry, p => p.Hungry),
+        ];
+        _markets = [.. from l in Diff.LeftDays
+                       join r in Diff.RightDays on l.Day equals r.Day
+                       from m in l.Markets
+                       from n in r.Markets
+                       where m.Market == n.Market && m != n
+                       select (l.Day, m.Market, m, n)];
+        _goods = [.. from l in Diff.LeftDays
+                     join r in Diff.RightDays on l.Day equals r.Day
+                     from g in l.Goods
+                     from h in r.Goods
+                     where g.Good == h.Good && g != h
+                     select (l.Day, g.Good, g, h)];
+        _counts = [.. Diff.Trips.Concat(Diff.Refusals).OrderByDescending(c => Math.Abs(c.Left - c.Right)).ThenBy(c => c.Day)];
+
+        (string, ImmutableArray<long>, ImmutableArray<long>) Chart(string title, Func<EconomyPoint, long> left, Func<EconomyPoint, long> right) =>
+            (title, [.. a.Points.Take(count).Select(left)], [.. b.Points.Take(count).Select(right)]);
+    }
+
+    private string At(long tick) => RunWords.Clock(Left.Manifest, tick);
+
+    /// <summary>달라진 주기가 시작한 곳부터 연다. 처음 달라진 틱은 그 주기가 끝난 틱이다.</summary>
+    private string LedgerUrl(string run, EconomyShift shift) => EconomyView.UrlOf(run, Math.Max(0, shift.First.Tick - _period), shift.What switch
+    {
+        "consumed" => "Consumed",
+        "produced" => "WorkSettled",
+        "trades" => "TradeSettled",
+        "refused" => "TradeFailed",
+        "hungry" => "ConsumeFailed",
+        "price" => "PeriodClosed",
+        _ => null,
+    });
+
+    private static string Pair(EconomyGap gap) => Pair(gap.Left, gap.Right);
+
+    private static string Pair(long left, long right) => left == right
+        ? EconomyWords.Count(left)
+        : $"{EconomyWords.Count(left)} → {EconomyWords.Count(right)}";
+}

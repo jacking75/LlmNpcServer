@@ -54,6 +54,9 @@ public sealed record RunRequest
 /// </summary>
 public static class WorldRunner
 {
+    /// <summary>시나리오도 세계도 배속을 정하지 않았을 때 쓰는 것.</summary>
+    public const int DefaultTimeScale = 600;
+
     /// <summary>
     /// 멎었다고 보기까지의 시간. 틱은 가장 느릴 때도 1초에 열 번 돌고, 틱이 없는 기동과 마무리는 몇 초면 끝난다.
     /// </summary>
@@ -81,7 +84,7 @@ public static class WorldRunner
                     .ConfigureAwait(false);
             }
 
-            int timeScale = request.TimeScale ?? request.Scenario?.Script.TimeScale ?? request.Target.TimeScale ?? 600;
+            int timeScale = request.TimeScale ?? request.Scenario?.Script.TimeScale ?? request.Target.TimeScale ?? DefaultTimeScale;
             string log = Path.Combine(output, RunFiles.Log);
             int days = request.Days ?? DaysFor(request.Scenario, timeScale);
 
@@ -237,7 +240,9 @@ public static class WorldRunner
     }
 
     /// <summary>기대를 전부 판정할 수 있는 날수. 모자라면 뒤쪽 기대가 판정되지 못해 이유 없이 실패한다.</summary>
-    private static int DaysFor(ScenarioFile? scenario, int timeScale)
+    /// <param name="scenario">시나리오. 없으면 하루다.</param>
+    /// <param name="timeScale">배속.</param>
+    public static int DaysFor(ScenarioFile? scenario, int timeScale)
     {
         long last = scenario?.Script.Expectations.Select(e => e.ToTick ?? e.FromTick).DefaultIfEmpty().Max() ?? 0;
         long ticksPerDay = 24L * 3600 * Tick.PerSecond / timeScale;

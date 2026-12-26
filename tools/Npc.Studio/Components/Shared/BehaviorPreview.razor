@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 @inject StudioSession Session
+@inject StudioRuns Runs
 
 <div class="preview-layout">
     <div>
@@ -9,6 +10,13 @@
             <strong>기대 경로</strong>다 <CertaintyMark Value="Certainty.Assumed" />. 실제 서버는 스텝마다 흔들리고, LLM 이 상황에 맞는 새 계획을 주며,
             경로는 게임서버가 계산한다. 소켓 경로에서는 결정론도 아니다.
         </p>
+        @if (_economy)
+        {
+            <p class="related" data-part="economy-assumption">
+                이 세계는 경제를 켰다. 예측은 재고 · 값 · 가진 돈을 모르고, 사고 만드는 일이 <strong>늘 된다고 본다</strong>.
+                물건이 떨어지거나 비싸진 날에 어떻게 달라지는지는 <a href="/runs">회차를 돌려</a> 견준다.
+            </p>
+        }
 
         <div id="@_elementId">
             <ZoneMap Pois="View.ZonePois" ViewBox="@View.ViewBox" Path="Path" Highlight="@_reactionTarget" Height="360">
@@ -133,6 +141,7 @@
     private DotNetObjectReference<BehaviorPreview>? _self;
     private string _loaded = string.Empty;
     private bool _playing;
+    private bool _economy;
     private int _segment;
     private float _x;
     private float _z;
@@ -173,6 +182,8 @@
             .Select(s => View.PoiId(s.To))
             .Where(id => id.Length > 0),
     ];
+
+    protected override void OnInitialized() => _economy = Runs.SupplyOf(null) is not null;
 
     protected override void OnParametersSet()
     {

@@ -71,6 +71,26 @@
         }
     </div>
 
+    @if (Item.Trade is { } trade)
+    {
+        <div class="fact" data-part="trade">
+            <h3>시장에서 견준 것 <CertaintyMark Value="Certainty.Confirmed" /></h3>
+            <p>
+                @EconomyWords.Kind(trade.Kind)@(trade.Good is { } good ? $" · {EconomyWords.Good(Run.Data, good)} {trade.Amount}" : null)
+                @(trade.Why is { } why ? " — " + EconomyWords.Why(why) : null)
+                @if (LedgerUrl is not null)
+                {
+                    <a href="@LedgerUrl(trade.Tick)">원장 @EconomyWords.Count(trade.Seq)번</a>
+                }
+            </p>
+            @if (!trade.Candidates.IsEmpty)
+            {
+                <CandidateTable Items="trade.Candidates" Data="Run.Data" />
+                <p class="related">세계가 그 순간에 실제로 견준 것이다. 살 수 있는 것 중에 점수가 가장 낮은 것을 산다. 값이 기준보다 비쌀수록 점수가 높고, 갈음하는 물건이면 더 높다.</p>
+            }
+        </div>
+    }
+
     <div class="fact">
         <h3>무엇을 알고 있었나</h3>
         @foreach (ExplainedFact fact in Item.Facts.Where(f => f.Source != "state"))
@@ -113,6 +133,9 @@
 
     /// <summary>설명.</summary>
     [Parameter, EditorRequired] public DecisionExplanation Item { get; set; } = null!;
+
+    /// <summary>그 틱의 원장으로 가는 주소.</summary>
+    [Parameter] public Func<long, string>? LedgerUrl { get; set; }
 
     /// <summary>다른 결정을 고른다.</summary>
     [Parameter] public EventCallback<string> OnPick { get; set; }

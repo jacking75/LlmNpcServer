@@ -1,6 +1,11 @@
+using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
 using Npc.MasterData;
+using Npc.Studio;
 using Npc.Tests.WorldSpec;
 using Npc.WorldSpec.Runs;
 using Npc.WorldSpec.Scenarios;
@@ -168,5 +173,50 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
         RunComparisonTests.AssertShape(
             "explain.json", "world", "explain", runs.Closed.Folder, "--npc", explanation.NpcId,
             "--decision", explanation.DecisionId, "--json");
+    }
+
+    /// <summary>
+    /// 화면의 수는 보고서의 수다. 화면이 따로 셈하거나 다른 때를 보면, 사람은 시험이 지키지 않는 것을 보고 판단한다.
+    /// </summary>
+    [Fact]
+    public async Task Studio_ShowsTheNumbersOfTheReport()
+    {
+        await using WebApplication studio = Npc.Studio.Program.Build(
+            new StudioOptions(Town.MasterDataPath, "127.0.0.1", 0, ReadOnly: true), []);
+        await studio.StartAsync();
+        using var http = new HttpClient { BaseAddress = new Uri(studio.Urls.First()) };
+        EconomyReport report = runs.Closed.Economy!;
+
+        string page = await http.GetStringAsync($"/economy?run={Uri.EscapeDataString(runs.Closed.Folder)}");
+
+        foreach (GoodStock good in report.Economy.Goods)
+        {
+            Assert.Equal(
+                [good.Initial, good.Produced, good.Consumed, good.Discarded, good.Held], RowOf(page, "data-good", good.Id)[1..]);
+        }
+
+        foreach (MarketState market in report.Economy.Markets)
+        {
+            Assert.Equal(
+                [market.Price, market.BasePrice, market.Stock, market.TargetStock, market.Unmet],
+                RowOf(page, "data-market", $"{market.Account}/{market.Good}")[2..]);
+        }
+
+        string compare = await http.GetStringAsync(
+            $"/runs/compare?left={Uri.EscapeDataString(runs.Control.Folder)}&right={Uri.EscapeDataString(runs.Closed.Folder)}");
+        Assert.Contains("길을 막았다: farm_road", WebUtility.HtmlDecode(compare), StringComparison.Ordinal);
+
+        await studio.StopAsync();
+    }
+
+    /// <summary>표에서 한 줄의 칸들. 수가 아닌 칸은 -1 이다.</summary>
+    private static long[] RowOf(string page, string attribute, string value)
+    {
+        Match row = Regex.Match(page, $"<tr {attribute}=\"{Regex.Escape(value)}\"[^>]*>(.*?)</tr>", RegexOptions.Singleline);
+        Assert.True(row.Success, value);
+
+        return [.. Regex.Matches(row.Groups[1].Value, "<td[^>]*>(.*?)</td>", RegexOptions.Singleline)
+            .Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]*>", string.Empty).Trim())
+            .Select(text => long.TryParse(text, NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out long number) ? number : -1)];
     }
 }

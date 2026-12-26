@@ -32,7 +32,10 @@ NPC 100명 · 배속 120 에서 길이 막힌 이튿날(넷째 날)과, 막지 �
 | 주민이 들로 떠난 횟수 | 110 | 232 |
 
 길이 열린 이튿날이면 값과 발길이 돌아온다. 쌓였던 밀이 구워져 나오는 동안은 빵을 평소보다 많이 먹고, 아홉째 날쯤 평소로 돌아온다.
-회차 폴더의 `simulation.json` 에 주기마다의 값·재고와 날마다의 이동·거절이 남는다. 한 주민이 무엇을 견주고 왜 못 샀는지는 서버를 띄운 채 `/world/ledger?npc=<번호>` 로 본다.
+회차 폴더의 `simulation.json` 에 주기마다의 값·재고와 날마다의 이동·거절이 남는다. 한 주민이 무엇을 견주고 왜 못 샀는지는 그 옆의 `simulation.ledger.jsonl` 에 있고, 서버를 띄워 두었으면 `/world/ledger?npc=<번호>` 로도 본다.
+
+두 회차를 `npc world compare <폴더>/road-closed-negative <폴더>/road-closed` 로 견주면 무엇이 먼저 달라졌는지와 그 원인을 말한다.
+화면으로는 `dotnet run -c Release --project tools/Npc.Studio -- --masterdata samples/worlds/market-town/masterdata` 를 띄워 **견주기** 에서 두 시나리오를 돌린다.
 
 | 파일 | 내용 |
 |---|---|

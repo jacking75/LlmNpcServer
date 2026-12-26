@@ -78,8 +78,18 @@ public static class RunTimeline
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
+        return ClockOf(manifest.StartHour, manifest.TimeScale, tick);
+    }
+
+    /// <summary>그 틱의 게임 시각. 돌고 있는 서버처럼 회차의 조건이 아직 없을 때 쓴다.</summary>
+    /// <param name="startHour">틱 0 의 게임 시각.</param>
+    /// <param name="timeScale">배속.</param>
+    /// <param name="tick">틱.</param>
+    /// <returns>1 부터 세는 날과 그날의 초.</returns>
+    public static (long Day, int SecondOfDay) ClockOf(int startHour, int timeScale, long tick)
+    {
         const int DaySeconds = 24 * 60 * 60;
-        long seconds = (manifest.StartHour * 3_600L) + (tick * manifest.TimeScale / 10);
+        long seconds = (startHour * 3_600L) + (tick * timeScale / 10);
 
         return ((seconds / DaySeconds) + 1, (int)(seconds % DaySeconds));
     }

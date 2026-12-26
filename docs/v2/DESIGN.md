@@ -136,6 +136,8 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | Studio 의 저장은 초안 컴파일 → 백업 → 원자 교체 → 빌드다. 빌드가 안 되면 선언을 되돌린다. 읽은 뒤에 디스크가 바뀌었으면 거절한다 | 선언과 생성물이 어긋난 채로 남지 않는다 |
 | Studio 의 플레이는 `world run` 과 같은 `LiveRun` 이고 주소 파일(`state/server.json`)도 같다. 한 세계에 서버 하나다 | 터미널에서 띄운 서버를 Studio 가 보고, 그 반대도 된다 |
 | Studio 의 견주기(`/runs`)는 세계 폴더의 `reports/` 를 읽고 쓴다. 회차를 돌리고(`WorldRunner`) 견주고(`RunComparison`) 설명하는(`DecisionExplainer`) 것은 전부 `Npc.WorldSpec.Runs` 다. NPC 의 두 하루는 `RunTimeline` 이 `link.jsonl` 에서 뽑는다 | CLI 로 만든 회차를 Studio 가 열고 그 반대도 된다. 같은 결정에 두 답이 나오지 않는다 |
+| Studio 의 경제 화면(`/economy`)은 읽기 모델만 본다. 도는 서버면 `/world/*` 의 답을, 끝난 회차면 `simulation.json` 과 원장 파일을 같은 타입(`EconomyReport` · `EconomyLedger`)으로 읽어 같은 화면이 그린다. 값·재고·합계를 다시 셈하지 않는다 | headless 회차의 보고서와 화면이 다른 수치를 말하지 않는다 |
+| Studio 는 같은 질의를 1초에 한 번만 서버에 보내고 열린 화면끼리 답을 나눈다 | 세계는 틱 하나에 질문 하나만 답한다(§10.8). 화면의 수만큼 물으면 서로 차례를 빼앗는다 |
 | 예상과 가정은 화면에서 "가정 기반" 으로 표시한다. 하루 미리보기와, 대역이 답한 회차의 결과가 그렇다 | 실제 게임은 다르게 답할 수 있다 |
 | MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_forecast` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
 | MCP 는 서버 실행 파일과 출력 경로를 인자로 받지 않는다. `world_preview` 는 회차의 이름만 받는다 | 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓰는 길을 막는다 |
@@ -434,7 +436,7 @@ v1 에서 들여온 세계는 `economy` 를 적지 않고 `world.json` 옆의 `w
 
 | 요청 | 뜻 |
 |---|---|
-| `GET /admin/clock` | `{running, speed, tick, stopAt, ticksPerDay, timeScale}` |
+| `GET /admin/clock` | `{running, speed, tick, stopAt, ticksPerDay, timeScale, startHour}` |
 | `POST /admin/clock?run=true\|false` | 간다 · 선다 |
 | `POST /admin/clock?speed=N` | 초당 10틱의 N배. 1~1000 이고 0 은 쉬지 않는다 |
 | `POST /admin/clock?days=N` | N번째로 날이 바뀌는 틱까지 가고 선다. 날은 틱 0 부터 세므로 `--days` 로 끝낸 회차와 같은 틱이다 |

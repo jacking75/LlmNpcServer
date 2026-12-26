@@ -10,7 +10,9 @@ namespace Npc.Host;
 /// <param name="StopAt">여기까지 가면 선다. 정한 것이 없으면 null.</param>
 /// <param name="TicksPerDay">게임 하루의 틱 수.</param>
 /// <param name="TimeScale">세계의 배속. 세계를 정하는 조건이라 도는 중에는 바꾸지 못한다.</param>
-public sealed record PlayClockView(bool Running, int Speed, long Tick, long? StopAt, long TicksPerDay, int TimeScale);
+/// <param name="StartHour">틱 0 의 게임 시각. 배속과 함께 있으면 어느 틱이든 시각으로 옮길 수 있다.</param>
+public sealed record PlayClockView(
+    bool Running, int Speed, long Tick, long? StopAt, long TicksPerDay, int TimeScale, int StartHour);
 
 /// <summary>
 /// 게임서버가 없는 회차에서 세계를 얼마나 빨리 미는가. 세우고, 빠르기를 바꾸고, 하루만 민다.
@@ -32,6 +34,7 @@ internal sealed class PlayClock
     private readonly Stopwatch _wall = Stopwatch.StartNew();
     private readonly long _ticksPerDay;
     private readonly int _timeScale;
+    private readonly int _startHour;
     private bool _running = true;
     private int _speed;
     private long _tick;
@@ -45,13 +48,14 @@ internal sealed class PlayClock
     /// <param name="start">시작 틱.</param>
     /// <param name="ticksPerDay">게임 하루의 틱 수.</param>
     /// <param name="timeScale">세계의 배속.</param>
+    /// <param name="startHour">틱 0 의 게임 시각.</param>
     /// <param name="unpaced">쉬지 않고 미는가 (<c>--max-speed</c>).</param>
-    public PlayClock(long start, long ticksPerDay, int timeScale, bool unpaced)
+    public PlayClock(long start, long ticksPerDay, int timeScale, int startHour, bool unpaced)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ticksPerDay);
 
         (_tick, _fromTick) = (start, start);
-        (_ticksPerDay, _timeScale) = (ticksPerDay, timeScale);
+        (_ticksPerDay, _timeScale, _startHour) = (ticksPerDay, timeScale, startHour);
         _speed = unpaced ? 0 : 1;
     }
 
@@ -66,7 +70,7 @@ internal sealed class PlayClock
     {
         lock (_gate)
         {
-            return new PlayClockView(_running, _speed, _tick, _stopAt > 0 ? _stopAt : null, _ticksPerDay, _timeScale);
+            return new PlayClockView(_running, _speed, _tick, _stopAt > 0 ? _stopAt : null, _ticksPerDay, _timeScale, _startHour);
         }
     }
 

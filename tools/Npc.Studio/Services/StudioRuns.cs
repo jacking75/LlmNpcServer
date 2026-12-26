@@ -14,6 +14,11 @@ namespace Npc.Studio.Services;
 /// <param name="Written">쓴 때.</param>
 public sealed record StudioRun(string Name, RunManifest Manifest, DateTime Written);
 
+/// <summary>회차를 얼마나 어떻게 돌리는가.</summary>
+/// <param name="TimeScale">시나리오가 배속을 적지 않았을 때 쓸 배속. 없으면 세계의 것이다.</param>
+/// <param name="Days">게임 일수.</param>
+public readonly record struct RunLength(int? TimeScale, int Days);
+
 /// <summary>
 /// 회차 기록을 읽고, 격리 회차를 돌린다. <b>계산은 <c>npc world preview · compare · explain</c> 과 같은
 /// <c>Npc.WorldSpec.Runs</c> 가 한다</b> — 여기는 폴더를 찾고 읽은 것을 잠깐 들고 있을 뿐이다.
@@ -31,6 +36,18 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
         options.World.Length > 0 ? options.World : Environment.CurrentDirectory, WorldFolder.Reports);
 
     private string Target => options.World.Length > 0 ? options.World : workspace.Source.MasterData;
+
+    /// <summary>세계의 시나리오 폴더. v1 폴더를 열었으면 규칙 파일처럼 마스터데이터 옆에 있다.</summary>
+    private string ScenarioHome
+    {
+        get
+        {
+            string own = Path.Combine(Target, WorldFolder.Scenarios);
+            string beside = Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Target)))!, WorldFolder.Scenarios);
+
+            return options.World.Length > 0 || Directory.Exists(own) || !Directory.Exists(beside) ? own : beside;
+        }
+    }
 
     /// <summary>기록된 회차. 최근 것이 앞이다. 읽지 못하는 것은 뺀다.</summary>
     public ImmutableArray<StudioRun> List()
@@ -62,14 +79,17 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
     /// <summary>쓸 수 있는 시나리오. 세계의 것이 앞이고 내장이 뒤다.</summary>
     public ImmutableArray<string> Scenarios()
     {
-        string folder = Path.Combine(Target, WorldFolder.Scenarios);
-
-        IEnumerable<string> own = Directory.Exists(folder)
-            ? Directory.EnumerateFiles(folder, "*.jsonl").Select(f => Path.GetFileNameWithoutExtension(f)!)
+        IEnumerable<string> own = Directory.Exists(ScenarioHome)
+            ? Directory.EnumerateFiles(ScenarioHome, "*.jsonl").Select(f => Path.GetFileNameWithoutExtension(f)!)
             : [];
 
         return [.. own.Order(StringComparer.Ordinal).Union(ScenarioFile.Presets, StringComparer.Ordinal)];
     }
+
+    /// <summary>시나리오를 읽는다. 비면 null.</summary>
+    /// <param name="scenario">이름.</param>
+    /// <exception cref="WorldSpecException">없거나 형식이 틀렸다.</exception>
+    public ScenarioFile? Load(string? scenario) => string.IsNullOrEmpty(scenario) ? null : Load(RunTarget.Open(Target), scenario);
 
     /// <summary>회차를 연다.</summary>
     /// <param name="name"><c>reports/</c> 아래의 이름이나 회차 폴더의 전체 경로.</param>
@@ -111,15 +131,36 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
         }
     }
 
+    /// <summary>
+    /// 물건이 어디서 나서 어디로 가는가. 지금 세계의 규칙 파일에서 읽는다.
+    /// </summary>
+    /// <param name="sha256">회차가 쓴 규칙의 해시. 지금 것과 다르면 다른 규칙으로 설명하게 되므로 null 을 준다.</param>
+    /// <returns>경제를 켠 세계가 아니면 null.</returns>
+    public SupplyRules? SupplyOf(string? sha256)
+    {
+        try
+        {
+            return RunTarget.Open(Target).Simulation is { } path && (sha256 is null || RunRecord.HashOf(path) == sha256)
+                ? SupplyRules.Read(path)
+                : null;
+        }
+        catch (WorldSpecException)
+        {
+            // 아직 만들지 않았거나 낡았다. 값과 재고는 그래도 보인다.
+            return null;
+        }
+    }
+
     /// <summary>격리 회차 하나를 돌린다. 원본 세계는 읽기만 하고 LLM 을 부르지 않는다.</summary>
     /// <param name="scenario">시나리오. 비면 사건 없는 하루다.</param>
     /// <param name="seed">시드. 없으면 세계의 것이다.</param>
-    /// <param name="timeScale">시나리오가 배속을 적지 않았을 때 쓸 배속. 없으면 세계의 것이다.</param>
+    /// <param name="npcs">NPC 수. 없으면 세계의 것이다.</param>
+    /// <param name="length">배속과 일수. <see cref="LengthOf"/> 가 준 것을 그대로 넘긴다.</param>
     /// <param name="onLine">서버 출력 한 줄마다 부른다.</param>
     /// <param name="cancellationToken">그만두기.</param>
     /// <returns>회차의 이름.</returns>
     public async Task<string> RunAsync(
-        string? scenario, int? seed, int? timeScale, Action<string>? onLine, CancellationToken cancellationToken)
+        string? scenario, int? seed, int? npcs, RunLength length, Action<string>? onLine, CancellationToken cancellationToken)
     {
         RunTarget target = RunTarget.Open(Target);
         ScenarioFile? file = Load(target, scenario);
@@ -136,7 +177,9 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
                 Server = ServerLocator.Find(null),
                 Scenario = file,
                 Seed = seed,
-                TimeScale = file?.Script.TimeScale ?? timeScale,
+                Npcs = npcs,
+                TimeScale = file?.Script.TimeScale ?? length.TimeScale,
+                Days = length.Days,
                 OnLine = onLine,
             },
             cancellationToken).ConfigureAwait(false);
@@ -145,16 +188,19 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
     }
 
     /// <summary>
-    /// 견줄 회차들이 같이 쓸 배속. 내장 시나리오는 자기 배속을 적어 두므로, 배속을 안 적은 쪽을 거기에 맞춰야
+    /// 견줄 회차들이 같이 쓸 배속과 일수. 시나리오마다 배속을 따로 적고 필요한 날수도 다르므로, 한쪽에 맞춰야
     /// <b>시나리오 하나만 다른</b> 두 회차가 된다.
     /// </summary>
     /// <param name="scenarios">돌릴 시나리오들.</param>
-    /// <returns>적은 것이 없으면 null.</returns>
-    public int? TimeScaleOf(IEnumerable<string> scenarios)
+    /// <param name="days">사람이 고른 일수. 없으면 가장 늦은 기대까지다.</param>
+    public RunLength LengthOf(IEnumerable<string> scenarios, int? days)
     {
         RunTarget target = RunTarget.Open(Target);
+        ScenarioFile?[] files = [.. scenarios.Select(s => Load(target, s))];
+        int? timeScale = files.Select(f => f?.Script.TimeScale).FirstOrDefault(scale => scale is not null);
 
-        return scenarios.Select(s => Load(target, s)?.Script.TimeScale).FirstOrDefault(scale => scale is not null);
+        return new RunLength(
+            timeScale, days ?? files.Max(f => WorldRunner.DaysFor(f, timeScale ?? target.TimeScale ?? WorldRunner.DefaultTimeScale)));
     }
 
     /// <summary>지금 세계로 돌린 회차 중 가장 최근 것의 이름. 세계를 고친 뒤의 옛 회차는 열리지 않으므로 세지 않는다.</summary>
@@ -173,9 +219,9 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
         }
     }
 
-    private static ScenarioFile? Load(RunTarget target, string? scenario) => string.IsNullOrEmpty(scenario)
+    private ScenarioFile? Load(RunTarget target, string? scenario) => string.IsNullOrEmpty(scenario)
         ? null
-        : ScenarioFile.Load(scenario, target.Folder, MasterDataLoader.Load(target.Masterdata));
+        : ScenarioFile.Load(scenario, Path.GetDirectoryName(ScenarioHome)!, MasterDataLoader.Load(target.Masterdata));
 
     /// <summary>게임서버에 붙여 돌린 기록을 회차로 들인다. <c>npc world import-run</c> 과 같다.</summary>
     /// <param name="folder">기록 폴더.</param>
