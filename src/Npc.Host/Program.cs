@@ -1697,7 +1697,7 @@ internal sealed class NpcHost : IAsyncDisposable
         if (World is { } reported && _options.WorldReportPath is { } worldReport)
         {
             WorldReport.Write(worldReport, reported);
-            WorldLedgerFile.Write(WorldLedgerFile.PathFor(worldReport), reported);
+            WorldRunFiles.Write(worldReport, reported, Roster.Npcs.Select(n => n.Id));
         }
 
         if (_options.ReportPath is { } reportPath)
