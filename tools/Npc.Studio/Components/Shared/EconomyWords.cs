@@ -20,6 +20,9 @@ public sealed record EconomyScreen(
     MasterDataSet Data, EconomyState State, EconomySeries Series, GameClock? Clock,
     ImmutableArray<string> Broken, string? Fault, EconomyReport? Report)
 {
+    /// <summary>스냅숏을 남기지 못하고 있으면 그 까닭. 세계는 멈추지 않는다.</summary>
+    public string? Snapshot { get; init; }
+
     /// <summary>끝난 회차의 것.</summary>
     /// <returns>독립 세계의 회차가 아니면 null.</returns>
     public static EconomyScreen? Of(RunRecord run) => run.Economy is not { } report ? null : new EconomyScreen(
@@ -109,6 +112,15 @@ internal static class EconomyWords
         _ when account.StartsWith("route:", StringComparison.Ordinal) => "길 " + account["route:".Length..],
         _ => account,
     };
+
+    /// <summary>원장의 계정. 주민이면 그 이름이다.</summary>
+    /// <param name="account">계정. 없으면 빈 문자열이다.</param>
+    /// <param name="nameOf">NPC 의 이름.</param>
+    public static string Party(string? account, Func<int, string> nameOf) =>
+        account is null ? string.Empty
+        : account.StartsWith("npc:", StringComparison.Ordinal) && int.TryParse(account.AsSpan(4), CultureInfo.InvariantCulture, out int npc)
+            ? nameOf(npc)
+            : Account(account);
 
     /// <summary>두 회차에서 달라진 수치.</summary>
     public static string What(string what) => what switch

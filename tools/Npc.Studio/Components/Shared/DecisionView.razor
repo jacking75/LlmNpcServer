@@ -2,7 +2,13 @@
 
 <div class="facts">
     <div class="fact">
-        <h3>왜 <CertaintyMark Value="Item.Cause.Certainty" /></h3>
+        <h3>
+            왜 <CertaintyMark Value="Item.Cause.Certainty" />
+            @if (!Item.Reproducible)
+            {
+                <VariesMark />
+            }
+        </h3>
         <p>@Item.Cause.Detail</p>
         @if (Item.Cause.Scenario is { } line)
         {
@@ -40,6 +46,19 @@
             <p>고른 것이 없다 — 고른 것이 아니라 겪은 일이다.</p>
         }
         <div class="fact-row"><span>목표</span><span>@(Item.Goal ?? "없음")</span></div>
+        @if (Item.Answer is { } answer)
+        {
+            <div class="fact-row" data-part="answer">
+                <span>
+                    모델의 답
+                    @if (answer.Status == "pending")
+                    {
+                        <span class="certainty certainty-pending">@SocietyWords.Pending</span>
+                    }
+                </span>
+                <span>@(answer.Tick is { } answered ? RunWords.Clock(Run.Manifest, answered) + " " : null)@SocietyWords.Answer(answer)</span>
+            </div>
+        }
     </div>
 
     <div class="fact">
@@ -83,6 +102,10 @@
                     <a href="@LedgerUrl(trade.Tick)">원장 @EconomyWords.Count(trade.Seq)번</a>
                 }
             </p>
+            @if (Item.Choice is { } choice)
+            {
+                <ChoiceFacts Item="choice" Data="Run.Data" At="tick => RunWords.Clock(Run.Manifest, tick)" NameOf="Run.Names.Of" />
+            }
             @if (!trade.Candidates.IsEmpty)
             {
                 <CandidateTable Items="trade.Candidates" Data="Run.Data" />

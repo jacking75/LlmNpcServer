@@ -135,7 +135,8 @@ internal static class RunWords
         "interrupt" => "돌발 반응",
         "pinned" => "사람이 고정한 계획",
         "prebaked" => "미리 구운 계획",
-        "runtime" => "돌면서 세운 계획",
+        "runtime" => "모델이 돌면서 세운 계획",
+        "repaired" => "모델이 세우고 규칙이 고친 계획",
         _ => origin,
     };
 

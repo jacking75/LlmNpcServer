@@ -1,0 +1,59 @@
+@* 주민이 산 것이나 못 산 것 하나와 그 까닭. 세계가 그 순간에 실제로 견준 것이다. *@
+
+<div class="fact-row" data-choice="@Item.Seq">
+    <span>@At(Item.Tick)</span>
+    <span>
+        @Headline()
+        @if (OnLedger.HasDelegate)
+        {
+            <button class="link" style="margin-left:8px" @onclick="() => OnLedger.InvokeAsync(Item.Seq)">원장 @EconomyWords.Count(Item.Seq)번</button>
+        }
+        <br />
+        <small>목표 @SocietyWords.Goal(Item.Goal)@(Item.Urgency is { } urgency ? $" · 배고픈 정도 {urgency}" : null)@Liked()</small>
+        @foreach (StoppedPlace stopped in Item.Upstream)
+        {
+            <br />
+            <small class="warn-mark">! 그때 @Lexicon.With(SocietyWords.Place(stopped.What), "이", "가") 멈춰 있었다 (@At(stopped.Tick)부터) — 원인일 수 있는 것이지 증명은 아니다</small>
+        }
+    </span>
+</div>
+
+@code {
+    /// <summary>고른 것.</summary>
+    [Parameter, EditorRequired] public WorldChoice Item { get; set; } = null!;
+
+    /// <summary>물건의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>틱을 시각으로 옮기는 법.</summary>
+    [Parameter, EditorRequired] public Func<long, string> At { get; set; } = null!;
+
+    /// <summary>NPC 의 이름.</summary>
+    [Parameter, EditorRequired] public Func<int, string> NameOf { get; set; } = null!;
+
+    /// <summary>원장의 이 순번을 연다. 없으면 링크를 두지 않는다.</summary>
+    [Parameter] public EventCallback<long> OnLedger { get; set; }
+
+    private string Headline()
+    {
+        string wanted = Item.Wanted is { } good ? EconomyWords.Good(Data, good) : string.Empty;
+        string got = Item.Got is { } taken ? $"{EconomyWords.Good(Data, taken)} {EconomyWords.Count(Item.Amount)}개를" : string.Empty;
+
+        return Item.Outcome switch
+        {
+            "Refused" => $"{Lexicon.With(wanted, "을", "를")} 못 샀다 — {SocietyWords.Because(Item.Because)}",
+            "Helped" => $"{EconomyWords.Party(Item.From, NameOf)} 에게서 {got} 나눠 받았다",
+            _ => $"{EconomyWords.Party(Item.From, NameOf)}에서 {got} 샀다 — {SocietyWords.Because(Item.Because)}",
+        };
+    }
+
+    /// <summary>파는 이가 사람이면 그 사람에게 가진 호감. 시장에는 호감이 없다.</summary>
+    private string? Liked()
+    {
+        string[] liked = [.. Item.Candidates.Zip(Item.Affinities)
+            .Where(c => c.First.Seller.StartsWith("npc:", StringComparison.Ordinal))
+            .Select(c => $"{EconomyWords.Party(c.First.Seller, NameOf)} {c.Second}").Distinct()];
+
+        return liked.Length == 0 ? null : " · 파는 이에게 가진 호감 " + string.Join(" · ", liked);
+    }
+}

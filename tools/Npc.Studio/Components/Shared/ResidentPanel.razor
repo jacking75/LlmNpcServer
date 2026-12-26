@@ -1,0 +1,98 @@
+@* 주민 한 사람. 세계가 들고 있는 목표 · 관계 · 기억과 최근에 고른 것이다. *@
+
+<div class="facts" style="padding:0">
+    <div class="fact" data-part="resident">
+        <h3>@NameOf(Who.Npc)</h3>
+        <div class="fact-row"><span>직업 · 지역</span><span>@SocietyWords.Profession(Data, Who.Profession) · @Who.Zone</span></div>
+        <div class="fact-row"><span>목표</span><span>@SocietyWords.Goal(Who.Goal)</span></div>
+        <div class="fact-row"><span>배고픈 정도</span><span>@Who.Urgency / 100</span></div>
+        <div class="fact-row"><span>가진 것</span><span>@(Who.Holdings.IsEmpty ? "없다" : string.Join(" · ", Who.Holdings.Select(h => $"{EconomyWords.Good(Data, h.Key)} {EconomyWords.Count(h.Value)}")))</span></div>
+        <div class="fact-row"><span>세계가 셈하는 법</span><span>@SocietyWords.Tier(Who.Tier)</span></div>
+    </div>
+
+    <div class="fact" data-part="relations">
+        <h3>아는 사람 @Who.Relations.Length</h3>
+        @if (Who.Relations.IsEmpty)
+        {
+            <p>아직 아무와도 상대하지 않았다. 관계는 실제로 말을 섞거나 거래한 사이에만 생긴다.</p>
+        }
+        else
+        {
+            <RelationMap Graph="_graph" Center="Who.Npc" Label="@($"{NameOf(Who.Npc)} 의 관계")" NameOf="NameOf" UrlOf="UrlOf" />
+            <table class="run-table numbers">
+                <thead><tr><th>누구</th><th>직업</th><th>호감</th><th>상대한 횟수</th><th>마지막</th></tr></thead>
+                <tbody>
+                    @foreach (RelationState relation in Who.Relations)
+                    {
+                        <tr data-relation="@relation.Npc">
+                            <td><a href="@UrlOf(relation.Npc)">@NameOf(relation.Npc)</a></td>
+                            <td>@SocietyWords.Profession(Data, relation.Profession)</td>
+                            <td><strong>@relation.Affinity</strong></td>
+                            <td>@EconomyWords.Count(relation.Interactions)</td>
+                            <td>@At(relation.LastTick)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="fact" data-part="memories">
+        <h3>기억 @Who.Memories.Length</h3>
+        <p class="related">세계의 사건에서 온 것만 있다. 오래되거나 덜 중요한 것부터 잊는다.</p>
+        <ul class="day-log">
+            @foreach (MemoryState memory in Who.Memories.OrderByDescending(m => m.Tick))
+            {
+                <li>
+                    <time>@At(memory.Tick)</time>
+                    <span>
+                        @NameOf(memory.Npc) — @SocietyWords.Memory(memory.Kind)@(memory.Good is { } good ? $" ({EconomyWords.Good(Data, good)})" : null)
+                        <button class="link" style="margin-left:8px" @onclick="() => OnLedger.InvokeAsync(memory.Cause)">원장 @EconomyWords.Count(memory.Cause)번</button>
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="fact" data-part="choices">
+        <h3>최근에 고른 것</h3>
+        @if (Choices.IsEmpty)
+        {
+            <p>@ChoicesNote</p>
+        }
+        @foreach (WorldChoice choice in Choices.Reverse())
+        {
+            <ChoiceFacts Item="choice" Data="Data" At="At" NameOf="NameOf" OnLedger="OnLedger" />
+        }
+    </div>
+</div>
+
+@code {
+    private RelationGraph _graph = new([], [], 0);
+
+    /// <summary>주민.</summary>
+    [Parameter, EditorRequired] public ResidentState Who { get; set; } = null!;
+
+    /// <summary>최근에 고른 것. 오래된 것이 앞이다.</summary>
+    [Parameter] public ImmutableArray<WorldChoice> Choices { get; set; } = [];
+
+    /// <summary>고른 것이 없을 때의 말.</summary>
+    [Parameter] public string ChoicesNote { get; set; } = "산 것도 못 산 것도 없다.";
+
+    /// <summary>물건과 직업의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>틱을 시각으로 옮기는 법.</summary>
+    [Parameter, EditorRequired] public Func<long, string> At { get; set; } = null!;
+
+    /// <summary>NPC 의 이름.</summary>
+    [Parameter, EditorRequired] public Func<int, string> NameOf { get; set; } = null!;
+
+    /// <summary>이 화면에서 다른 주민을 볼 때의 주소.</summary>
+    [Parameter, EditorRequired] public Func<int, string> UrlOf { get; set; } = null!;
+
+    /// <summary>원장의 이 순번을 연다.</summary>
+    [Parameter] public EventCallback<long> OnLedger { get; set; }
+
+    protected override void OnParametersSet() => _graph = RelationGraph.Around(Who);
+}

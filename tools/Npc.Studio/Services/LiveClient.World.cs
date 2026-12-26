@@ -26,13 +26,17 @@ public sealed record LiveClock(
 /// <summary>세계의 상태 (<c>/world/status</c>) 에서 화면이 쓰는 것.</summary>
 /// <param name="WorldId">규칙 파일이 정한 이름.</param>
 /// <param name="Tick">틱.</param>
+/// <param name="Seq">원장의 마지막 순번.</param>
 /// <param name="Fault">저장소가 고장났으면 그 까닭.</param>
 /// <param name="Residents">주민 수.</param>
 /// <param name="StateHash">세계 상태의 해시.</param>
 /// <param name="CostP99Ms">세계 갱신이 틱에 쓴 시간의 p99.</param>
 /// <param name="Broken">깨진 원장 규칙.</param>
+/// <param name="SnapshotFailures">스냅숏을 남기지 못한 횟수.</param>
+/// <param name="SnapshotError">마지막 스냅숏을 남기지 못한 까닭. 남겼으면 null.</param>
 public sealed record LiveWorldStatus(
-    string WorldId, long Tick, string? Fault, int Residents, string StateHash, double CostP99Ms, ImmutableArray<string> Broken);
+    string WorldId, long Tick, long Seq, string? Fault, int Residents, string StateHash, double CostP99Ms, ImmutableArray<string> Broken,
+    int SnapshotFailures = 0, string? SnapshotError = null);
 
 /// <summary>독립 세계의 읽기 질의와 시계. 값은 전부 서버가 낸 것이고 여기서 셈하지 않는다.</summary>
 public sealed partial class LiveClient
@@ -43,7 +47,17 @@ public sealed partial class LiveClient
     /// </summary>
     public const int SharedMs = 1_000;
 
+    /// <summary>세계에 1초에 보내는 질문의 상한. 종류와 화면이 몇이든 합쳐서 이만큼이다.</summary>
+    public const int QuestionsPerSecond = 4;
+
+    /// <summary>쉬다가 한꺼번에 물을 수 있는 수. 화면 하나를 여는 데 드는 만큼이다.</summary>
+    public const int QuestionBurst = 8;
+
+    /// <summary>차례가 이보다 멀면 기다리지 않고 거절한다. 늦게 온 답은 이미 지난 세계다.</summary>
+    public const int MaxWaitMs = 2_000;
+
     private readonly Lock _sharing = new();
+    private long _turn;
     private readonly Dictionary<string, (long At, Task Answer)> _shared = new(StringComparer.Ordinal);
 
     /// <summary>세계의 상태.</summary>
@@ -64,6 +78,26 @@ public sealed partial class LiveClient
         ShareAsync<LedgerSlice>(string.Create(CultureInfo.InvariantCulture, $"world/ledger?after={after}&limit={limit}")
             + (npc is { } n ? "&npc=" + n.ToString(CultureInfo.InvariantCulture) : null)
             + (string.IsNullOrEmpty(kind) ? null : "&kind=" + Uri.EscapeDataString(kind)));
+
+    /// <summary>역사 한 쪽.</summary>
+    /// <param name="after">이 번호 뒤부터.</param>
+    /// <param name="limit">줄 수.</param>
+    /// <param name="kind">이 종류만.</param>
+    public Task<LiveAnswer<HistorySlice>> HistoryAsync(long after, int limit, string? kind = null) =>
+        ShareAsync<HistorySlice>(string.Create(CultureInfo.InvariantCulture, $"world/history?after={after}&limit={limit}")
+            + (string.IsNullOrEmpty(kind) ? null : "&kind=" + Uri.EscapeDataString(kind)));
+
+    /// <summary>주민이 무엇을 왜 골랐는가 한 쪽.</summary>
+    /// <param name="after">원장의 이 순번 뒤부터.</param>
+    /// <param name="limit">줄 수.</param>
+    /// <param name="npc">이 NPC 의 것만.</param>
+    public Task<LiveAnswer<ChoiceSlice>> ChoicesAsync(long after, int limit, int? npc) =>
+        ShareAsync<ChoiceSlice>(string.Create(CultureInfo.InvariantCulture, $"world/decisions?after={after}&limit={limit}")
+            + (npc is { } n ? "&npc=" + n.ToString(CultureInfo.InvariantCulture) : null));
+
+    /// <summary>주민 한 사람. 관계와 기억이 여기에 있다.</summary>
+    public Task<LiveAnswer<ResidentState>> ResidentAsync(int npc) =>
+        ShareAsync<ResidentState>(string.Create(CultureInfo.InvariantCulture, $"world/residents/{npc}"));
 
     /// <summary>시계.</summary>
     public Task<LiveAnswer<LiveClock>> ClockAsync() => ShareAsync<LiveClock>("admin/clock");
@@ -109,11 +143,49 @@ public sealed partial class LiveClient
                 return (Task<LiveAnswer<T>>)held.Answer;
             }
 
-            Task<LiveAnswer<T>> answer = FetchAsync<T>(HttpMethod.Get, route);
-            _shared[key] = (now, answer);
+            int wait = route.StartsWith("world/", StringComparison.Ordinal) ? TakeTurn(now) : 0;
+
+            if (wait > MaxWaitMs)
+            {
+                // 거절은 나눠 주지 않는다. 다음에 물으면 다시 차례를 본다.
+                return Task.FromResult(new LiveAnswer<T>(null, Crowded));
+            }
+
+            Task<LiveAnswer<T>> answer = AfterAsync<T>(wait, route);
+            _shared[key] = (now + wait, answer);
 
             return answer;
         }
+    }
+
+    /// <summary>
+    /// 이 질문이 기다릴 시간. 질문마다 자리를 하나씩 앞당겨 쓰고, 자리는 1초에 <see cref="QuestionsPerSecond"/> 개씩 생긴다.
+    /// 거절할 질문은 자리를 쓰지 않는다 — 쓰면 몰린 뒤로 아무도 못 묻는다.
+    /// </summary>
+    private int TakeTurn(long now)
+    {
+        const int Interval = 1_000 / QuestionsPerSecond;
+
+        long turn = Math.Max(_turn, now - ((QuestionBurst - 1) * Interval));
+        long wait = Math.Max(0, turn - now);
+
+        if (wait <= MaxWaitMs)
+        {
+            _turn = turn + Interval;
+        }
+
+        return (int)wait;
+    }
+
+    private async Task<LiveAnswer<T>> AfterAsync<T>(int wait, string route)
+        where T : class
+    {
+        if (wait > 0)
+        {
+            await Task.Delay(wait).ConfigureAwait(false);
+        }
+
+        return await FetchAsync<T>(HttpMethod.Get, route).ConfigureAwait(false);
     }
 
     private async Task<LiveAnswer<T>> FetchAsync<T>(HttpMethod method, string route)
@@ -144,12 +216,16 @@ public sealed partial class LiveClient
         }
     }
 
+    private const string Crowded = "묻는 화면이 많아 이번 답을 미뤘다. 잠시 뒤에 다시 묻는다.";
+
     private static string ProblemOf(HttpStatusCode status, string route, string body) => status switch
     {
         HttpStatusCode.NotFound when route.StartsWith("admin/", StringComparison.Ordinal) =>
             "이 서버는 시간을 맡기지 않았다. 게임서버가 붙었거나 `--dev-control` 없이 떴다.",
+        HttpStatusCode.NotFound when route.StartsWith("world/residents/", StringComparison.Ordinal)
+            && body.Contains("no such npc", StringComparison.Ordinal) => "이 NPC 는 지금 도는 세계에 없다. 일부만 뽑아 돌리는 중일 수 있다.",
         HttpStatusCode.NotFound => "이 서버는 독립 세계를 돌리지 않는다. 재고와 값은 경제를 켠 세계에만 있다.",
-        HttpStatusCode.ServiceUnavailable => "묻는 화면이 많아 서버가 이번 답을 미뤘다. 잠시 뒤에 다시 묻는다.",
+        HttpStatusCode.ServiceUnavailable => Crowded,
         HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests => "서버가 거절했다 — `--token` 을 확인한다.",
         _ => $"서버가 {(int)status} 로 답했다: {(body.Length > 200 ? body[..200] : body)}",
     };

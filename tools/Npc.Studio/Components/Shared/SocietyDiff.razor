@@ -1,0 +1,132 @@
+@* 두 회차의 관계 · 역사 · 고른 까닭을 나란히 놓는다. 판정은 `npc world compare` 와 같은 코드가 한다. *@
+@using Npc.Studio.Components.Pages
+
+<section class="panel" id="society">
+    <div class="panel-head">
+        <div>
+            <small>SOCIETY</small>
+            <h2>사람들 사이는 어떻게 달라졌나</h2>
+            <p class="page-lead">
+                관계 @Pair(Diff.Left.Relations, Diff.Right.Relations)줄 · 대화 @Pair(Diff.Left.TalksByDay.Values.Sum(), Diff.Right.TalksByDay.Values.Sum()) ·
+                나눔 @Pair(Diff.Left.HelpsByDay.Values.Sum(), Diff.Right.HelpsByDay.Values.Sum()) · 달라진 관계 @EconomyWords.Count(Diff.BondsChanged)줄
+            </p>
+            <p class="related"><a href="@SocietyView.UrlOf(LeftKey)">@Left.Name 의 사람들</a> · <a href="@SocietyView.UrlOf(RightKey)">@Right.Name 의 사람들</a></p>
+        </div>
+    </div>
+
+    <div class="facts" style="padding:0">
+        <div class="fact" data-part="reasons">
+            <h3>고른 까닭 <CertaintyMark Value="Certainty.Confirmed" /></h3>
+            @if (Diff.Reasons.IsEmpty)
+            {
+                <p>같다. 값이나 재고가 달라졌어도 사람들이 고른 것은 그대로다.</p>
+            }
+            else
+            {
+                <p class="related">세계가 그때그때 적은 까닭을 센 것이다. 많이 달라진 것부터 보인다.</p>
+                @Table(Diff.Reasons, SocietyWords.Reason)
+            }
+        </div>
+
+        <div class="fact" data-part="facts">
+            <h3>역사 <CertaintyMark Value="Certainty.Confirmed" /></h3>
+            @if (Diff.Facts.IsEmpty && Diff.OnlyLeft.IsEmpty && Diff.OnlyRight.IsEmpty)
+            {
+                <p>같은 일이 있었다.</p>
+            }
+            else
+            {
+                @Table(Diff.Facts, SocietyWords.Fact)
+                <div class="run-columns" style="padding:12px 0 0">
+                    @Only(Left, Diff.OnlyLeft)
+                    @Only(Right, Diff.OnlyRight)
+                </div>
+            }
+        </div>
+
+        @if (!Diff.Bonds.IsEmpty)
+        {
+            <div class="fact" data-part="bonds">
+                <h3>가장 많이 달라진 사이</h3>
+                <table class="run-table numbers">
+                    <thead><tr><th>누가</th><th>누구에게 가진 호감</th><th>@Left.Name</th><th>@Right.Name</th></tr></thead>
+                    <tbody>
+                        @foreach (BondDifference bond in Diff.Bonds.Take(Shown))
+                        {
+                            <tr><td>@bond.Npc</td><td>@bond.Other</td><td>@(Text(bond.Left))</td><td>@(Text(bond.Right))</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @foreach ((RunRecord run, ProposalState? proposals) in new[] { (Left, Diff.LeftProposals), (Right, Diff.RightProposals) })
+        {
+            @if (proposals is { Asked: > 0 })
+            {
+                <h3>@run.Name</h3>
+                <ProposalFacts Item="proposals" />
+            }
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>표 하나에 보이는 줄 수.</summary>
+    private const int Shown = 12;
+
+    /// <summary>비교.</summary>
+    [Parameter, EditorRequired] public SocietyComparison Diff { get; set; } = null!;
+
+    /// <summary>왼쪽 회차.</summary>
+    [Parameter, EditorRequired] public RunRecord Left { get; set; } = null!;
+
+    /// <summary>오른쪽 회차.</summary>
+    [Parameter, EditorRequired] public RunRecord Right { get; set; } = null!;
+
+    /// <summary>주소에 쓰는 왼쪽 회차의 이름.</summary>
+    [Parameter, EditorRequired] public string LeftKey { get; set; } = string.Empty;
+
+    /// <summary>주소에 쓰는 오른쪽 회차의 이름.</summary>
+    [Parameter, EditorRequired] public string RightKey { get; set; } = string.Empty;
+
+    private RenderFragment Table(ImmutableArray<CountDifference> items, Func<string, string> word) => @<table class="run-table numbers">
+        <thead><tr><th>무엇</th><th>@Left.Name</th><th>@Right.Name</th></tr></thead>
+        <tbody>
+            @foreach (CountDifference item in items.Take(Shown))
+            {
+                <tr data-count="@item.Name"><td>@word(item.Name)</td><td>@EconomyWords.Count(item.Left)</td><td>@EconomyWords.Count(item.Right)</td></tr>
+            }
+        </tbody>
+    </table>;
+
+    private RenderFragment Only(RunRecord run, ImmutableArray<SocietyFact> facts) => @<div>
+        <h3>@run.Name 에만 있는 일</h3>
+        @if (facts.IsEmpty)
+        {
+            <p class="related">없다.</p>
+        }
+        <ul class="day-log">
+            @foreach (SocietyFact fact in facts)
+            {
+                <li><time>@RunWords.Clock(run.Manifest, fact.Tick)</time><span>@Describe(run, fact) <small>원장 @EconomyWords.Count(fact.Cause)번</small></span></li>
+            }
+        </ul>
+    </div>;
+
+    private static string Describe(RunRecord run, SocietyFact fact)
+    {
+        string who = string.Join(" ↔ ", new[] { fact.Npc, fact.Other }.Where(n => n is not null));
+        string what = fact.Kind == "Befriended"
+            ? string.Empty
+            : SocietyWords.What(run.Data, new HistoryFact(0, fact.Tick, fact.Day, fact.Kind, fact.Cause, null, null, fact.Place, fact.What, 0, 0));
+
+        return string.Join(" · ", new[] { what, SocietyWords.Fact(fact.Kind), who }.Where(s => s.Length > 0));
+    }
+
+    private static string Text(int? affinity) => affinity?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "모르는 사이";
+
+    private static string Pair(long left, long right) => left == right
+        ? EconomyWords.Count(left)
+        : $"{EconomyWords.Count(left)} → {EconomyWords.Count(right)}";
+}

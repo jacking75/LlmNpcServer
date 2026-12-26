@@ -1,0 +1,605 @@
+@page "/society"
+@implements IDisposable
+@inject StudioSession Session
+@inject StudioWorkspace Workspace
+@inject StudioRuns Runs
+@inject LiveClient Client
+@inject NavigationManager Nav
+
+@* 사회와 역사. 돌고 있는 서버의 질의나 끝난 회차의 파일을 읽는다. 관계도 사건도 세계가 적은 것만 보인다. *@
+
+<PageTitle>사회 · 역사 · NPC Studio</PageTitle>
+
+@if (Run is not null)
+{
+    <Breadcrumb Trail="@([("시작", "/"), ("사회 · 역사", "/society"), (Run, "")])" />
+}
+
+<section class="hero-card">
+    <div>
+        <small>SOCIETY</small>
+        <h1>@(_run is { } opened ? $"{opened.Name} 의 사람들" : "사회 · 역사")</h1>
+        @if (_run is { Economy: { } report } run)
+        {
+            <p>
+                끝난 회차의 기록이다. @(run.Manifest.Scenario?.Id ?? "평소의 하루") · 주민 @EconomyWords.Count(report.Residents)명 · @RunWords.Clock(run.Manifest, report.Tick) 까지 ·
+                시드 @run.Manifest.Seed · 역사 해시 <code>@(run.History?.Hash ?? "없음")</code>
+            </p>
+            @if (!run.Manifest.Reproducible)
+            {
+                <p><VariesMark /> @(run.Manifest.LlmCalls > 0 ? $"모델이 {run.Manifest.LlmCalls}번 답했다." : "게임서버에 붙여 돌렸다.") 여기 적힌 일은 실제로 있었지만, 같은 조건으로 다시 돌려도 같은 일이 있다는 뜻은 아니다.</p>
+            }
+            <p class="related"><a href="@RunView.UrlOf(Run!)">NPC 마다 무엇을 왜 했나</a> · <a href="@EconomyView.UrlOf(Run!)">재고 · 값 · 거래</a></p>
+        }
+        else if (_status is { } status)
+        {
+            <p>지금 도는 세계 <strong>@status.WorldId</strong> 다. 주민 @EconomyWords.Count(status.Residents)명 · 역사 @EconomyWords.Count(_count)줄 · 원장 @EconomyWords.Count(status.Seq)줄</p>
+        }
+        <p>관계는 <strong>실제로 상대한 사이에만</strong> 생기고, 사건마다 근거가 된 원장의 순번이 있다. 지어낸 이야기는 없다.</p>
+    </div>
+</section>
+
+@if (Run is null)
+{
+    <section class="panel">
+        <div class="facts" style="padding:0">
+            @if (Client.Configured)
+            {
+                <ClockControls Changed="ReadLive" />
+            }
+            <div class="fact">
+                <h3>주민 수가 다른 회차</h3>
+                @if (_scales.IsEmpty)
+                {
+                    <p>관계와 역사를 켜고(<code>simulation.social</code>) 돌린 회차가 없다. <a href="/runs">돌려 보고 견주기</a>에서 돌리면 여기서 연다.</p>
+                }
+                else
+                {
+                    <p class="related">
+                        합계가 아니라 한 사람당으로 견준다. 주민 수가 다르면 조건이 다른 것이라 <strong>무엇 때문에 다른지는 말하지 않는다.</strong>
+                        갱신 시간은 돌린 컴퓨터의 것이고 돌릴 때마다 다르다.
+                    </p>
+                    <div class="md-table-wrap"><ScaleTable Items="_scales" UrlOf="@(name => UrlOf(name))" /></div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<WorldIssues Items="_problems" />
+
+@if (_data is { } data && (_run is not null || _status is not null))
+{
+    @if (_problem.Length > 0)
+    {
+        <section class="panel"><p class="related warn-mark">@_problem 아래는 마지막으로 읽은 것이다.</p></section>
+    }
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <small>PEOPLE</small>
+                <h2>누가 누구와 가까운가</h2>
+            </div>
+            <label>주민
+                <input value="@_who" @onchange="PickWho" placeholder="farmer_01 이나 번호" />
+            </label>
+        </div>
+        @if (_whoProblem.Length > 0)
+        {
+            <p class="related warn-mark">@_whoProblem</p>
+        }
+        @if (_resident is { } resident)
+        {
+            <p class="related"><a href="@UrlOf(Run)">모두 보기</a></p>
+            <ResidentPanel Who="resident" Choices="_choices" ChoicesNote="@_choicesNote" Data="data" At="At" NameOf="NameOf"
+                           UrlOf="@(npc => UrlOf(Run, npc))" OnLedger="OpenLedger" />
+        }
+        else if (_graph is { } graph)
+        {
+            <div class="facts" style="padding:0">
+                <div class="fact" data-part="graph">
+                    @if (graph.Ties.IsEmpty)
+                    {
+                        <p>아직 아무도 서로 상대하지 않았다.</p>
+                    }
+                    else
+                    {
+                        <p class="related">
+                            사이 @EconomyWords.Count(graph.Total)쌍 중 @(graph.Total > graph.Ties.Length ? $"가장 짙은 {graph.Ties.Length}쌍만 그렸다" : "전부다"). 굵을수록 호감이 크다. 끊긴 선은 서로 싫어하는 사이다.
+                            점을 고르면 그 사람의 관계와 기억이 나온다.
+                        </p>
+                        <RelationMap Graph="graph" Label="가장 짙은 관계" NameOf="NameOf" UrlOf="@(npc => UrlOf(Run, npc))" />
+                        <details>
+                            <summary>표로 보기</summary>
+                            <table class="run-table numbers">
+                                <thead><tr><th>누구</th><th>누구</th><th>호감 →</th><th>호감 ←</th><th>상대한 횟수</th></tr></thead>
+                                <tbody>
+                                    @foreach (GraphTie tie in graph.Ties)
+                                    {
+                                        <tr data-tie="@($"{tie.A}-{tie.B}")">
+                                            <td><a href="@UrlOf(Run, tie.A)">@NameOf(tie.A)</a></td>
+                                            <td><a href="@UrlOf(Run, tie.B)">@NameOf(tie.B)</a></td>
+                                            <td>@(tie.FromA?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "기억 없음")</td>
+                                            <td>@(tie.FromB?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "기억 없음")</td>
+                                            <td>@EconomyWords.Count(tie.Interactions)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </details>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="related">돌고 있는 세계에서는 한 사람씩 본다. 모두의 관계를 물으면 세계가 그만큼 늦어진다. 위에 주민의 이름을 적거나, 아래 사건에서 고른다.</p>
+        }
+    </section>
+
+    @if (_run?.Economy is { Social: { } social } ended)
+    {
+        <section class="panel">
+            <div class="panel-head"><div><small>CONTACT</small><h2>실제로 얼마나 상대했나</h2></div></div>
+            <div class="facts" style="padding:0">
+                <div class="fact" data-part="social">
+                    <div class="fact-row"><span>관계 줄</span><span>@EconomyWords.Count(social.Relations) (한 사람이 가장 많이 가진 것 @social.Fullest / 상한 @social.MaxRelations)</span></div>
+                    <div class="fact-row"><span>기억</span><span>@EconomyWords.Count(social.Memories)</span></div>
+                    <table class="run-table numbers">
+                        <thead><tr><th>날</th><th>대화</th><th>먹을 것을 나눔</th></tr></thead>
+                        <tbody>
+                            @foreach (int day in social.TalksByDay.Keys.Union(social.HelpsByDay.Keys).Order())
+                            {
+                                <tr data-day="@day">
+                                    <td>@EconomyWords.Day(day)</td>
+                                    <td>@EconomyWords.Count(social.TalksByDay.GetValueOrDefault(day))</td>
+                                    <td>@EconomyWords.Count(social.HelpsByDay.GetValueOrDefault(day))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    @foreach (ReputationState reputation in social.Reputations)
+                    {
+                        <div class="fact-row"><span>@reputation.Faction → @reputation.Other 의 평판</span><span>@reputation.Value</span></div>
+                    }
+                </div>
+                @if (ended.Proposals is { } proposals)
+                {
+                    <ProposalFacts Item="proposals" />
+                }
+            </div>
+        </section>
+    }
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <small>HISTORY</small>
+                <h2>날마다 무슨 일이 있었나</h2>
+                <p class="page-lead">
+                    사건을 고르면 근거를 거슬러 올라간다.
+                    @if (_facts is [{ Id: > 1 } first, ..])
+                    {
+                        <span>@EconomyWords.Count(first.Id)번째 줄부터 보인다. 그 앞은 밀려났거나 아직 읽는 중이다.</span>
+                    }
+                </p>
+            </div>
+        </div>
+        <div class="run-columns" style="padding:0">
+            <div class="facts" style="padding:0">
+                @if (_facts.All(f => f.Kind == "DayPassed"))
+                {
+                    <p class="related">아직 적힌 사건이 없다.</p>
+                }
+                <HistoryDays Facts="_facts" Picked="_fact?.Id" Data="data" At="At" NameOf="NameOf" OnPick="PickFact" />
+            </div>
+            <div class="facts" style="padding:0">
+                @if (_fact is { } fact)
+                {
+                    <FactDetail Fact="fact" Chain="_chain" ChainNote="@_chainNote" Choice="_choice" Stopped="_stopped" Varies="Varies(fact)"
+                                Data="data" At="At" NameOf="NameOf" UrlOf="@(npc => UrlOf(Run, npc))" OnLedger="OpenLedger" OnPick="PickFact" />
+                }
+                else
+                {
+                    <p class="related">왼쪽에서 사건을 고른다.</p>
+                }
+            </div>
+        </div>
+    </section>
+
+    <LedgerView @ref="_ledger" Source="Source" Read="ReadLedger" Data="data" At="At" NameOf="NameOf" Find="Find"
+                UrlOf="@(npc => UrlOf(Run, npc))" Note="NoteOf" From="@(_run is null ? -1 : 0)" Kind="Talked" />
+}
+else if (_problems.IsEmpty)
+{
+    <section class="panel">
+        <div class="empty-state">
+            <div class="empty-icon">◇</div>
+            <h2>볼 기록이 없다</h2>
+            <p>@_problem</p>
+            <p>관계와 역사를 켠 세계를 <a href="/live">플레이</a>하거나, 위에서 끝난 회차를 고른다.</p>
+        </div>
+    </section>
+}
+
+@code {
+    /// <summary>돌고 있는 세계를 다시 읽는 간격. 사건 둘, 주민 둘, 상태와 원장을 묻는다.</summary>
+    private const int PollMs = 3_000;
+
+    /// <summary>질문 하나로 읽는 사건의 수와, 들고 있는 상한. 상한은 서버가 들고 있는 수와 같다.</summary>
+    private const int FactPage = 500, MaxFacts = 4_096;
+
+    /// <summary>원인을 거슬러 올라가는 걸음의 상한. 돌고 있는 세계에는 한 걸음이 질문 하나다.</summary>
+    private const int MaxSteps = 4;
+
+    /// <summary>최근에 고른 것을 찾는 원장의 폭과 보이는 수. 서버가 질문 하나에 훑는 줄의 상한과 같다.</summary>
+    private const int ChoiceWindow = 8_192, MaxChoices = 12;
+
+    /// <summary>회차의 이름이나 폴더. 없으면 돌고 있는 서버다.</summary>
+    [SupplyParameterFromQuery] public string? Run { get; set; }
+
+    /// <summary>볼 주민의 이름이나 번호.</summary>
+    [SupplyParameterFromQuery] public string? Npc { get; set; }
+
+    [CascadingParameter] public StudioLayout? Layout { get; set; }
+
+    private ImmutableArray<WorldScale> _scales = [];
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private ImmutableArray<HistoryFact> _facts = [];
+    private ImmutableArray<LedgerEntry> _chain = [];
+    private ImmutableArray<HistoryFact> _stopped = [];
+    private ImmutableArray<WorldChoice> _choices = [];
+    private MasterDataSet? _data;
+    private RunRecord? _run;
+    private LiveWorldStatus? _status;
+    private GameClock? _clock;
+    private RelationGraph? _graph;
+    private ResidentState? _resident;
+    private HistoryFact? _fact;
+    private WorldChoice? _choice;
+    private Dictionary<int, string> _names = [];
+    private LedgerView? _ledger;
+    private CancellationTokenSource? _loop;
+    private string? _opened;
+    private string _problem = "서버의 답을 기다리는 중이다.";
+    private string _who = string.Empty;
+    private string _whoProblem = string.Empty;
+    private string _chainNote = string.Empty;
+    private string _choicesNote = string.Empty;
+    private int? _npc;
+    private long _count;
+
+    private object Source => _run is null ? Client.Server : _run.Folder;
+
+    /// <summary>이 화면의 주소.</summary>
+    internal static string UrlOf(string? run, int? npc = null)
+    {
+        string who = npc is { } id ? "npc=" + id.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+
+        return "/society" + (run is null ? (who.Length == 0 ? null : "?" + who) : "?run=" + Uri.EscapeDataString(run) + (who.Length == 0 ? null : "&" + who));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Layout?.SetHelp(Help);
+        var bag = new DiagnosticBag();
+
+        try
+        {
+            if (Run is null)
+            {
+                if (_run is not null)
+                {
+                    (_run, _data, _opened, _graph, _facts, _fact, _clock) = (null, null, null, null, [], null, null);
+                    _names = [];
+                }
+
+                _scales = Runs.Scales();
+                _problem = Client.Configured ? _problem : Client.ConfigProblem;
+            }
+            else if (_opened != Run)
+            {
+                Open(Run);
+            }
+        }
+        catch (Exception ex) when (bag.TryAdd(ex))
+        {
+            // 아래에서 보인다.
+        }
+
+        _problems = bag.Items;
+        await ShowResident();
+    }
+
+    private void Open(string name)
+    {
+        (_run, _fact, _status) = (null, null, null);
+        RunRecord run = Runs.Open(name);
+
+        if (run is not { History: { } history, Residents: { } residents })
+        {
+            _problem = "이 회차에는 관계와 역사의 기록이 없다. 관계와 역사를 켠 세계를 지금의 서버로 다시 돌린다.";
+            _opened = name;
+            return;
+        }
+
+        (_data, _clock, _facts, _graph) = (run.Data, GameClock.Of(run.Manifest), history.Facts, RelationGraph.Of(residents));
+        (_count, _problem, _opened, _run) = (history.Count, string.Empty, name, run);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (Run is null && _loop is null && Client.Configured)
+        {
+            _loop = new CancellationTokenSource();
+            _ = Poll(_loop.Token);
+        }
+        else if (Run is not null)
+        {
+            Stop();
+        }
+    }
+
+    private async Task Poll(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(PollMs));
+
+        try
+        {
+            do
+            {
+                await InvokeAsync(ReadLive);
+            }
+            while (await timer.WaitForNextTickAsync(token));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // 화면이 닫혔다.
+        }
+    }
+
+    /// <summary>상태와, 앞서 읽은 다음의 사건과, 고른 주민만 묻는다. 읽은 것을 다시 묻지 않는다.</summary>
+    private async Task ReadLive()
+    {
+        LiveAnswer<LiveWorldStatus> status = await Client.WorldStatusAsync();
+
+        if (Run is not null)
+        {
+            return;
+        }
+
+        if (status.Value is not { } now)
+        {
+            // 한 번 못 읽었다고 보던 것을 지우지 않는다. 서버가 없어졌으면 지운다.
+            _problem = status.Problem;
+            _status = Client.Configured ? _status : null;
+            StateHasChanged();
+            return;
+        }
+
+        if (_data is null || now.Tick < _status?.Tick)
+        {
+            // 처음이거나 세계가 새로 열렸다.
+            _data = Workspace.WithData((all, _) => all);
+            _names = Session.Npcs().ToDictionary(n => n.Id, n => n.Name);
+            (_facts, _fact) = ([], null);
+            _clock = (await Client.ClockAsync()).Value is { } clock ? new GameClock(clock.StartHour, clock.TimeScale) : null;
+        }
+
+        _problem = string.Empty;
+        await ReadHistory();
+        _status = now;
+        await ShowResident();
+        StateHasChanged();
+
+        if (_ledger is not null)
+        {
+            await _ledger.RefreshAsync(now.Seq);
+        }
+    }
+
+    private async Task ReadHistory()
+    {
+        long after = _facts is [.., { } last] ? last.Id : -1;
+
+        if (after < 0)
+        {
+            // 줄 수는 답마다 들어 있다. 끝보다 뒤를 물으면 줄 없이 그것만 온다.
+            LiveAnswer<HistorySlice> end = await Client.HistoryAsync(long.MaxValue / 2, 1);
+            after = Math.Max(0, (end.Value?.Count ?? 0) - FactPage);
+            _problem = end.Problem;
+        }
+
+        LiveAnswer<HistorySlice> more = await Client.HistoryAsync(after, FactPage);
+
+        if (more.Value is not { } slice)
+        {
+            _problem = more.Problem;
+            return;
+        }
+
+        _count = slice.Count;
+        _facts = [.. _facts.Concat(slice.Entries).TakeLast(MaxFacts)];
+
+        // 주민이 많으면 마지막 한 쪽이 몇 시간뿐이다. 남아 있는 앞쪽을 한 번에 한 쪽씩 거슬러 채운다.
+        if (_facts is not [{ } first, ..] || first.Id <= slice.Oldest || _facts.Length > MaxFacts - FactPage)
+        {
+            return;
+        }
+
+        long before = Math.Max(slice.Oldest - 1, first.Id - 1 - FactPage);
+
+        if ((await Client.HistoryAsync(before, (int)(first.Id - 1 - before))).Value is { } earlier)
+        {
+            _facts = [.. earlier.Entries.Where(f => f.Id < first.Id), .. _facts];
+        }
+    }
+
+    /// <summary>고른 주민. 회차면 파일에서, 돌고 있으면 질문 둘로 읽는다.</summary>
+    private async Task ShowResident()
+    {
+        _npc = string.IsNullOrWhiteSpace(Npc) ? null : Find(Npc.Trim());
+        _who = _npc is { } known ? NameOf(known) : Npc ?? string.Empty;
+        _whoProblem = _npc is null && !string.IsNullOrWhiteSpace(Npc) && _data is not null ? $"'{Npc}' 라는 NPC 가 없다." : string.Empty;
+
+        if (_npc is not { } npc)
+        {
+            (_resident, _choices) = (null, []);
+            return;
+        }
+
+        if (_run is { } run)
+        {
+            _resident = run.Residents?.Of(npc);
+            _choices = [.. (run.Choices?.Rows ?? []).Where(c => c.Npc == npc).TakeLast(MaxChoices)];
+            _choicesNote = "남아 있는 원장 안에서는 산 것도 못 산 것도 없다.";
+            _whoProblem = _resident is null ? $"{NameOf(npc)} 는 이 회차에서 돌지 않았다." : string.Empty;
+            return;
+        }
+
+        if (_status is null && Client.Configured)
+        {
+            return;
+        }
+
+        LiveAnswer<ResidentState> who = await Client.ResidentAsync(npc);
+        LiveAnswer<ChoiceSlice> chosen = await Client.ChoicesAsync(Math.Max(0, (_status?.Seq ?? 0) - ChoiceWindow), 500, npc);
+
+        if (_npc != npc)
+        {
+            return;
+        }
+
+        _resident = who.Value ?? (_resident?.Npc == npc ? _resident : null);
+        _whoProblem = who.Problem;
+        _choicesNote = $"최근 원장 {EconomyWords.Count(ChoiceWindow)}줄 안에서는 산 것도 못 산 것도 없다.";
+
+        if (chosen.Value is { } slice)
+        {
+            _choices = [.. slice.Decisions.TakeLast(MaxChoices)];
+        }
+    }
+
+    private async Task PickFact(HistoryFact fact)
+    {
+        (_fact, _chain, _choice, _chainNote) = (fact, [], null, "원장을 읽는 중이다.");
+        _stopped = WorldHistory.StoppedBefore(_facts, fact);
+
+        var chain = ImmutableArray.CreateBuilder<LedgerEntry>();
+        string note = "여기서 끝난다. 이 줄에는 앞선 원인이 적혀 있지 않다.";
+        long seq = fact.Cause;
+
+        while (seq > 0)
+        {
+            if (chain.Count == MaxSteps)
+            {
+                note = "더 앞은 아래 이벤트 이력에서 이어 본다.";
+                break;
+            }
+
+            LiveAnswer<LedgerSlice> answer = await ReadLedger(seq - 1, 1, null, null);
+
+            if (answer.Value?.Entries is not [{ } entry] || entry.Seq != seq)
+            {
+                note = answer.Problem.Length > 0 ? answer.Problem
+                    : seq > answer.Value?.Last ? $"{EconomyWords.Count(seq)}번은 마지막 틱의 줄이라 아직 원장에 적히지 않았다."
+                    : $"{EconomyWords.Count(seq)}번은 남아 있지 않다. 오래된 줄은 밀려났다.";
+                break;
+            }
+
+            chain.Add(entry);
+            seq = entry.Cause;
+        }
+
+        WorldChoice? choice = null;
+
+        // 성립한 거래의 결정은 그 앞의 예약 줄에 있다. 사슬에서 가장 앞선 거래 줄이 그것이다.
+        if (chain.LastOrDefault(e => e.Kind is "TradeReserved" or "TradeFailed" or "Helped") is { } trade)
+        {
+            choice = _run is { } run
+                ? run.Choices?.Of(trade)
+                : (await Client.ChoicesAsync(trade.Seq - 1, 1, trade.Npc)).Value?.Decisions.FirstOrDefault(c => c.Seq == trade.Seq);
+        }
+
+        if (_fact == fact)
+        {
+            (_chain, _choice, _chainNote) = (chain.ToImmutable(), choice, note);
+        }
+    }
+
+    private bool Varies(HistoryFact fact) =>
+        _run is { Manifest.Reproducible: false } || fact.Kind is "DecisionAdopted" or "DecisionRejected";
+
+    private async Task OpenLedger(long seq)
+    {
+        if (_ledger is not null)
+        {
+            await _ledger.OpenAsync(seq);
+        }
+    }
+
+    private async Task<LiveAnswer<LedgerSlice>> ReadLedger(long after, int limit, int? npc, string? kind)
+    {
+        if (_run is { } run)
+        {
+            return run.Ledger is { } file
+                ? new LiveAnswer<LedgerSlice>(file.Page(after, limit, npc, kind), string.Empty)
+                : new LiveAnswer<LedgerSlice>(null, "이 회차에는 원장 파일이 없다. 옛 서버로 돌렸으면 다시 돌린다.");
+        }
+
+        return await Client.LedgerAsync(after, limit, npc, kind);
+    }
+
+    private void PickWho(ChangeEventArgs args)
+    {
+        string text = args.Value?.ToString()?.Trim() ?? string.Empty;
+        int? npc = text.Length == 0 ? null : Find(text);
+
+        if (text.Length > 0 && npc is null)
+        {
+            _whoProblem = $"'{text}' 라는 NPC 가 없다.";
+            return;
+        }
+
+        Nav.NavigateTo(UrlOf(Run, npc));
+    }
+
+    private string At(long tick) => _clock?.At(tick) ?? EconomyWords.Tick(tick);
+
+    private string NameOf(int npc) => _run?.Names.Of(npc) ?? _names.GetValueOrDefault(npc, $"#{npc}");
+
+    private int? Find(string text)
+    {
+        if (_run is { } run)
+        {
+            return run.Names.TryFind(text, out NpcInstanceDef instance) ? instance.Id : null;
+        }
+
+        return int.TryParse(text.TrimStart('#'), System.Globalization.CultureInfo.InvariantCulture, out int id) && _names.ContainsKey(id)
+            ? id
+            : _names.Where(n => string.Equals(n.Value, text, StringComparison.OrdinalIgnoreCase)).Select(n => (int?)n.Key).FirstOrDefault();
+    }
+
+    /// <summary>원장은 충격이 있었다는 것만 적는다. 무엇이었는지는 그 줄을 근거로 삼은 역사에 있다.</summary>
+    private string? NoteOf(LedgerEntry entry) => entry.Kind != "Shock"
+        ? null
+        : string.Join(" · ", _facts.Where(f => f.Cause == entry.Seq && f.Kind is "Stopped" or "Resumed")
+            .Select(f => $"{SocietyWords.Place(f.What)} — {SocietyWords.Fact(f.Kind)}"));
+
+    private void Stop()
+    {
+        _loop?.Cancel();
+        _loop?.Dispose();
+        _loop = null;
+    }
+
+    /// <summary>그만 읽는다. 서버는 계속 돈다.</summary>
+    public void Dispose() => Stop();
+
+    private static readonly RenderFragment Help = @<div>
+        <p><em>기록에서 확인</em>은 세계가 적은 사실이다. <em>가정 기반</em>은 같은 때에 있던 일이라 원인일 수 있다는 뜻이지 증명이 아니다.</p>
+        <p><em>다시 돌리면 다를 수 있다</em>는 모델이나 게임서버의 답이 들어갔다는 뜻이다. 있었던 일은 맞다. <em>미확정</em>은 답이 오기 전에 기록이 끝난 것이다. 거절된 것이 아니다.</p>
+        <p>돌고 있는 세계에는 화면을 몇 개 열든 합쳐서 1초에 네 가지까지만 묻는다. 몰리면 답이 늦거나 미뤄지고, 세계는 늦어지지 않는다.</p>
+    </div>;
+}

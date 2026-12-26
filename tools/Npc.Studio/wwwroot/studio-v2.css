@@ -367,6 +367,7 @@ details.nav-group > summary { padding: 4px 12px; }
 
 /* V2-405 — 경제. 선의 두 색은 이 바탕에서 색각 이상에도 갈리는 짝이다. 글자에는 쓰지 않는다. */
 .run-table.numbers td, .run-table.numbers th { font-variant-numeric: tabular-nums; }
+.run-table.numbers td strong { white-space: nowrap; }
 .run-table tr.active { background: #1d2c45; }
 .trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
 .trend { margin: 0; }
@@ -391,3 +392,18 @@ details.nav-group > summary { padding: 4px 12px; }
 .ledger-filter label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
 button.link { padding: 0; border: 0; background: none; color: var(--cyan); font-weight: 400; cursor: pointer; }
 a.chip { color: inherit; text-decoration: none; }
+
+/* V2-506 — 사회 · 역사. "다시 돌리면 다를 수 있다" 와 "미확정" 은 확실성과 다른 축이라 모양을 가른다. */
+.certainty-varies { border-color: #8f7bd8; color: #c4b5fd; }
+.certainty-pending { border-color: var(--muted); border-style: dotted; color: var(--text); }
+.relation-map { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; }
+.relation-map .tie { fill: none; stroke: #3987e5; opacity: .5; }
+.relation-map .tie.cold { stroke: #d95926; stroke-dasharray: 5 4; }
+.relation-map .tie:hover { opacity: 1; }
+.relation-map .dot { fill: #9fb3d1; stroke: #151f31; stroke-width: 2; }
+.relation-map .dot.center { fill: var(--cyan); }
+.relation-map a:hover .dot, .relation-map a:focus-visible .dot { fill: var(--text); }
+.relation-map .dot-label text { fill: var(--muted); font-size: 11px; paint-order: stroke; stroke: #151f31; stroke-width: 3px; }
+.relation-map a:hover text, .relation-map a:focus-visible text { fill: var(--text); }
+.day-log button.link { text-align: left; }
+#history:focus { outline: none; }

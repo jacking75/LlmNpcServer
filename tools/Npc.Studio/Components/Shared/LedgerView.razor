@@ -1,6 +1,6 @@
 @* 이벤트 이력. 세계가 실제로 적은 원장을 한 쪽씩 읽는다. 원인이 적힌 줄은 그 원인으로 건너갈 수 있다. *@
 
-<section class="panel" id="history">
+<section class="panel" id="history" tabindex="-1" @ref="_section">
     <div class="panel-head">
         <div>
             <small>EVENTS</small>
@@ -30,10 +30,7 @@
         <button class="secondary" @onclick="First" disabled="@_busy">처음</button>
         <button class="secondary" @onclick="Back" disabled="@(_busy || _back.Count == 0)">이전</button>
         <button class="secondary" @onclick="Next" disabled="@(_busy || _slice is null || _slice.Next >= _slice.Last)">다음</button>
-        @if (!Filtered)
-        {
-            <button class="secondary" @onclick="LastPage" disabled="@(_busy || _slice is null)">마지막</button>
-        }
+        <button class="secondary" @onclick="() => LastPage()" disabled="@(_busy || _slice is null)">마지막</button>
     </div>
     @if (_problem.Length > 0)
     {
@@ -110,7 +107,7 @@
         </div>
         @if (slice.Entries.IsEmpty)
         {
-            <p class="related">@(slice.Next < slice.Last ? "이 구간에는 없다. '다음' 을 누르면 이어서 찾는다." : "없다.")</p>
+            <p class="related">@(_tail && Filtered ? $"최근 {EconomyWords.Count(Widest)}줄 안에는 없다. 더 앞은 '처음' 부터 찾는다." : slice.Next < slice.Last ? "이 구간에는 없다. '다음' 을 누르면 이어서 찾는다." : "없다.")</p>
         }
     }
 </section>
@@ -119,6 +116,9 @@
     /// <summary>한 쪽의 줄 수.</summary>
     private const int Size = 40;
 
+    /// <summary>서버가 질문 하나에 주는 줄의 상한과, 훑는 줄의 상한.</summary>
+    private const int MaxRows = 500, Widest = 8_192;
+
     /// <summary>줄 안에 바로 적는 분개의 수.</summary>
     private const int Inline = 4;
 
@@ -126,6 +126,7 @@
     private const int MaxPostings = 40;
 
     private readonly Stack<long> _back = new();
+    private ElementReference _section;
     private LedgerSlice? _slice;
     private string _problem = string.Empty;
     private string _kind = string.Empty;
@@ -191,13 +192,23 @@
     }
 
     /// <summary>마지막 쪽을 보고 있으면 새로 적힌 것까지 다시 읽는다. 앞을 읽는 사람의 화면은 건드리지 않는다.</summary>
-    public async Task RefreshAsync()
+    /// <param name="last">세계의 마지막 순번. 모르면 서버에 한 번 더 묻는다.</param>
+    public async Task RefreshAsync(long? last = null)
     {
         if (_tail && !_busy)
         {
-            await LastPage();
+            await LastPage(last);
             StateHasChanged();
         }
+    }
+
+    /// <summary>이 순번을 연다. 사건이나 기억의 근거를 볼 때 부른다.</summary>
+    /// <param name="seq">순번.</param>
+    public async Task OpenAsync(long seq)
+    {
+        await Follow(seq);
+        StateHasChanged();
+        await _section.FocusAsync();
     }
 
     private async Task Load(long after)
@@ -210,10 +221,10 @@
         }
     }
 
-    private async Task<LedgerSlice?> Ask(long after)
+    private async Task<LedgerSlice?> Ask(long after, int limit = Size)
     {
         _busy = true;
-        LiveAnswer<LedgerSlice> answer = await Read(after, Size, _npc, _kind.Length == 0 ? null : _kind);
+        LiveAnswer<LedgerSlice> answer = await Read(after, limit, _npc, _kind.Length == 0 ? null : _kind);
         _busy = false;
         _problem = answer.Problem;
 
@@ -235,14 +246,48 @@
 
     private async Task Back() => await Load(_back.Pop());
 
-    private async Task LastPage()
+    private async Task LastPage(long? last = null)
     {
         // 끝 순번은 답마다 들어 있다. 끝보다 뒤를 물으면 줄 없이 그것만 온다.
-        if (await Ask(long.MaxValue - Size) is { } end)
+        if ((last ?? (await Ask(long.MaxValue - Size))?.Last) is not { } end)
         {
-            _back.Clear();
-            await Load(Math.Max(0, end.Last - Size));
-            _tail = true;
+            return;
+        }
+
+        _back.Clear();
+
+        if (Filtered)
+        {
+            await LoadTail(end);
+        }
+        else
+        {
+            await Load(Math.Max(0, end - Size));
+        }
+
+        _tail = true;
+    }
+
+    /// <summary>
+    /// 고른 것의 마지막 줄들. 뒤에서 거꾸로 찾는 질의가 없어 끝의 좁은 구간을 먼저 보고, 드물면 한 번만 넓힌다.
+    /// </summary>
+    private async Task LoadTail(long last)
+    {
+        foreach (int window in (int[])[MaxRows, Widest])
+        {
+            long after = Math.Max(0, last - window);
+
+            if (await Ask(after, MaxRows) is not { } slice)
+            {
+                return;
+            }
+
+            (_slice, _after) = (slice with { Entries = [.. slice.Entries.TakeLast(Size)] }, after);
+
+            if (slice.Entries.Length >= Size || after == 0)
+            {
+                return;
+            }
         }
     }
 
@@ -261,7 +306,7 @@
     private async Task PickKind(ChangeEventArgs args)
     {
         _kind = args.Value?.ToString() ?? string.Empty;
-        await First();
+        await Restart();
     }
 
     private async Task PickWho(ChangeEventArgs args)
@@ -275,8 +320,11 @@
             return;
         }
 
-        await First();
+        await Restart();
     }
+
+    /// <summary>고르는 것이 바뀌었다. 끝을 보고 있었으면 끝에서, 아니면 처음부터 다시 읽는다.</summary>
+    private Task Restart() => _tail ? LastPage() : First();
 
     private string Summary(LedgerEntry entry) => entry.Good is { } good
         ? $"{EconomyWords.Good(Data, good)} {EconomyWords.Count(entry.Amount)}"
@@ -287,9 +335,5 @@
     private string Moved(LedgerPosting posting) =>
         $"{EconomyWords.Good(Data, posting.Good)} {(posting.Amount > 0 ? "+" : "−")}{EconomyWords.Count(Math.Abs(posting.Amount))}";
 
-    private string Account(string account) =>
-        account.StartsWith("npc:", StringComparison.Ordinal)
-        && int.TryParse(account.AsSpan(4), System.Globalization.CultureInfo.InvariantCulture, out int npc)
-            ? NameOf(npc)
-            : EconomyWords.Account(account);
+    private string Account(string account) => EconomyWords.Party(account, NameOf);
 }

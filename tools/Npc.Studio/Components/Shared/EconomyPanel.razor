@@ -220,6 +220,11 @@
             yield return (true, "저장이 멈췄다", fault);
         }
 
+        if (Screen.Snapshot is { } snapshot)
+        {
+            yield return (true, "스냅숏을 남기지 못했다", snapshot);
+        }
+
         foreach (FlowState source in state.Sources.Where(s => s.Stopped))
         {
             yield return (false, "공급이 멈췄다", $"{source.Id} — {Good(source.Good)}. 남은 {Count(source.Amount)} 를 다 쓰면 끊긴다.");

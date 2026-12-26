@@ -1,0 +1,91 @@
+@* 관계 그래프. 둥글게 놓고 실제로 상대한 사이만 잇는다. 자리는 차례에서 나오므로 같은 관계면 늘 같은 그림이다. *@
+
+<svg class="relation-map" viewBox="0 0 @Size @Size" role="img" aria-label="@Label">
+    @foreach (GraphTie tie in Graph.Ties)
+    {
+        <path class="@(tie.Strength < 0 ? "tie cold" : "tie")" d="@Curve(tie)" stroke-width="@Num(Width(tie))">
+            <title>@Describe(tie)</title>
+        </path>
+    }
+    @for (int i = 0; i < _ring.Length; i++)
+    {
+        GraphResident who = _ring[i];
+        (double x, double y) = _at[who.Npc];
+        double degrees = Degrees(i);
+        bool left = degrees > 90 && degrees < 270;
+        <a href="@UrlOf(who.Npc)">
+            <circle class="@(who.Npc == Center ? "dot center" : "dot")" cx="@Num(x)" cy="@Num(y)" r="5">
+                <title>@NameOf(who.Npc)</title>
+            </circle>
+            <g class="dot-label" transform="@($"translate({Num(x)} {Num(y)}) rotate({Num(left ? degrees - 180 : degrees)})")">
+                <text x="@(left ? -10 : 10)" y="4" text-anchor="@(left ? "end" : "start")">@NameOf(who.Npc)</text>
+            </g>
+        </a>
+    }
+    @if (Center is { } center)
+    {
+        <g class="dot-label">
+            <circle class="dot center" cx="@Half" cy="@Half" r="8"></circle>
+            <text x="@Half" y="@(Half + 24)" text-anchor="middle">@NameOf(center)</text>
+        </g>
+    }
+</svg>
+
+@code {
+    private const int Size = 640;
+    private const int Half = Size / 2;
+    private const double Radius = 215;
+
+    private ImmutableArray<GraphResident> _ring = [];
+    private Dictionary<int, (double X, double Y)> _at = [];
+    private int _strongest = 1;
+
+    /// <summary>그릴 것.</summary>
+    [Parameter, EditorRequired] public RelationGraph Graph { get; set; } = null!;
+
+    /// <summary>가운데에 놓을 사람. 없으면 모두 둘레에 놓는다.</summary>
+    [Parameter] public int? Center { get; set; }
+
+    /// <summary>그림의 이름.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>NPC 의 이름.</summary>
+    [Parameter, EditorRequired] public Func<int, string> NameOf { get; set; } = null!;
+
+    /// <summary>NPC 를 골랐을 때의 주소.</summary>
+    [Parameter, EditorRequired] public Func<int, string> UrlOf { get; set; } = null!;
+
+    protected override void OnParametersSet()
+    {
+        _ring = [.. Graph.People.Where(p => p.Npc != Center)];
+        _at = _ring.Select((p, i) => (p.Npc, Angle: Degrees(i) * Math.PI / 180))
+            .ToDictionary(p => p.Npc, p => (Half + (Radius * Math.Cos(p.Angle)), Half + (Radius * Math.Sin(p.Angle))));
+        _strongest = Math.Max(1, Graph.Ties.Select(t => Math.Abs(t.Strength)).DefaultIfEmpty(1).Max());
+
+        if (Center is { } center)
+        {
+            _at[center] = (Half, Half);
+        }
+    }
+
+    private double Degrees(int index) => 360.0 * index / Math.Max(1, _ring.Length);
+
+    /// <summary>가운데로 당겨 휜다. 이웃한 점끼리의 선이 둘레에 묻히지 않는다.</summary>
+    private string Curve(GraphTie tie)
+    {
+        (double x1, double y1) = _at[tie.A];
+        (double x2, double y2) = _at[tie.B];
+        double cx = Half + ((((x1 + x2) / 2) - Half) * .35), cy = Half + ((((y1 + y2) / 2) - Half) * .35);
+
+        return $"M{Num(x1)} {Num(y1)} Q{Num(cx)} {Num(cy)} {Num(x2)} {Num(y2)}";
+    }
+
+    private double Width(GraphTie tie) => 1 + (4.0 * Math.Abs(tie.Strength) / _strongest);
+
+    private string Describe(GraphTie tie) =>
+        $"{NameOf(tie.A)} → {NameOf(tie.B)} {Text(tie.FromA)} · {NameOf(tie.B)} → {NameOf(tie.A)} {Text(tie.FromB)} · {tie.Interactions}번 상대했다";
+
+    private static string Text(int? affinity) => affinity?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "기억 없음";
+
+    private static string Num(double value) => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

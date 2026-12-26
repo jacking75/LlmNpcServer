@@ -1,0 +1,47 @@
+@* 주민 수가 다른 회차를 한 사람당으로 견준다. 합계를 견주면 사람이 많은 쪽이 늘 커 보인다. *@
+
+<table class="run-table numbers" data-part="scale">
+    <thead>
+        <tr>
+            <th>회차</th><th>주민</th><th>세계가 셈하는 법</th><th>날</th><th>대화 /명·일</th><th>나눔 /명·일</th><th>거래 /명·일</th><th>못 산 것 /명·일</th>
+            <th>아는 사람 /명</th><th>원장 줄 /틱</th><th>세계 갱신 p99</th><th>할당 /틱</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (WorldScale item in Items)
+        {
+            double days = Math.Max(1, item.Days) * (double)item.Residents;
+            <tr data-scale="@item.Name">
+                <td>
+                    @if (item.Openable)
+                    {
+                        <a href="@UrlOf(item.Name)">@item.Name</a>
+                    }
+                    else
+                    {
+                        <span title="보고서만 있다. 명령과 결정의 기록이 없어 열지 못한다.">@item.Name</span>
+                    }
+                </td>
+                <td><strong>@EconomyWords.Count(item.Residents)</strong></td>
+                <td>@(item.Tiers.IsEmpty ? "기록 없음" : string.Join(" · ", item.Tiers.Select(t => $"{SocietyWords.Tier(t.Key)} {EconomyWords.Count(t.Value)}")))</td>
+                <td>@item.Days</td>
+                <td>@SocietyWords.Rate(item.Talks / days)</td>
+                <td>@SocietyWords.Rate(item.Helps / days)</td>
+                <td>@SocietyWords.Rate(item.Trades / days)</td>
+                <td>@SocietyWords.Rate(item.Refused / days)</td>
+                <td>@SocietyWords.Rate(item.Relations / (double)item.Residents)</td>
+                <td>@SocietyWords.Rate(item.Records / (double)Math.Max(1, item.Ticks))</td>
+                <td>@item.Timing.CostP99Ms.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) ms</td>
+                <td>@EconomyWords.Count(item.Timing.CostBytesPerTick) B</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    /// <summary>견줄 회차. 적은 순서다.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<WorldScale> Items { get; set; }
+
+    /// <summary>회차를 열 주소.</summary>
+    [Parameter, EditorRequired] public Func<string, string> UrlOf { get; set; } = null!;
+}

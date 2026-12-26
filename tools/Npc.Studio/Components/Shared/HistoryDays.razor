@@ -1,0 +1,102 @@
+@* 날짜별 중요 사건. 가까워진 일은 주민이 많으면 하루에도 수백 건이라 접어서 센다. *@
+
+@foreach ((int day, ImmutableArray<HistoryFact> major, ImmutableArray<HistoryFact> friends) in _days.Take(_shown))
+{
+    <div class="fact" data-day="@day">
+        <h3>@EconomyWords.Day(day)</h3>
+        @if (major.IsEmpty)
+        {
+            <p class="related">@(day == _partial ? "이 날은 뒷부분만 읽었다. 읽은 데까지는 눈에 띄는 일이 없다." : "눈에 띄는 일이 없었다.")</p>
+        }
+        <ul class="day-log">
+            @foreach (HistoryFact fact in major.Take(MaxFacts))
+            {
+                @Row(fact)
+            }
+        </ul>
+        @if (major.Length > MaxFacts)
+        {
+            <p class="related">그 밖 @EconomyWords.Count(major.Length - MaxFacts)건은 아래 이벤트 이력에서 본다.</p>
+        }
+        @if (!friends.IsEmpty)
+        {
+            <details>
+                <summary>가까워진 사이 @EconomyWords.Count(friends.Length)건</summary>
+                <ul class="day-log">
+                    @foreach (HistoryFact fact in friends.Take(MaxFacts))
+                    {
+                        @Row(fact)
+                    }
+                </ul>
+                @if (friends.Length > MaxFacts)
+                {
+                    <p class="related">앞의 @(MaxFacts)건만 보인다.</p>
+                }
+            </details>
+        }
+    </div>
+}
+@if (_days.Length > _shown)
+{
+    <button class="secondary" @onclick="() => _shown += PageDays">그 앞의 날 @(_days.Length - _shown)일</button>
+}
+
+@code {
+    /// <summary>한 번에 보이는 날의 수.</summary>
+    private const int PageDays = 7;
+
+    /// <summary>하루에 줄로 보이는 사건의 상한.</summary>
+    private const int MaxFacts = 30;
+
+    private ImmutableArray<(int Day, ImmutableArray<HistoryFact> Major, ImmutableArray<HistoryFact> Friends)> _days = [];
+    private int _shown = PageDays;
+
+    /// <summary>앞이 잘린 날. 거기서 없다고 그날 없었던 것은 아니다.</summary>
+    private int? _partial;
+
+    /// <summary>사건. 일어난 순서다.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<HistoryFact> Facts { get; set; }
+
+    /// <summary>고른 사건의 번호.</summary>
+    [Parameter] public long? Picked { get; set; }
+
+    /// <summary>물건의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>틱을 시각으로 옮기는 법.</summary>
+    [Parameter, EditorRequired] public Func<long, string> At { get; set; } = null!;
+
+    /// <summary>NPC 의 이름.</summary>
+    [Parameter, EditorRequired] public Func<int, string> NameOf { get; set; } = null!;
+
+    /// <summary>사건을 고른다.</summary>
+    [Parameter] public EventCallback<HistoryFact> OnPick { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _partial = Facts is [{ Id: > 1 } first, ..] ? first.Day : null;
+        _days =
+        [
+            .. Facts.Where(f => f.Kind != "DayPassed").GroupBy(f => f.Day).OrderByDescending(g => g.Key)
+                .Select(g => (g.Key, g.Where(f => f.Kind != "Befriended").ToImmutableArray(), Pairs(g))),
+        ];
+    }
+
+    /// <summary>서로 가까워지면 두 줄이 생기지만 한 사건이다.</summary>
+    private static ImmutableArray<HistoryFact> Pairs(IEnumerable<HistoryFact> day) =>
+        [.. day.Where(f => f.Kind == "Befriended").DistinctBy(f => (f.Cause, Math.Min(f.Npc ?? 0, f.Other ?? 0), Math.Max(f.Npc ?? 0, f.Other ?? 0)))];
+
+    private RenderFragment Row(HistoryFact fact) => @<li class="@(fact.Id == Picked ? "after" : null)">
+        <time title="@(fact.Tick)틱">@At(fact.Tick)</time>
+        <button class="link" data-fact="@fact.Id" @onclick="() => OnPick.InvokeAsync(fact)">@Text(fact)</button>
+    </li>;
+
+    private string Text(HistoryFact fact)
+    {
+        string who = string.Join(" ↔ ", new[] { fact.Npc, fact.Other }.Where(n => n is not null).Select(n => NameOf(n!.Value)));
+        string what = SocietyWords.What(Data, fact);
+
+        return string.Join(" · ", new[] { fact.Kind is "Befriended" ? null : what, SocietyWords.Fact(fact.Kind), who, fact.Kind is "Befriended" ? what : null }
+            .Where(s => !string.IsNullOrEmpty(s)));
+    }
+}

@@ -30,6 +30,7 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
 
     private readonly object _gate = new();
     private readonly List<(string Folder, DateTime Written, RunRecord Run)> _opened = [];
+    private readonly Dictionary<string, (DateTime Written, WorldScale? Scale)> _scales = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>회차가 쌓이는 곳. CLI 와 같은 자리다.</summary>
     public string Home => Path.Combine(
@@ -74,6 +75,52 @@ public sealed class StudioRuns(StudioOptions options, StudioWorkspace workspace)
         }
 
         return [.. runs.OrderByDescending(r => r.Written).ThenBy(r => r.Name, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// 주민 수가 다른 회차를 견줄 것. 사회를 기록한 최근 회차만이고 적은 수부터다. 보고서만 읽으므로 회차 조건
+    /// (<c>run.json</c>)이 없는 폴더도 된다 — 1만 명은 명령 기록이 너무 커서 보고서만 남긴다.
+    /// </summary>
+    /// <param name="max">읽을 폴더의 상한.</param>
+    public ImmutableArray<WorldScale> Scales(int max = 12)
+    {
+        if (!Directory.Exists(Home))
+        {
+            return [];
+        }
+
+        var scales = ImmutableArray.CreateBuilder<WorldScale>();
+
+        foreach ((string folder, DateTime written) in Directory.EnumerateDirectories(Home)
+            .Select(f => (Folder: f, Written: File.GetLastWriteTimeUtc(Path.Combine(f, RunFiles.Simulation))))
+            .Where(f => File.Exists(Path.Combine(f.Folder, RunFiles.Simulation)))
+            .OrderByDescending(f => f.Written).Take(max))
+        {
+            lock (_gate)
+            {
+                if (!_scales.TryGetValue(folder, out (DateTime Written, WorldScale? Scale) known) || known.Written != written)
+                {
+                    try
+                    {
+                        known = (written, WorldScale.Read(folder));
+                    }
+                    catch (Exception ex) when (ex is IOException or WorldSpecException)
+                    {
+                        // 쓰는 중이거나 옛 형식이다.
+                        continue;
+                    }
+
+                    _scales[folder] = known;
+                }
+
+                if (known.Scale is { } scale)
+                {
+                    scales.Add(scale);
+                }
+            }
+        }
+
+        return [.. scales.OrderBy(s => s.Residents).ThenBy(s => s.Name, StringComparer.Ordinal)];
     }
 
     /// <summary>쓸 수 있는 시나리오. 세계의 것이 앞이고 내장이 뒤다.</summary>

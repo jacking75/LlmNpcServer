@@ -99,7 +99,7 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
         JsonObject written = JsonNode.Parse(File.ReadAllText(Path.Combine(runs.Closed.Folder, RunFiles.Simulation)))!.AsObject();
         JsonObject read = JsonSerializer.SerializeToNode(runs.Closed.Economy, EconomyReport.Json)!.AsObject();
 
-        foreach (string part in new[] { "economy", "series", "trips", "refusals", "groups", "broken", "stateHash", "residents" })
+        foreach (string part in new[] { "economy", "series", "trips", "refusals", "groups", "broken", "stateHash", "residents", "social", "history", "proposals" })
         {
             Assert.True(JsonNode.DeepEquals(written[part], read[part]), part);
         }
@@ -110,6 +110,16 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
         Assert.Equal(1, ledger.Oldest);
         Assert.All(ledger.Entries, e => Assert.True(e.Npc is null || npcs.Contains(e.Npc.Value)));
         Assert.Equal(ledger.Last, ledger.Entries[^1].Seq);
+
+        // 줄 파일들은 보고서와 같은 세계의 같은 순간이다.
+        WorldHistory history = runs.Closed.History!;
+        Assert.Equal((runs.Closed.Economy!.History!.Hash, runs.Closed.Economy.History.Count), (history.Hash, history.Facts.Length));
+        Assert.Equal(runs.Closed.Economy.Residents, runs.Closed.Residents!.All.Length);
+        Assert.Equal(runs.Closed.Economy.Social!.Relations, runs.Closed.Residents.All.Sum(r => r.Relations.Length));
+
+        // 근거가 된 줄은 원장에서 찾을 수 있다. 마지막 틱의 줄은 서버가 확정하기 전에 닫혀 원장 파일에 없다.
+        Assert.All(history.Facts.Where(f => f.Cause <= ledger.Last), f => Assert.Equal(f.Tick, ledger.Entries[(int)f.Cause - 1].Tick));
+        Assert.All(history.Facts.Where(f => f.Cause > ledger.Last), f => Assert.Equal(runs.Closed.Economy.Tick, f.Tick));
     }
 
     /// <summary>
@@ -137,6 +147,14 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
             Assert.Equal(good.Consumed, economy.RightDays.Sum(d => d.Goods.Single(g => g.Good == good.Id).Consumed));
         }
 
+        // 사람들이 고른 까닭과 역사에도 같은 일이 있다. 대조군에는 멈춘 곳이 없다.
+        SocietyComparison society = comparison.Society!;
+        Assert.True(comparison.Reproducible);
+        Assert.Contains(society.Reasons, r => r.Name == "Refused/Rationed" && r.Right > r.Left);
+        SocietyFact stopped = Assert.Single(society.OnlyRight, f => f.Kind == "Stopped");
+        Assert.Equal(("route:farm_road", "Shock"), (stopped.What, runs.Closed.Ledger!.Entries[(int)stopped.Cause - 1].Kind));
+        Assert.DoesNotContain(society.OnlyLeft, f => f.Kind == "Stopped");
+
         RunComparisonTests.AssertShape("compare.json", "world", "compare", runs.Control.Folder, runs.Closed.Folder, "--json");
     }
 
@@ -160,7 +178,7 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
     public void Explain_ShowsWhatTheBuyerCompared()
     {
         Dictionary<uint, LedgerEntry> refused = runs.Closed.Ledger!.Entries
-            .Where(e => e.Kind == "TradeFailed" && e.Candidates.Length > 1)
+            .Where(e => e is { Kind: "TradeFailed", Why: "Rationed", Candidates.Length: > 1 })
             .ToDictionary(e => e.Correlation);
         DecisionRow decision = runs.Closed.Decisions!.Rows.First(
             d => d.Kind == Npc.Core.DecisionKind.StepFailed && refused.ContainsKey(d.Correlation));
@@ -172,9 +190,78 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
         Assert.Equal(refused[decision.Correlation].Seq, explanation.Trade.Seq);
         Assert.All(explanation.Trade.Candidates, c => Assert.NotEqual("None", c.Why));
 
+        // 그때의 목표와 급한 정도, 그 빵의 재료가 오던 길이 막혀 있었다는 것까지 세계가 적은 대로다.
+        Assert.Equal((explanation.Trade.Seq, "Rationed"), (explanation.Choice!.Seq, explanation.Choice.Because));
+        Assert.NotNull(explanation.Choice.Goal);
+        Assert.Equal("route:farm_road", Assert.Single(explanation.Choice.Upstream).What);
+        Assert.True(explanation.Reproducible);
+
         RunComparisonTests.AssertShape(
             "explain.json", "world", "explain", runs.Closed.Folder, "--npc", explanation.NpcId,
             "--decision", explanation.DecisionId, "--json");
+    }
+
+    /// <summary>
+    /// 모델이 답한 회차에서는 조건이 같아도 결과가 달랐을 수 있다. 다른 지시가 하나뿐이어도 그것을 원인으로 대지 않는다.
+    /// 그리고 답이 안 온 물음은 버린 것과 다르다 — 섞으면 "모델이 거절했다" 는 없던 일을 말하게 된다.
+    /// </summary>
+    [Fact]
+    public async Task ModelAnswers_AreNeitherACauseNorAVerdict()
+    {
+        string copy = runs.CopyOf(runs.Closed, "with-model");
+        Change(RunFiles.Manifest, json => json["llmCalls"] = 3);
+        Change(RunFiles.Simulation, json => json["proposals"] = new JsonObject
+        {
+            ["asked"] = 3,
+            ["adopted"] = 1,
+            ["rejected"] = new JsonObject { ["Late"] = 1 },
+            ["afterClose"] = 0,
+            ["open"] = 1,
+        });
+        DecisionRow[] asked = [.. runs.Closed.Decisions!.Rows.Where(d => d.Kind == Npc.Core.DecisionKind.ReplanRequested).DistinctBy(d => d.Npc).Take(2)];
+        string decisions = Path.Combine(copy, RunFiles.Decisions);
+        string[] lines = File.ReadAllLines(decisions);
+        File.WriteAllLines(decisions,
+        [
+            .. lines[..^1],
+            $$"""{"worker":1,"tick":{{asked[0].Tick + 5}},"npc":{{asked[0].Npc}},"kind":"PlanRejected","cause":"Replan","bucket":"x","reason":"V4.X","detail":""}""",
+            lines[^1],
+        ]);
+
+        RunRecord varied = RunRecord.Open(copy);
+        RunComparison comparison = RunComparison.Of(runs.Control, varied);
+
+        Assert.False(comparison.Reproducible);
+        Assert.Null(comparison.Economy!.Shock);
+        Assert.Equal(Certainty.Unknown, comparison.FirstDivergence!.Cause.Certainty);
+        Assert.Equal(["rejected", "pending"], asked.Select(d => DecisionExplainer.Explain(
+            varied, varied.Names.Of(d.Npc), DecisionExplainer.IdOf(d.Id)).Answer!.Status));
+        Assert.Equal("notAsked", DecisionExplainer.Explain(
+            runs.Closed, runs.Closed.Names.Of(asked[1].Npc), DecisionExplainer.IdOf(asked[1].Id)).Answer!.Status);
+
+        await using WebApplication studio = Npc.Studio.Program.Build(
+            new StudioOptions(Town.MasterDataPath, "127.0.0.1", 0, ReadOnly: true), []);
+        await studio.StartAsync();
+        using var http = new HttpClient { BaseAddress = new Uri(studio.Urls.First()) };
+
+        string page = WebUtility.HtmlDecode(await http.GetStringAsync($"/society?run={Uri.EscapeDataString(copy)}"));
+        Assert.Contains("certainty-varies", page, StringComparison.Ordinal);
+        Assert.Contains("certainty-pending", page, StringComparison.Ordinal);
+        Assert.Contains("답이 늦었다", page, StringComparison.Ordinal);
+
+        string plain = await http.GetStringAsync($"/society?run={Uri.EscapeDataString(runs.Closed.Folder)}");
+        Assert.DoesNotContain("certainty-varies", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("certainty-pending", plain, StringComparison.Ordinal);
+
+        await studio.StopAsync();
+
+        void Change(string file, Action<JsonObject> edit)
+        {
+            string path = Path.Combine(copy, file);
+            JsonObject json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            edit(json);
+            File.WriteAllText(path, json.ToJsonString());
+        }
     }
 
     /// <summary>
@@ -203,6 +290,22 @@ public sealed class EconomyRunTests(MarketTownRuns runs) : IClassFixture<MarketT
                 [market.Price, market.BasePrice, market.Stock, market.TargetStock, market.Unmet],
                 RowOf(page, "data-market", $"{market.Account}/{market.Good}")[2..]);
         }
+
+        // 관계는 상한까지만 그리고, 그린 것은 주민이 기억하는 그대로다.
+        RelationGraph graph = RelationGraph.Of(runs.Closed.Residents!);
+        string society = await http.GetStringAsync($"/society?run={Uri.EscapeDataString(runs.Closed.Folder)}");
+        Assert.True(graph.Total > graph.Ties.Length);
+        Assert.Equal(RelationGraph.MaxTies, Regex.Count(society, "data-tie="));
+
+        foreach (GraphTie tie in graph.Ties)
+        {
+            Assert.Equal(tie.FromA, runs.Closed.Residents!.Of(tie.A)!.Relations.FirstOrDefault(r => r.Npc == tie.B)?.Affinity);
+            Assert.Equal([tie.FromA ?? -1, tie.FromB ?? -1, tie.Interactions], RowOf(society, "data-tie", $"{tie.A}-{tie.B}")[2..]);
+        }
+
+        ResidentState known = runs.Closed.Residents!.Of(graph.Ties[0].A)!;
+        string person = await http.GetStringAsync($"/society?run={Uri.EscapeDataString(runs.Closed.Folder)}&npc={known.Npc}");
+        Assert.All(known.Relations, r => Assert.Equal(r.Affinity, RowOf(person, "data-relation", $"{r.Npc}")[2]));
 
         string compare = await http.GetStringAsync(
             $"/runs/compare?left={Uri.EscapeDataString(runs.Control.Folder)}&right={Uri.EscapeDataString(runs.Closed.Folder)}");

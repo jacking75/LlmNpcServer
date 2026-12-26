@@ -37,6 +37,10 @@ else
         {
             <div class="banner warn" style="margin:0 16px"><span>시나리오 말고도 다른 조건이 있다. 아래의 차이를 시나리오 탓으로 돌릴 수 없다.</span></div>
         }
+        @if (!comparison.Reproducible)
+        {
+            <div class="banner warn" style="margin:0 16px" data-part="varies"><span><VariesMark /> 모델이나 게임서버의 답이 들어간 회차다. 조건이 같아도 답이 달랐을 수 있어, 차이의 원인을 조건에서 찾지 않는다.</span></div>
+        }
         <div class="facts">
             <div class="fact">
                 <h3>다른 조건</h3>
@@ -79,6 +83,11 @@ else
     @if (comparison.Economy is { } economy)
     {
         <EconomyDiff Diff="economy" Left="left" Right="right" LeftKey="@(Left!)" RightKey="@(Right!)" />
+    }
+
+    @if (comparison.Society is { } society)
+    {
+        <SocietyDiff Diff="society" Left="left" Right="right" LeftKey="@(Left!)" RightKey="@(Right!)" />
     }
 
     @if (!comparison.Impact.FirstAffected.IsEmpty)

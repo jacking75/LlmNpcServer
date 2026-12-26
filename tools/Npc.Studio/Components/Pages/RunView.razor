@@ -28,7 +28,17 @@ else
             </p>
             @if (run.Manifest.SimulationSha256 is not null)
             {
-                <p class="related"><a href="@EconomyView.UrlOf(Run!)">이 회차의 재고 · 값 · 거래</a></p>
+                <p class="related">
+                    <a href="@EconomyView.UrlOf(Run!)">이 회차의 재고 · 값 · 거래</a>
+                    @if (run.History is not null)
+                    {
+                        <span> · <a href="@SocietyView.UrlOf(Run!)">관계 · 역사</a></span>
+                    }
+                </p>
+            }
+            @if (!run.Manifest.Reproducible)
+            {
+                <p><VariesMark /> 모델이나 게임서버의 답이 들어갔다. 적힌 일은 실제로 있었지만 같은 조건으로 다시 돌려도 같다는 뜻은 아니다.</p>
             }
             <p>이동과 행동의 결과는 <strong>@Lexicon.With(RunWords.JudgeOf(run.Manifest), "이", "가")</strong> 정했다 <CertaintyMark Value="run.Manifest.ResultCertainty" /></p>
         </div>
@@ -189,5 +199,6 @@ else
     private static readonly RenderFragment Help = @<div>
         <p>이유는 전부 <strong>기록</strong>에서 온다. 기록에 없으면 <em>불명</em>이라고 하고 지어내지 않는다.</p>
         <p><em>가정 기반</em>은 게임서버 대신 대역이 답했거나 정의에서 셈한 것이다.</p>
+        <p><em>다시 돌리면 다를 수 있다</em>는 모델이 세운 계획이라는 뜻이고, <em>미확정</em>은 답이 오기 전에 기록이 끝났다는 뜻이다.</p>
     </div>;
 }

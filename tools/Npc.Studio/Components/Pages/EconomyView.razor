@@ -242,12 +242,17 @@ else if (_problems.IsEmpty)
         _screen = new EconomyScreen(
             data, economy, history,
             clock.Value is { } now ? new GameClock(now.StartHour, now.TimeScale) : null,
-            _status?.Broken ?? [], _status?.Fault, Report: null);
+            _status?.Broken ?? [], _status?.Fault, Report: null)
+        {
+            Snapshot = _status is { SnapshotError: { } error } failed
+                ? $"{EconomyWords.Count(failed.SnapshotFailures)}번 — {error}. 세계는 계속되지만 다시 띄울 때 오래 걸린다."
+                : null,
+        };
         StateHasChanged();
 
         if (_ledger is not null)
         {
-            await _ledger.RefreshAsync();
+            await _ledger.RefreshAsync(_status?.Seq);
         }
     }
 

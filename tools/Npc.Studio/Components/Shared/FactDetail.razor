@@ -1,0 +1,92 @@
+@* 고른 사건의 원인 연결. 원장에 적힌 원인을 거슬러 올라간다. 적힌 것이 없으면 거기서 멈춘다. *@
+
+<div class="fact" data-part="cause" data-fact="@Fact.Id">
+    <h3>
+        @SocietyWords.Fact(Fact.Kind) <CertaintyMark Value="Certainty.Confirmed" />
+        @if (Varies)
+        {
+            <VariesMark />
+        }
+    </h3>
+    <p>@At(Fact.Tick) · @SocietyWords.What(Data, Fact)@(Fact.Place is { } place ? " · " + place : null)</p>
+    @if (Fact.Npc is { } npc)
+    {
+        <p>
+            <a href="@UrlOf(npc)">@NameOf(npc)</a>
+            @if (Fact.Other is { } other)
+            {
+                <span> ↔ <a href="@UrlOf(other)">@NameOf(other)</a></span>
+            }
+        </p>
+    }
+
+    <h3 style="margin-top:12px">원장에 적힌 근거 <CertaintyMark Value="@(Chain.IsEmpty ? Certainty.Unknown : Certainty.Confirmed)" /></h3>
+    @foreach (LedgerEntry entry in Chain)
+    {
+        <div class="fact-row">
+            <span>@At(entry.Tick)</span>
+            <span>
+                @EconomyWords.Kind(entry.Kind)@(entry.Npc is { } who ? " · " + NameOf(who) : null)@(entry.Good is { } good ? $" · {EconomyWords.Good(Data, good)} {EconomyWords.Count(entry.Amount)}" : null)@(entry.Why is { } why ? " — " + EconomyWords.Why(why) : null)
+                <button class="link" style="margin-left:8px" @onclick="() => OnLedger.InvokeAsync(entry.Seq)">원장 @EconomyWords.Count(entry.Seq)번</button>
+            </span>
+        </div>
+    }
+    <p class="related">@ChainNote</p>
+
+    @if (Choice is { } choice)
+    {
+        <h3 style="margin-top:12px">그때 고른 것 <CertaintyMark Value="Certainty.Confirmed" /></h3>
+        <ChoiceFacts Item="choice" Data="Data" At="At" NameOf="NameOf" />
+    }
+
+    @if (Fact.Kind is not ("Stopped" or "Resumed") && !Stopped.IsEmpty)
+    {
+        <h3 style="margin-top:12px">그때 멈춰 있던 곳 <CertaintyMark Value="Certainty.Assumed" /></h3>
+        @foreach (HistoryFact stopped in Stopped)
+        {
+            <div class="fact-row">
+                <span>@At(stopped.Tick)부터</span>
+                <span><button class="link" @onclick="() => OnPick.InvokeAsync(stopped)">@SocietyWords.Place(stopped.What)</button></span>
+            </div>
+        }
+        <p class="related">같은 때에 있던 일이다. 이것 때문이라는 기록은 없다. 원인인지 보려면 이것만 뺀 회차를 돌려 <a href="/runs">견준다</a>.</p>
+    }
+</div>
+
+@code {
+    /// <summary>사건.</summary>
+    [Parameter, EditorRequired] public HistoryFact Fact { get; set; } = null!;
+
+    /// <summary>원장을 거슬러 올라간 줄. 가까운 원인이 앞이다.</summary>
+    [Parameter] public ImmutableArray<LedgerEntry> Chain { get; set; } = [];
+
+    /// <summary>어디서 왜 멈췄는가.</summary>
+    [Parameter] public string ChainNote { get; set; } = string.Empty;
+
+    /// <summary>근거가 된 줄이 살 것을 고른 거래면 그 결정.</summary>
+    [Parameter] public WorldChoice? Choice { get; set; }
+
+    /// <summary>그 틱에 멈춰 있던 곳.</summary>
+    [Parameter] public ImmutableArray<HistoryFact> Stopped { get; set; } = [];
+
+    /// <summary>다시 돌리면 다를 수 있는 사건인가.</summary>
+    [Parameter] public bool Varies { get; set; }
+
+    /// <summary>물건의 이름을 찾는 데 쓴다.</summary>
+    [Parameter, EditorRequired] public MasterDataSet Data { get; set; } = null!;
+
+    /// <summary>틱을 시각으로 옮기는 법.</summary>
+    [Parameter, EditorRequired] public Func<long, string> At { get; set; } = null!;
+
+    /// <summary>NPC 의 이름.</summary>
+    [Parameter, EditorRequired] public Func<int, string> NameOf { get; set; } = null!;
+
+    /// <summary>주민을 볼 때의 주소.</summary>
+    [Parameter, EditorRequired] public Func<int, string> UrlOf { get; set; } = null!;
+
+    /// <summary>원장의 이 순번을 연다.</summary>
+    [Parameter] public EventCallback<long> OnLedger { get; set; }
+
+    /// <summary>다른 사건을 고른다.</summary>
+    [Parameter] public EventCallback<HistoryFact> OnPick { get; set; }
+}
