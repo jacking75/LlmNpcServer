@@ -231,7 +231,7 @@ public sealed class SidecarSdkTests
     [Fact]
     public async Task SecondServer_IsTurnedAway()
     {
-        await using Pair pair = await Pair.StartAsync(4);
+        await using Pair pair = await Pair.StartAsync(4, o => o with { HeartbeatTimeout = TimeSpan.FromSeconds(1) });
 
         await pair.ConnectAsync();
 
@@ -242,6 +242,29 @@ public sealed class SidecarSdkTests
         Assert.Equal(LinkMessageKind.Bye, (await ReadFrameAsync(second.GetStream())).Kind);
         Assert.Equal(LinkState.Connected, pair.Npc.Stats.State);
         Assert.Equal(1, pair.Npc.Stats.ConnectionsRejected);
+    }
+
+    /// <summary>
+    /// 말없이 사라진 NPC 서버가 다시 붙으면 받아 준다. 옛 접속이 살아 보인다고 돌려보내면
+    /// NPC 서버는 거절로 알고 스스로 끝낸다.
+    /// </summary>
+    [Fact]
+    public async Task SilentServer_CanComeBack()
+    {
+        await using Pair pair = await Pair.StartAsync(
+            4, o => o with { HeartbeatTimeout = TimeSpan.FromMilliseconds(700), HeartbeatInterval = TimeSpan.FromMilliseconds(300) });
+        using var silent = new TcpClient();
+
+        await silent.ConnectAsync(IPAddress.Loopback, pair.Npc.Port);
+        Assert.Equal(LinkMessageKind.Hello, (await ReadFrameAsync(silent.GetStream())).Kind);
+        await silent.GetStream().WriteAsync(Frame(
+            LinkMessageKind.HelloAck, MemoryPackSerializer.Serialize(new WireHelloAck { Accepted = 1 })));
+        await WaitAsync(() => pair.Npc.Stats.Session == 1);
+
+        await pair.JoinAsync();
+
+        Assert.Equal(2, pair.Npc.Stats.Session);
+        Assert.Equal(0, pair.Npc.Stats.ConnectionsRejected);
     }
 
     /// <summary>비밀이 같으면 붙고, 다르거나 한쪽만 있으면 이유와 함께 거절된다.</summary>
@@ -487,6 +510,7 @@ public sealed class SidecarSdkTests
                     Secret = secret,
                     RequireAuth = secret.Length > 0,
                     ReconnectBackoff = TimeSpan.FromMilliseconds(1),
+                    HeartbeatInterval = TimeSpan.FromMilliseconds(100),
                 },
                 async ct =>
                 {
@@ -538,8 +562,7 @@ public sealed class SidecarSdkTests
 
             long failed = Npc.Stats.HandshakesFailed;
 
-            _allow.Release();
-            await WaitAsync(() => Npc.Stats.State == LinkState.Connected || Npc.Stats.HandshakesFailed > failed);
+            await JoinAsync(failed);
 
             if (Npc.Stats.State != LinkState.Connected)
             {
@@ -555,6 +578,16 @@ public sealed class SidecarSdkTests
             }
 
             await StepAsync(step);
+        }
+
+        /// <summary>NPC 서버가 붙거나 거절될 때까지 기다린다.</summary>
+        public Task JoinAsync(long failed = 0)
+        {
+            int session = Npc.Stats.Session;
+
+            _allow.Release();
+
+            return WaitAsync(() => Npc.Stats.Session > session || Npc.Stats.HandshakesFailed > failed);
         }
 
         /// <summary>한 틱 밀고, 붙어 있으면 NPC 서버가 그 틱을 받을 때까지 기다린다.</summary>

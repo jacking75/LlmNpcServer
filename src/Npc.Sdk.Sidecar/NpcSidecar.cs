@@ -520,12 +520,14 @@ public sealed class NpcSidecar : IAsyncDisposable
 
                 session = new SidecarSession(stream, _options, _sequence);
 
-                if (!room || Volatile.Read(ref _slot) is not null)
+                if (!room || !await WaitForSlotAsync().ConfigureAwait(false))
                 {
                     await TurnAwayAsync(session, stream).ConfigureAwait(false);
 
                     return;
                 }
+
+                limit.CancelAfter(_options.HandshakeTimeout);   // 자리를 기다린 시간은 세지 않는다
 
                 if (!await session.HandshakeAsync(Now, _epoch, limit.Token).ConfigureAwait(false))
                 {
@@ -589,6 +591,28 @@ public sealed class NpcSidecar : IAsyncDisposable
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// 자리가 빌 때까지 잠깐 기다린다. 상대가 말없이 사라졌다가 다시 붙으면 옛 접속이 아직 살아 있는 것으로 보인다.
+    /// 그때 곧바로 돌려보내면 <b>하나뿐인 NPC 서버가 스스로 종료한다</b> — 거절은 재시도하지 않는 것이 규약이다.
+    /// </summary>
+    private async Task<bool> WaitForSlotAsync()
+    {
+        long limit = Environment.TickCount64
+            + (long)(_options.HeartbeatTimeout + _options.HeartbeatInterval).TotalMilliseconds;
+
+        while (Volatile.Read(ref _slot) is not null)
+        {
+            if (Environment.TickCount64 >= limit)
+            {
+                return false;
+            }
+
+            await Task.Delay(20, _stop.Token).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     private async Task TurnAwayAsync(SidecarSession session, Stream stream)
