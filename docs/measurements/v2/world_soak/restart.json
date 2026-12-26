@@ -1,0 +1,101 @@
+{
+  "schema": "npc.v2.world-restart/1",
+  "date": "2026-12-26",
+  "what": "저널을 조각으로 읽게 고친 뒤 hour.json 의 restart 를 같은 폴더 · 같은 방법으로 다시 잰 것",
+  "conditions": {
+    "commit": "d0f21b1 + 이 파일을 더한 커밋",
+    "before": "hour.json 의 restart (86133d3)",
+    "machine": "hour.json 과 같은 PC. 잠금을 쥐고 다른 작업자의 측정 · 합류와 겹치지 않게 돌렸다",
+    "repeats": 1,
+    "chunkBytes": 65536
+  },
+  "recoverOnly": [
+    {
+      "journalMb": 1.8,
+      "records": 42409,
+      "snapshotMs": 39,
+      "journalOnlyMs": 82,
+      "sentMailMs": 83,
+      "peakMb": [
+        49,
+        59
+      ]
+    },
+    {
+      "journalMb": 60.3,
+      "records": 1325821,
+      "snapshotMs": 179,
+      "journalOnlyMs": 1120,
+      "sentMailMs": 695,
+      "peakMb": [
+        53,
+        60
+      ]
+    },
+    {
+      "journalMb": 103,
+      "records": 2201705,
+      "snapshotMs": 351,
+      "journalOnlyMs": 1316,
+      "sentMailMs": 1108,
+      "peakMb": [
+        56,
+        60
+      ]
+    },
+    {
+      "journalMb": 2301.0,
+      "records": 2201705,
+      "snapshotMs": 6167,
+      "journalOnlyMs": 23859,
+      "sentMailMs": 23154,
+      "peakMb": [
+        59,
+        60
+      ],
+      "journalBytes": 2301024368,
+      "made": "long_journal.py. 103 MB 저널의 앞 절반을 42번 쓰고 뒤 절반을 2,247,513,791 바이트부터 둔다"
+    }
+  ],
+  "sentMail": "나눈 세계가 기동할 때 하는 두 번째 읽기(ShardMail.Sent)만 따로 잰 것. 이 폴더들에는 Sent 기록이 없다. 많이 주고받은 폴더는 재지 않았다",
+  "recoveredHashEqualsClosedHash": true,
+  "server": [
+    {
+      "world": "새 세계",
+      "readySeconds": 1.9,
+      "peakMbUntilReady": 133.2,
+      "workingSetMbAfter30s": 160.5
+    },
+    {
+      "world": "60 MB, 스냅숏",
+      "readySeconds": 2.4,
+      "peakMbUntilReady": 139.9,
+      "workingSetMbAfter30s": 166.6
+    },
+    {
+      "world": "60 MB, 저널만",
+      "readySeconds": 3.0,
+      "peakMbUntilReady": 178.2,
+      "workingSetMbAfter30s": 193.3
+    },
+    {
+      "world": "2.3 GB, 스냅숏",
+      "readySeconds": 8.3,
+      "peakMbUntilReady": 198.0,
+      "workingSetMbAfter30s": 211.7
+    },
+    {
+      "world": "2.3 GB, 저널만",
+      "readySeconds": 29.2,
+      "peakMbUntilReady": 160.8,
+      "workingSetMbAfter30s": 162.3
+    }
+  ],
+  "over2Gb": {
+    "beforeTheFix": "IOException. 뜨지 않는다",
+    "olderSnapshotAndTheRest": "틱 63360 의 스냅숏만 남기고 2 GB 너머의 47,308 기록을 재생했다. 7,216ms · 최대 60 MB · 해시가 같다",
+    "lastFrameFlippedOrCut": "그 프레임만 버린다. 기록 2,201,669 까지 되살리고 14,266 바이트(자른 것은 9,267)를 버렸다",
+    "earlierFrameFlipped": "2,301,004,368 바이트를 뒤집으면 스냅숏이 담은 구간이어도, 저널만으로 열어도 거절한다"
+  },
+  "damagedHeader": "신원의 길이 3바이트를 망가뜨린 1.8 MB 저널. 고치기 전에는 기록이 없는 파일로 쳐 빈 세계를 열었다. 지금은 거절한다"
+}

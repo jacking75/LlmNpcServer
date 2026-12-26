@@ -136,6 +136,132 @@ public sealed class WorldStorageTests : IDisposable
         Assert.Equal(town.State.Hash(), recovery.State.Hash());
     }
 
+    /// <summary>
+    /// 스냅숏이 담은 구간은 풀지 않지만 검사는 한다. 하지 않으면 스냅숏이 전부 망가져 저널만 남은 날에야
+    /// 저널도 진작 망가져 있었다는 것을 안다.
+    /// </summary>
+    [Fact]
+    public void DamageUnderTheSnapshot_StillStopsTheStart()
+    {
+        (Town town, string identity) = Run(_dir, ticks: 600, snapshotAt: 500);
+        Assert.Equal(500, Recover(town, identity).SnapshotTick);
+
+        // 프레임의 마지막 바이트다. 표지·길이·순번은 멀쩡해서 검사합만이 안다.
+        byte[] bytes = File.ReadAllBytes(Journal(_dir));
+        int quarter = bytes.Length / 4;
+        bytes[quarter + bytes.AsSpan(quarter).IndexOf("NPWF"u8) - 1] ^= 0xFF;
+        File.WriteAllBytes(Journal(_dir), bytes);
+
+        Assert.Throws<WorldStorageException>(() => Recover(town, identity));
+    }
+
+    /// <summary>
+    /// 머리말을 쓰다 죽은 파일에는 기록이 없다. 머리말이 망가진 파일에는 있다 — 둘을 같게 보면 그 epoch 이 통째로
+    /// 사라지고 새 세계가 뜬다.
+    /// </summary>
+    [Fact]
+    public void DamagedHeader_IsNotAnEmptyJournal()
+    {
+        (Town town, string identity) = Run(_dir, ticks: 60);
+        byte[] bytes = File.ReadAllBytes(Journal(_dir));
+
+        File.WriteAllBytes(Journal(_dir), bytes[..50]);
+        Assert.NotEmpty(Recover(town, identity).Notes);
+
+        // 신원의 길이가 파일보다 길어진다.
+        (bytes[8], bytes[9], bytes[10]) = (0xFF, 0xFF, 0x7F);
+        File.WriteAllBytes(Journal(_dir), bytes);
+        Assert.Throws<WorldStorageException>(() => Recover(town, identity));
+    }
+
+    // ── 조각으로 읽기 ────────────────────────────────────────────
+
+    /// <summary>기록·길이·표지가 조각의 어디에 걸려도 같은 것을 읽고, 같은 것을 버리고, 같은 것을 거절한다.</summary>
+    [Fact]
+    public void ChunkBoundary_ChangesNothing()
+    {
+        (Town town, string identity) = Run(_dir, ticks: 40);
+        string path = Journal(_dir);
+        byte[] whole = File.ReadAllBytes(path);
+        int lastFrameAt = whole.AsSpan().LastIndexOf("NPWF"u8);
+        long known = town.State.Seq / 2;
+
+        // 마지막 프레임 하나만 온전히 남는다. 그 표지를 놓치면 망가진 것을 끊긴 것으로 읽는다.
+        byte[] damaged = [.. whole];
+        damaged[lastFrameAt - 1] ^= 0xFF;
+
+        foreach (int chunk in (int[])[.. Enumerable.Range(15, 32), 500, 1_000, 5_000, whole.Length])
+        {
+            File.WriteAllBytes(path, whole);
+            Assert.Equal(Bytes(town.Journal), Bytes(Read(chunk, 0, out long torn)));
+            Assert.Equal(0, torn);
+
+            // 이미 아는 순번이 프레임의 끝에도 가운데에도 온다.
+            known++;
+            List<WorldRecord> rest = Read(chunk, known, out _);
+            Assert.InRange(rest[0].Seq, 2, known + 1);
+            Assert.Equal(Bytes(town.Journal.Skip((int)rest[0].Seq - 1)), Bytes(rest));
+
+            File.WriteAllBytes(path, whole[..^1]);
+            List<WorldRecord> cut = Read(chunk, 0, out torn);
+            Assert.Equal(whole.Length - 1 - lastFrameAt, torn);
+            Assert.Equal(Bytes(town.Journal.Take(cut.Count)), Bytes(cut));
+
+            File.WriteAllBytes(path, damaged);
+            Assert.Throws<WorldStorageException>(() => Read(chunk, 0, out _));
+            Assert.Throws<WorldStorageException>(() => Read(chunk, town.State.Seq, out _));
+        }
+
+        List<WorldRecord> Read(int chunk, long after, out long torn)
+        {
+            using JournalReader journal = JournalReader.Open(path, identity, chunk)!;
+            List<WorldRecord> records = [.. journal.Records(after)];
+            torn = journal.TornBytes;
+            return records;
+        }
+    }
+
+    /// <summary>
+    /// 저널은 지우지 않아 끝없이 자란다. 다시 뜨는 메모리가 그것을 따라가면 며칠 돌린 세계가 어느 날 뜨지 못한다
+    /// (60 MB 에서 700 MB 를 썼고 2 GB 를 넘으면 열지 못했다).
+    /// </summary>
+    [Fact]
+    public void Reading_DoesNotCostTheLengthOfTheJournal()
+    {
+        (Town town, string identity) = Run(_dir, ticks: 600);
+        string path = Path.Combine(_dir, "long.wal");
+        byte[][] frames = [.. town.Journal.Chunk(200).Select(JournalFile.Frame)];
+
+        using (FileStream file = File.Create(path))
+        {
+            file.Write(JournalFile.Header(identity, 1, 1));
+
+            for (int i = 0; i < 40; i++)
+            {
+                foreach (byte[] frame in frames)
+                {
+                    file.Write(frame);
+                }
+            }
+        }
+
+        long budget = new FileInfo(path).Length / 4;
+        Assert.InRange(Allocated(journal => Assert.Empty(journal.Records(after: town.State.Seq))), 1, budget);
+        Assert.InRange(Allocated(journal => Assert.Equal(1, journal.Records(after: 0).First().Seq)), 1, budget);
+
+        long Allocated(Action<JournalReader> read)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+
+            using (JournalReader journal = JournalReader.Open(path, identity)!)
+            {
+                read(journal);
+            }
+
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
     // ── 남의 것 ──────────────────────────────────────────────────
 
     [Fact]
@@ -269,6 +395,8 @@ public sealed class WorldStorageTests : IDisposable
     // ── 도우미 ───────────────────────────────────────────────────
 
     private static string Identity(Town town) => town.Def.IdentityOf(town.State.Residents, Town.TimeScale);
+
+    private static byte[] Bytes(IEnumerable<WorldRecord> records) => JournalFile.Frame([.. records]);
 
     private static string Journal(string dir) => Directory.GetFiles(dir, "journal-*.wal").Order(StringComparer.Ordinal).Last();
 

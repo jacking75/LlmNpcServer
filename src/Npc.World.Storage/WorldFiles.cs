@@ -22,16 +22,19 @@ internal static class Checksum
         return value;
     })];
 
-    public static uint Of(ReadOnlySpan<byte> data)
-    {
-        uint crc = 0xFFFF_FFFFu;
+    /// <summary>이어 셀 때의 처음 값. 다 더한 뒤 뒤집으면 <see cref="Of"/> 와 같다.</summary>
+    public const uint Start = 0xFFFF_FFFFu;
 
+    public static uint Of(ReadOnlySpan<byte> data) => ~Add(Start, data);
+
+    public static uint Add(uint running, ReadOnlySpan<byte> data)
+    {
         foreach (byte b in data)
         {
-            crc = s_table[(crc ^ b) & 0xFF] ^ (crc >> 8);
+            running = s_table[(running ^ b) & 0xFF] ^ (running >> 8);
         }
 
-        return ~crc;
+        return running;
     }
 }
 
@@ -87,115 +90,7 @@ internal static class JournalFile
         return bytes;
     }
 
-    /// <summary>읽은 저널.</summary>
-    public sealed record Contents(int Epoch, long FirstSeq, List<WorldRecord> Records, int TornBytes);
-
-    /// <summary>
-    /// 저널을 읽는다. 끝에서 끊긴 프레임은 확정된 적이 없으므로 버리고 바이트 수만 알린다.
-    /// <b>그 뒤에 온전한 프레임이 더 있으면 끊긴 것이 아니라 망가진 것이다</b> — 확정된 기록을 잃으므로 멈춘다.
-    /// </summary>
-    /// <returns>머리말조차 없으면 null.</returns>
-    public static Contents? Read(string path, string identity)
-    {
-        byte[] bytes = File.ReadAllBytes(path);
-        string name = Path.GetFileName(path);
-
-        using var reader = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8);
-        int epoch;
-        long firstSeq;
-
-        try
-        {
-            if (reader.ReadUInt32() != HeaderMagic)
-            {
-                throw new WorldStorageException($"{name} 은 세계 저널이 아니다.");
-            }
-
-            if (reader.ReadInt32() is var version && version != FormatVersion)
-            {
-                throw new WorldStorageException($"{name} 의 형식 버전 {version} 을 모른다. 아는 것은 {FormatVersion} 이다.");
-            }
-
-            string found = reader.ReadString();
-            epoch = reader.ReadInt32();
-            firstSeq = reader.ReadInt64();
-            int end = (int)reader.BaseStream.Position;
-
-            if (reader.ReadUInt32() != Checksum.Of(bytes.AsSpan(0, end)))
-            {
-                throw new WorldStorageException($"{name} 의 머리말이 망가졌다.");
-            }
-
-            if (found != identity)
-            {
-                throw new WorldStorageException(
-                    $"{name} 은 다른 세계의 저널이다 ({Short(found)} ≠ {Short(identity)}). 정의·마스터데이터·주민·배속 중 하나가 바뀌었다. "
-                    + "이어 가려면 되돌리고, 새로 시작하려면 다른 폴더를 준다.");
-            }
-        }
-        catch (EndOfStreamException)
-        {
-            return null;
-        }
-
-        var records = new List<WorldRecord>();
-        int at = (int)reader.BaseStream.Position;
-
-        while (at < bytes.Length)
-        {
-            if (!TryFrame(bytes, at, out int length))
-            {
-                for (int next = at + 1; next <= bytes.Length - FrameOverhead; next++)
-                {
-                    if (TryFrame(bytes, next, out _))
-                    {
-                        throw new WorldStorageException(
-                            $"{name} 의 {at} 바이트에서 저널이 망가졌고 그 뒤에 온전한 기록이 남아 있다. "
-                            + "확정된 기록을 버리고 진행하지 않는다. 백업에서 되돌린다.");
-                    }
-                }
-
-                return new Contents(epoch, firstSeq, records, bytes.Length - at);
-            }
-
-            using var body = new BinaryReader(new MemoryStream(bytes, at + FrameOverhead, length, writable: false), Encoding.UTF8);
-
-            try
-            {
-                for (int n = body.Read7BitEncodedInt(); n > 0; n--)
-                {
-                    records.Add(WorldRecordCodec.Read(body));
-                }
-            }
-            catch (Exception e) when (e is EndOfStreamException or InvalidDataException or FormatException)
-            {
-                throw new WorldStorageException($"{name} 의 {at} 바이트에 있는 프레임을 풀지 못했다: {e.Message}", e);
-            }
-
-            at += FrameOverhead + length;
-        }
-
-        return new Contents(epoch, firstSeq, records, 0);
-    }
-
     public static string Short(string hash) => hash.Length <= 8 ? hash : hash[..8];
-
-    private static bool TryFrame(byte[] bytes, int at, out int length)
-    {
-        length = 0;
-
-        if (bytes.Length - at < FrameOverhead
-            || BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at)) != FrameMagic)
-        {
-            return false;
-        }
-
-        length = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(at + 4));
-
-        return length > 0 && length <= bytes.Length - at - FrameOverhead
-            && Checksum.Of(bytes.AsSpan(at + FrameOverhead, length))
-                == BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at + 8));
-    }
 }
 
 /// <summary>스냅숏 한 파일(<c>world-&lt;tick&gt;-&lt;seq&gt;.snap</c>). 임시 파일에 다 쓴 뒤 이름을 바꾼다.</summary>

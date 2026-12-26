@@ -11,7 +11,7 @@ namespace Npc.World.Storage;
 /// <param name="TornBytes">끝에서 끊겨 버린 바이트 수. 확정된 적 없는 것이다.</param>
 /// <param name="Notes">건너뛴 파일과 까닭.</param>
 public sealed record WorldRecovery(
-    WorldState State, byte[] Host, long SnapshotTick, int ReplayedRecords, int TornBytes, ImmutableArray<string> Notes)
+    WorldState State, byte[] Host, long SnapshotTick, long ReplayedRecords, long TornBytes, ImmutableArray<string> Notes)
 {
     /// <summary>스냅숏 뒤로 확정된 기록이 하나도 없는가. 그때만 그 틱의 다른 스냅숏과 짝이 맞는다.</summary>
     public bool IsExactlySnapshot => SnapshotTick >= 0 && ReplayedRecords == 0;
@@ -152,23 +152,19 @@ public sealed class FileWorldStore : IWorldStore
             notes.Add($"스냅숏을 건너뛴다 — {damage}");
         }
 
-        int replayed = 0, torn = 0;
+        long replayed = 0, torn = 0;
 
         foreach (string path in Directory.GetFiles(dir, "journal-*.wal").Order(StringComparer.Ordinal))
         {
-            if (JournalFile.Read(path, identity) is not { } journal)
+            using JournalReader? journal = JournalReader.Open(path, identity);
+
+            if (journal is null)
             {
                 notes.Add($"{Path.GetFileName(path)} 는 머리말도 다 쓰지 못했다. 확정된 기록이 없다");
                 continue;
             }
 
-            if (journal.TornBytes > 0)
-            {
-                torn += journal.TornBytes;
-                notes.Add($"{Path.GetFileName(path)} 의 끝 {journal.TornBytes} 바이트는 쓰다 만 것이라 버린다");
-            }
-
-            foreach (WorldRecord record in journal.Records)
+            foreach (WorldRecord record in journal.Records(after: state.Seq))
             {
                 try
                 {
@@ -178,6 +174,12 @@ public sealed class FileWorldStore : IWorldStore
                 {
                     throw new WorldStorageException($"{Path.GetFileName(path)} 를 재생하지 못했다: {e.Message}", e);
                 }
+            }
+
+            if (journal.TornBytes > 0)
+            {
+                torn += journal.TornBytes;
+                notes.Add($"{Path.GetFileName(path)} 의 끝 {journal.TornBytes} 바이트는 쓰다 만 것이라 버린다");
             }
         }
 

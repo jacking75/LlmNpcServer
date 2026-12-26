@@ -20,7 +20,9 @@ public static class ShardMail
 
         foreach (string path in Directory.GetFiles(dir, "journal-*.wal").Order(StringComparer.Ordinal))
         {
-            foreach (WorldRecord record in JournalFile.Read(path, identity)?.Records ?? [])
+            using JournalReader? journal = JournalReader.Open(path, identity);
+
+            foreach (WorldRecord record in journal?.Records(after: last) ?? [])
             {
                 if (record.Seq > last)
                 {

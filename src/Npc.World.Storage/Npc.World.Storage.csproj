@@ -5,4 +5,9 @@
     <ProjectReference Include="..\Npc.World\Npc.World.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 저널을 읽는 조각의 크기를 줄여 경계를 시험한다. -->
+    <InternalsVisibleTo Include="Npc.Tests" />
+  </ItemGroup>
+
 </Project>
