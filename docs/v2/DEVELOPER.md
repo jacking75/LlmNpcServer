@@ -13,3 +13,19 @@
 1. 명령을 받으면 **게임이 판정하고** 결과를 사건으로 돌려준다. 돌려주지 않으면 시간 초과로 실패 처리된다.
 2. 사건을 먼저 넣고 틱을 나중에 알린다.
 3. 명령은 사라질 수 있다고 가정한다. 엔진이 알아서 다음 행동으로 넘어간다.
+
+## 게임서버가 따로 있을 때 — C#
+
+`npc-server` 가 게임서버에 붙는다. 게임서버는 `Npc.Sdk.Sidecar` 로 그 연결을 연다.
+
+```csharp
+await using NpcSidecar npc = NpcSidecar.Listen(new SidecarOptions { Bundle = WorldBundle.Load("bundle.json") });
+
+// 게임 루프에서 0.1초마다
+while (npc.TryReadCommands(buffer, out int count)) { /* 게임이 판정한다 */ }
+npc.Submit(CommandReply.Succeeded(in command, position));
+npc.PublishTick(tick);
+```
+
+번들은 `npc export link-bundle` 이 만든다. 배속(`TimeScale`)은 NPC 서버의 `--time-scale` 과 같게 둔다.
+실행되는 예제와 다른 기계에 둘 때의 설정은 [samples/sidecar_csharp](../../samples/sidecar_csharp/README.md) 에 있다.
