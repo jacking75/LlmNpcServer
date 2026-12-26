@@ -47,6 +47,10 @@ internal static class CompareVerb
         return run;
     }
 
+    /// <summary>해시는 앞 여덟 자만 보인다. 전부는 <c>--json</c> 에 있다.</summary>
+    private static string Short(string? value) =>
+        value is null ? "없음" : value.Length == 64 && value.All(char.IsAsciiHexDigit) ? value[..8] : value;
+
     private static string Render(RunRecord left, RunRecord right, RunComparison comparison)
     {
         var text = new StringBuilder();
@@ -62,7 +66,7 @@ internal static class CompareVerb
 
         foreach (ConditionDifference condition in comparison.Conditions)
         {
-            text.Append($"  {condition.Name}  {condition.Left ?? "없음"} → {condition.Right ?? "없음"}\n");
+            text.Append($"  {condition.Name}  {Short(condition.Left)} → {Short(condition.Right)}\n");
         }
 
         if (comparison.FirstDivergence is not { } first)

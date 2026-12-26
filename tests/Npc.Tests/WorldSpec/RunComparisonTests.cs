@@ -108,6 +108,7 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
         RunComparison comparison = RunComparison.Of(before, after);
 
         Assert.Contains(comparison.Conditions, c => c is { Name: "npcs", Left: "60", Right: "62" });
+        Assert.DoesNotContain(comparison.Conditions, c => c.Name == "serverVersion");
         Assert.Equal(Certainty.Unknown, comparison.FirstDivergence!.Cause.Certainty);
         Assert.Equal(62, comparison.Impact.TotalNpcs);
         Assert.Contains(comparison.Impact.Arrivals, d => d is { Profession: "blacksmith", Name: "smithy" } && d.Right > d.Left);

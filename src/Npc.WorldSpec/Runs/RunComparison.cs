@@ -183,7 +183,7 @@ public sealed record RunComparison(
         Add("worldHash", left.WorldHash, right.WorldHash);
         Add("contentHash", left.ContentHash, right.ContentHash);
         Add("simulationSha256", left.SimulationSha256, right.SimulationSha256);
-        Add("serverVersion", left.ServerVersion, right.ServerVersion);
+        Add("serverVersion", BuildOf(left.ServerVersion), BuildOf(right.ServerVersion));
         Add("seed", Text(left.Seed), Text(right.Seed));
         Add("npcs", Text(left.Npcs), Text(right.Npcs));
         Add("rosterHash", left.RosterHash, right.RosterHash);
@@ -210,6 +210,9 @@ public sealed record RunComparison(
         }
 
         static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        // 판 뒤에는 읽은 세계의 해시(+md.…)가 붙는다. 그대로 견주면 세계만 고쳐도 서버까지 다르다고 말한다.
+        static string BuildOf(string version) => version.Split("+md.")[0];
     }
 
     private static Dictionary<int, List<LinkRow>> ByNpc(ImmutableArray<LinkRow> rows)
