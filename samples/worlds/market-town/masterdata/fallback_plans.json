@@ -31,20 +31,11 @@
           "timeout_s": 600
         },
         {
-          "action": "Farm",
+          "action": "Rest",
           "args": {
-            "crop": "wheat",
-            "count": 10
+            "duration_s": 3600
           },
           "timeout_s": 3600
-        },
-        {
-          "action": "Trade",
-          "args": {
-            "item": "wheat",
-            "amount": 10
-          },
-          "timeout_s": 600
         },
         {
           "action": "MoveTo",
@@ -72,6 +63,20 @@
           "action": "Eat",
           "args": {},
           "timeout_s": 300
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
         }
       ],
       "on_step_fail": "skip",
@@ -130,6 +135,13 @@
           "action": "Eat",
           "args": {},
           "timeout_s": 300
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
         },
         {
           "action": "Rest",
@@ -244,17 +256,10 @@
           "timeout_s": 120
         },
         {
-          "action": "Wait",
-          "args": {
-            "duration_s": 600
-          },
-          "timeout_s": 900
-        },
-        {
           "action": "Trade",
           "args": {
             "item": "bread",
-            "amount": 20
+            "amount": 15
           },
           "timeout_s": 600
         },
@@ -269,6 +274,13 @@
           "action": "Eat",
           "args": {},
           "timeout_s": 300
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
         }
       ],
       "on_step_fail": "skip",

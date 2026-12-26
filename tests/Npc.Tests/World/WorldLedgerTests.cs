@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Nodes;
 using Npc.World;
 
 namespace Npc.Tests.World;
@@ -23,7 +24,12 @@ public sealed class WorldLedgerTests
     [InlineData(3)]
     public void Riot_KeepsTheBooks(int seed)
     {
-        Town town = Town.Open(60);
+        // 일터가 비고 곳간이 남기는 몫이 없어야 운송도 난장판에 낀다.
+        Town town = Town.Open(60, json =>
+        {
+            json["accounts"]![1]!["stock"] = new JsonObject();
+            json["routes"]![0]!["keep"] = 0;
+        });
 
         for (int day = 0; day < 3; day++)
         {
@@ -32,12 +38,10 @@ public sealed class WorldLedgerTests
         }
 
         // 아무 일도 없었으면 위의 단언은 뜻이 없다.
-        foreach (RecordKind kind in (RecordKind[])
+        RecordKind[] expected =
             [RecordKind.WorkSettled, RecordKind.WorkFailed, RecordKind.TradeSettled, RecordKind.TradeFailed,
-             RecordKind.Consumed, RecordKind.ShipmentArrived, RecordKind.Transferred, RecordKind.Shock])
-        {
-            Assert.Contains(town.Journal, r => r.Kind == kind);
-        }
+             RecordKind.Consumed, RecordKind.ShipmentArrived, RecordKind.Transferred, RecordKind.Shock];
+        Assert.Empty(expected.Except(town.Journal.Select(r => r.Kind)));
     }
 
     /// <summary>저널만 재생해도, 저장했다 읽어도 같은 세계다. 그리고 같은 입력은 같은 세계다.</summary>

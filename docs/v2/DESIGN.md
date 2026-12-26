@@ -82,6 +82,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 | `summary.json` | 회차 요약 수치 (`--report <경로>`) | 호스트 |
 | `server.log` | 호스트 표준출력 | `Npc.WorldSpec` |
 | `scenario.jsonl` | 쓴 시나리오의 사본. 원본을 고쳐도 이 회차가 무엇을 겪었는지 남는다 | `Npc.WorldSpec` |
+| `simulation.json` | 독립 세계의 보고서 (`--world-report <경로>`, §10.8). 규칙 파일이 있는 세계에만 있다 | 호스트 |
 
 ## 5. 실행 주체 (결정 D4)
 
@@ -226,8 +227,8 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | `markets[]` | `{account, buyPercent (75), goods: [{item, basePrice, minPrice, maxPrice, targetStock*, maxStepPercent (15)}]}` |
 | `traders[]` | `{profession, sells[], outputPerDay (0)}`. 이 직업은 `sells` 를 팔고 나머지는 산다. `outputPerDay` 는 먼 존의 거친 갱신만 읽는다 |
 | `substitutes[]` | 서로 갈음하는 아이템 묶음 |
-| `routes[]` | `{id, from, to, item, batch*, reorderBelow*, travelMinutes}`. 길 하나에 짐 하나다 |
-| `transfers[]` | `{id, from\|fromProfession, to\|toProfession, coins, keep, everyHours}`. `coins` 가 0 이면 `keep` 을 넘는 만큼 |
+| `routes[]` | `{id, from, to, item, batch*, reorderBelow*, keep* (0), travelMinutes}`. 길 하나에 짐 하나다. `keep` 은 보내는 쪽에 남기는 양이다 |
+| `transfers[]` | `{id, from\|fromProfession, to\|toProfession, coins, keep, everyHours}`. `coins` 가 0 이면 `keep` 을 넘는 만큼. 직업 쪽의 금액은 1인당이고, 계정 쪽의 `keep` 과 계정끼리의 `coins` 는 별표다 |
 | `households` | `{mealHours (12), carryLimit (60)}` |
 | `decisions` | `{rationBelow* (0), rationUrgency (50), panicPercent (1000), relationWeight (5)}` |
 | `social` | `{maxRelations (12), relationTtlDays (14), memoryCapacity (8), memoryTtlDays (7), tradeDelta (3), refusedDelta (-2), talkDelta (2), helpDelta (20), helpThreshold (10), talkCooldownHours (6)}` |
@@ -248,6 +249,12 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 
 거래는 **요청 → 예약 → 확정 또는 실패** 다. 예약은 산 쪽의 통화와 판 쪽의 물건을 묶고, 다음 틱에 확정한다.
 성립하지 않은 까닭(`TradeWhy`)은 기록에 남고 런타임에는 `ActionFailReason` 으로 옮겨 알린다.
+
+사는 사람은 시장과 그 자리의 장사꾼, 그리고 갈음할 물건을 전부 후보로 놓고 점수가 가장 낮은 것을 산다.
+
+- 점수는 **값 ÷ 기준가**(천분율)다. 갈음할 물건에는 25% 를 얹고, 관계가 좋은 장사꾼에게는 `relationWeight` 만큼 깎는다. 값을 그대로 견주면 원래 싼 물건이 늘 이긴다.
+- `carryLimit` 은 살 때는 **그 물건의 소지만**, 거둘 때는 든 것 전부를 센다. 팔 물건을 한가득 든 사람이 끼니를 못 사면 안 된다. 재료를 전부 들고 온 일은 자리를 따지지 않는다.
+- 시장은 `targetStock` 의 두 배까지만 사들인다. 값이 하한에 닿는 양이고, 그 위로 사면 시장의 돈이 한 물건에 묶인다.
 
 ### 10.4 원장의 규칙
 
@@ -275,6 +282,10 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 
 `StopSource`(공급원) · `CloseRoute`(운송로) · `CloseAccount`(시장·일터) · `FocusZone`(관심 존).
 
+배속은 **120 을 권한다.** 상한은 1,200 이지만, 시간대가 바뀌는 때는 NPC 마다 배속과 상관없이 ±300틱 흩어진다. 약 179배속을 넘으면 낮(3시간)이 그 폭보다 짧아져 일부 NPC 가 시간대를 건너뛰고 밤 계획에 머문다.
+
+스텝 실패의 `fallback` 은 그 직업의 `Morning.Peace.Fair` 플랜을 찾는다. 거기에 실패한 계획을 고정해 두면 같은 실패를 되풀이한다. 표본의 주민에게 아침 고정 플랜이 없는 것은 그래서다.
+
 ### 10.7 기록의 인자
 
 `WorldRecord.Args` 의 자리다. 번호와 자리를 바꾸면 저장된 저널을 못 읽는다.
@@ -293,6 +304,20 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | `TierChanged` | 존, 새 등급, 수, 주민… |
 | `RemoteStepped` · `AggregateStepped` | 존, 거른 끼니, 먹은 수, 주민… |
 | `DecisionOpened` · `DecisionClosed` | 요청, (목표 버전, 기한) |
+
+### 10.8 읽기 질의와 보고서
+
+`--world-report <경로>` 는 끝날 때 `npc.world.report/1` 을 쓴다. `npc world test` · `preview` 는 규칙 파일(`world.sim.json`)이 마스터데이터 폴더와 나란히 있으면 `--world` 와 이 보고서를 같이 켠다.
+화면과 보고서는 같은 읽기 모델을 본다.
+
+| 질의 | 보고서의 자리 | 내용 |
+|---|---|---|
+| `/world/status` | `worldId` · `tick` · `epoch` · `seq` · `stateHash` · `fault` · `timing` | 어디까지 왔고 저장이 멀쩡한가. `timing` 은 경제 갱신에 든 벽시계 시간이고 판정에 쓰지 않는다 |
+| `/world/economy` | `economy` · `broken` | 재화마다 초기·생산·소비·폐기·보유, 계정마다 재고, 깨진 규칙 |
+| `/world/series` | `series` | 주기마다 값·재고·생산·소비·거래·거절·굶는 주민 수. 최근 4,096주기 |
+| `/world/ledger` | 없음 | 저널 한 쪽(최대 500줄). 거래에는 견준 후보와 까닭이 붙는다. 최근 32,768줄이고 그 앞은 저널 파일에만 있다 |
+| 없음 | `trips` | 날·직업·장소마다 낸 이동 명령의 수. 원장이 바뀌어도 이것이 그대로면 행동은 안 바뀐 것이다 |
+| 없음 | `refusals` · `groups` | 날·직업·물건·까닭마다 거절의 수, 직업마다 가진 것 |
 
 ## 11. 시나리오 파일
 

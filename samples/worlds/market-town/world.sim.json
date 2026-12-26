@@ -49,7 +49,7 @@
       ],
       "coins": 20000,
       "stock": {
-        "bread": 400,
+        "bread": 800,
         "vegetable": 150
       },
       "capacity": 6000
@@ -57,7 +57,7 @@
     {
       "id": "town_hall",
       "role": "treasury",
-      "coins": 20000
+      "coins": 80000
     }
   ],
   "sources": [
@@ -76,12 +76,21 @@
       "id": "garden_beds",
       "item": "vegetable",
       "places": [
-        "vegetable_garden",
+        "vegetable_garden"
+      ],
+      "stock": 300,
+      "max": 600,
+      "perDay": 1200
+    },
+    {
+      "id": "wild_greens",
+      "item": "vegetable",
+      "places": [
         "wheat_farm"
       ],
       "stock": 600,
       "max": 1500,
-      "perDay": 1500
+      "perDay": 4000
     }
   ],
   "recipes": [
@@ -94,9 +103,9 @@
       "goods": [
         {
           "item": "wheat",
-          "basePrice": 2,
-          "minPrice": 1,
-          "maxPrice": 6,
+          "basePrice": 4,
+          "minPrice": 2,
+          "maxPrice": 12,
           "targetStock": 600
         }
       ]
@@ -109,7 +118,7 @@
           "basePrice": 8,
           "minPrice": 4,
           "maxPrice": 32,
-          "targetStock": 400
+          "targetStock": 800
         },
         {
           "item": "vegetable",
@@ -155,8 +164,9 @@
       "from": "granary",
       "to": "bakery",
       "item": "wheat",
-      "batch": 600,
-      "reorderBelow": 1200,
+      "batch": 300,
+      "reorderBelow": 600,
+      "keep": 400,
       "travelMinutes": 60
     }
   ],
@@ -190,30 +200,51 @@
       "everyHours": 24
     },
     {
+      "id": "villager_dues",
+      "fromProfession": "villager",
+      "to": "town_hall",
+      "keep": 60,
+      "everyHours": 24
+    },
+    {
+      "id": "guard_dues",
+      "fromProfession": "town_guard",
+      "to": "town_hall",
+      "keep": 80,
+      "everyHours": 24
+    },
+    {
+      "id": "granary_dues",
+      "from": "granary",
+      "to": "town_hall",
+      "keep": 20000,
+      "everyHours": 24
+    },
+    {
       "id": "grain_support",
       "from": "town_hall",
       "to": "granary",
-      "coins": 8000,
+      "coins": 12000,
       "everyHours": 24
     },
     {
       "id": "villager_wage",
       "from": "town_hall",
       "toProfession": "villager",
-      "coins": 20,
+      "coins": 35,
       "everyHours": 24
     },
     {
       "id": "guard_wage",
       "from": "town_hall",
       "toProfession": "town_guard",
-      "coins": 20,
+      "coins": 40,
       "everyHours": 24
     }
   ],
   "households": {
     "mealHours": 12,
-    "carryLimit": 60
+    "carryLimit": 30
   },
   "decisions": {
     "rationBelow": 40,

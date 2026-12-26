@@ -184,7 +184,10 @@ public sealed partial class WorldEngine
             int declared = _def.AccountAt(place);
             bool shop = declared >= 0 && _def.Accounts[declared].Role == AccountRole.Workshop;
             int account = shop ? _state.DeclaredAccount(declared) : -1;
-            want = Math.Min(want, room / Math.Max(1, recipe.Outputs.Sum(o => o.Count)));
+
+            // 재료를 전부 들고 온 몫은 자리를 따지지 않는다. 산출물만 세면 밀가루를 한가득 든 제빵사가 영영 못 굽는다.
+            int carried = recipe.Inputs.Min(i => _state.Available(resident, i.Good) / i.Count);
+            want = Math.Min(want, Math.Max(carried, room / Math.Max(1, recipe.Outputs.Sum(o => o.Count))));
 
             if (shop && _state.IsAccountClosed(declared))
             {

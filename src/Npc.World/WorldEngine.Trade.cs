@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Npc.Contracts;
+using Npc.Core.Plan;
 
 namespace Npc.World;
 
@@ -87,10 +88,12 @@ public sealed partial class WorldEngine
             return;
         }
 
-        int price = _state.Price(m);
+        int price = _state.Price(m), basePrice = _def.Markets[m].BasePrice;
         int account = _state.DeclaredAccount(declared);
         int urgency = _state.Urgency(resident, tick);
-        int room = _def.Household.CarryLimit - _state.StockOf(resident);
+
+        // 살 때는 그 물건의 소지만 본다. 팔 물건을 한가득 든 사람이 끼니를 못 사면 안 된다.
+        int room = _def.Household.CarryLimit - _state.Balance(resident, good);
         int affordable = Math.Min(_state.Available(resident, WorldDefinition.Currency) / price, room);
         bool hungry = _state.GoalOf(resident) == Goal.FindFood;
         int stock = _state.Available(account, good);
@@ -99,13 +102,14 @@ public sealed partial class WorldEngine
         TradeWhy why = _state.IsAccountClosed(declared) ? TradeWhy.MarketClosed
             : stock <= 0 ? TradeWhy.OutOfStock
             : stock < _def.Decisions.RationBelow && urgency < _def.Decisions.RationUrgency ? TradeWhy.Rationed
-            : !hungry && (long)price * 100 > (long)_def.Markets[m].BasePrice * _def.Decisions.PanicPercent ? TradeWhy.TooExpensive
+            : !hungry && (long)price * 100 > (long)basePrice * _def.Decisions.PanicPercent ? TradeWhy.TooExpensive
+            : room <= 0 ? TradeWhy.BagFull
             : affordable <= 0 ? TradeWhy.NoCoins
             : TradeWhy.None;
 
-        candidates.Add(new Candidate(good, account, price, Math.Min(amount, Math.Min(stock, affordable)), price * perUnit, why));
+        candidates.Add(new Candidate(good, account, price, Math.Min(amount, Math.Min(stock, affordable)), Cost(price, perUnit, basePrice), why));
 
-        if (why is TradeWhy.MarketClosed or TradeWhy.NoCoins)
+        if (why is TradeWhy.MarketClosed or TradeWhy.NoCoins or TradeWhy.BagFull)
         {
             return;
         }
@@ -136,10 +140,16 @@ public sealed partial class WorldEngine
 
             candidates.Add(new Candidate(
                 good, other, price, Math.Min(amount, Math.Min(surplus - keep, affordable)),
-                price * Math.Max(1, perUnit - (affinity * _def.Decisions.RelationWeight)),
+                Cost(price, Math.Max(1, perUnit - (affinity * _def.Decisions.RelationWeight)), basePrice),
                 refuses ? TradeWhy.SellerKeeps : TradeWhy.None));
         }
     }
+
+    /// <summary>
+    /// 견주는 점수. 평소 값의 몇 천분율인가에 사정을 얹는다. 값 그대로 견주면 원래 싼 물건이 늘 이겨
+    /// 빵을 사러 온 사람이 멀쩡한 빵을 두고 푸성귀를 산다.
+    /// </summary>
+    private static int Cost(int price, int perUnit, int basePrice) => (int)((long)price * perUnit / basePrice);
 
     /// <summary>파는 이가 자기 끼니로 남기는 양.</summary>
     private int Keeps(int resident, int good, long tick) =>
@@ -153,7 +163,14 @@ public sealed partial class WorldEngine
         int account = _state.DeclaredAccount(declared);
         int price = m < 0 ? 0 : Math.Max(1, _state.Price(m) * _def.Markets[m].BuyPercent / 100);
         int held = _state.Available(resident, good) - Keeps(resident, good, tick);
-        int room = _def.Accounts[declared].Capacity - _state.StockOf(account);
+        int room = _def.Accounts[declared].Capacity - _state.StockOf(account) - Arriving(account, good: -1);
+
+        if (m >= 0)
+        {
+            // 값이 하한에 닿는 양(목표의 두 배)까지만 사들인다. 끝없이 사면 넘치는 물건에 시장 돈이 다 묶인다.
+            room = Math.Min(room, (_def.Markets[m].TargetStock * 2) - _state.Balance(account, good) - Arriving(account, good));
+        }
+
         int funds = price == 0 ? 0 : _state.Available(account, WorldDefinition.Currency) / price;
 
         TradeWhy why = m < 0 ? TradeWhy.NotHere
@@ -173,6 +190,23 @@ public sealed partial class WorldEngine
         }
 
         Reserve(resident, correlation, candidate, declared, buying: false, [candidate], buyer: account, seller: resident, tick);
+    }
+
+    /// <summary>예약만 되고 아직 들어오지 않은 양. 같은 틱에 여럿이 팔아도 창고가 넘치지 않게 한다.</summary>
+    private int Arriving(int account, int good)
+    {
+        int sum = 0;
+
+        foreach (int resident in _trading)
+        {
+            if (_state.Open(resident) is { Kind: RecordKind.TradeReserved } op && op.Args[3] == 0
+                && _state.DeclaredAccount(op.Args[2]) == account && (good < 0 || op.Args[0] == good))
+            {
+                sum += op.Args[1];
+            }
+        }
+
+        return sum;
     }
 
     /// <summary>Args: [재화, 수량, 계정, 사는 쪽인가, 값, 후보 수, (재화, 파는 계정, 값, 수량, 점수, 까닭)…]</summary>
@@ -245,7 +279,7 @@ public sealed partial class WorldEngine
     {
         TradeWhy.OutOfStock or TradeWhy.Rationed or TradeWhy.NoCoins or TradeWhy.NothingToSell
             or TradeWhy.MarketNoCoins => ActionFailReason.InsufficientResource,
-        TradeWhy.MarketFull => ActionFailReason.InventoryFull,
+        TradeWhy.MarketFull or TradeWhy.BagFull => ActionFailReason.InventoryFull,
         TradeWhy.NotHere => ActionFailReason.PreconditionFailed,
         _ => ActionFailReason.Rejected,
     };
@@ -393,7 +427,7 @@ public sealed partial class WorldEngine
                 continue;
             }
 
-            int amount = Math.Min(route.Batch, _state.Available(from, route.Good));
+            int amount = Math.Min(route.Batch, _state.Available(from, route.Good) - route.Keep);
 
             if (amount > 0)
             {
@@ -417,7 +451,7 @@ public sealed partial class WorldEngine
             }
 
             int to = _state.DeclaredAccount(route.To), transit = _state.RouteAccount(t);
-            int amount = Math.Min(_state.Balance(transit, route.Good), _def.Accounts[route.To].Capacity - _state.StockOf(to));
+            int amount = Math.Min(_state.Balance(transit, route.Good), _def.Accounts[route.To].Capacity - _state.StockOf(to) - Arriving(to, good: -1));
 
             if (amount > 0)
             {
@@ -470,8 +504,8 @@ public sealed partial class WorldEngine
         int spare = Math.Max(0, _state.Available(from, WorldDefinition.Currency) - transfer.Keep);
         int count = _state.Residents.Length, total = 0;
 
-        // 모자랄 때 늘 같은 사람이 못 받지 않도록 시작점을 회차마다 옮긴다.
-        int start = (int)(tick / transfer.EveryTicks % count);
+        // 모자랄 때 늘 같은 사람이 못 받지 않도록 시작점을 회차마다 흩는다. 한 칸씩 옮기면 끝자리는 몇 달을 굶는다.
+        int start = (int)(PlanHash.Mix((int)(tick / transfer.EveryTicks), count) % (uint)count);
 
         for (int n = 0; n < count && spare >= transfer.Coins; n++)
         {

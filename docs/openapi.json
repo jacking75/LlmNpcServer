@@ -32,6 +32,17 @@
           "state": { "type": "string" }
         }
       },
+      "EconomyView": {
+        "type": "object",
+        "properties": {
+          "tick": { "type": "integer" },
+          "goods": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "markets": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "accounts": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "sources": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "routes": { "$ref": "#/components/schemas/IReadOnlyList`1" }
+        }
+      },
       "HostSnapshot": {
         "type": "object",
         "properties": {
@@ -75,6 +86,15 @@
         "type": "object",
         "properties": {
           "item": { "type": "string" }
+        }
+      },
+      "LedgerPage": {
+        "type": "object",
+        "properties": {
+          "oldest": { "type": "integer" },
+          "last": { "type": "integer" },
+          "next": { "type": "integer" },
+          "entries": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },
       "LinkStats": {
@@ -165,6 +185,14 @@
           "scheduleOffsetMin": { "type": "integer" }
         }
       },
+      "SeriesView": {
+        "type": "object",
+        "properties": {
+          "markets": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "goods": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "points": { "$ref": "#/components/schemas/IReadOnlyList`1" }
+        }
+      },
       "TraceEvent": {
         "type": "object",
         "properties": {
@@ -215,6 +243,25 @@
           "zone": { "type": "integer" },
           "x": { "type": "number" },
           "z": { "type": "number" }
+        }
+      },
+      "WorldStatusView": {
+        "type": "object",
+        "properties": {
+          "worldId": { "type": "string" },
+          "tick": { "type": "integer" },
+          "epoch": { "type": "integer" },
+          "seq": { "type": "integer" },
+          "durableSeq": { "type": "integer" },
+          "start": { "type": "string" },
+          "startTick": { "type": "integer" },
+          "fault": { "type": "string" },
+          "residents": { "type": "integer" },
+          "stateHash": { "type": "string" },
+          "costP50Ms": { "type": "number" },
+          "costP99Ms": { "type": "number" },
+          "costMaxMs": { "type": "number" },
+          "broken": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },
       "WorldZone": {
@@ -283,6 +330,112 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/WorldNpcSnapshot" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/status": {
+      "get": {
+        "operationId": "get_world_status",
+        "summary": "독립 세계의 상태",
+        "description": "확정된 기록 수·상태 해시·깨진 원장 규칙·갱신 비용. --world 로 켰을 때만 있다. 세계의 질의는 틱 경계에서 하나씩 답하고, 밀리면 503 이다.",
+        "security": [{ "adminToken": [] }],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WorldStatusView" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/economy": {
+      "get": {
+        "operationId": "get_world_economy",
+        "summary": "독립 세계의 경제",
+        "description": "재화의 수지·시장의 값과 재고·계정·공급원·운송로.",
+        "security": [{ "adminToken": [] }],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EconomyView" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/series": {
+      "get": {
+        "operationId": "get_world_series",
+        "summary": "경제 주기마다의 값과 재고",
+        "description": "값·재고·생산·소비·거래·굶주린 주민 수. 배열의 차례는 markets·goods 의 이름표와 같다.",
+        "security": [{ "adminToken": [] }],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SeriesView" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/ledger": {
+      "get": {
+        "operationId": "list_world_ledger",
+        "summary": "확정된 원장 기록",
+        "description": "거래의 후보와 까닭이 같이 실린다. cause 를 따라가면 원인이 된 기록이다. oldest 보다 앞의 것은 저널 파일에만 있다.",
+        "security": [{ "adminToken": [] }],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "이 순번 뒤부터. 앞 응답의 next 를 넣는다",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "한 쪽 크기. 1~500, 기본 100",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "npc",
+            "in": "query",
+            "required": false,
+            "description": "NPC 슬롯 첨자. 당사자이거나 상대인 것만",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "기록의 종류. 예: TradeFailed",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LedgerPage" }
               }
             }
           },

@@ -38,9 +38,9 @@ public sealed record MarketGoodDef(
     int Account, int Good, int BasePrice, int MinPrice, int MaxPrice, int TargetStock, int MaxStepPercent,
     int BuyPercent);
 
-/// <summary>계정 사이 운송. 닫으면 새 짐이 떠나지 않는다.</summary>
+/// <summary>계정 사이 운송. 닫으면 새 짐이 떠나지 않는다. <paramref name="Keep"/> 은 보내는 쪽에 늘 남기는 양이다.</summary>
 public sealed record RouteDef(
-    string Id, int From, int To, int Good, int Batch, int ReorderBelow, long TravelTicks);
+    string Id, int From, int To, int Good, int Batch, int ReorderBelow, int Keep, long TravelTicks);
 
 /// <summary>주기 이체. 한쪽은 계정, 한쪽은 직업이거나 계정이다.</summary>
 /// <param name="Coins">1인당 금액. 0 이면 <paramref name="Keep"/> 을 넘는 만큼 전부다.</param>

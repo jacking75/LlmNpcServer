@@ -1,0 +1,40 @@
+using Npc.Host.Api;
+
+namespace Npc.Host.World;
+
+/// <summary>
+/// 독립 세계의 읽기 전용 질의. 세계가 꺼져 있으면 라우트가 없다(404).
+///
+/// 상태는 드라이버 스레드에서만 읽을 수 있어 질문이 틱 끝에 줄을 선다. 줄이 차면 503 이다 —
+/// 화면을 여럿 띄운 것으로 세계가 느려지지 않게 한다.
+/// </summary>
+internal static class WorldRoutes
+{
+    public const string Status = "/world/status";
+    public const string Economy = "/world/economy";
+    public const string Series = "/world/series";
+    public const string Ledger = "/world/ledger";
+
+    /// <summary>라우트를 연다.</summary>
+    public static void MapStandaloneWorld(this WebApplication app, StandaloneWorld? world)
+    {
+        if (world is null)
+        {
+            return;
+        }
+
+        app.MapGet(Status, (CancellationToken ct) => Answer(world, world.Status, ct));
+        app.MapGet(Economy, (CancellationToken ct) => Answer(world, world.Economy, ct));
+        app.MapGet(Series, (CancellationToken ct) => Answer(world, world.Series, ct));
+        app.MapGet(Ledger, (long? after, int? limit, int? npc, string? kind, CancellationToken ct) =>
+            Answer(world, () => world.Ledger(after ?? 0, limit ?? 100, npc, kind), ct));
+    }
+
+    private static async Task<IResult> Answer<T>(StandaloneWorld world, Func<T> read, CancellationToken ct)
+        where T : class =>
+        await world.AskAsync(read, ct) is { } view
+            ? Results.Ok(view)
+            : Results.Json(
+                new { error = "too many questions", limit = StandaloneWorld.MaxQuestions },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+}

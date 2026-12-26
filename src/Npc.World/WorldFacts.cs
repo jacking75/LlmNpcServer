@@ -40,6 +40,9 @@ public enum TradeWhy : byte
 
     /// <summary>예약한 뒤 끊겼다.</summary>
     Cancelled,
+
+    /// <summary>사는 이가 그 물건을 이미 한도까지 들고 있다.</summary>
+    BagFull,
 }
 
 /// <summary>주민의 지금 목표.</summary>

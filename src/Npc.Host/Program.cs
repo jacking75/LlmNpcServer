@@ -351,6 +351,7 @@ app.MapGet("/status", () => host.Snapshot());
 app.MapGet("/metrics", () => host.Metrics.Snapshot());
 app.MapGet(WorldEndpoints.MapRoute, () => world.Map);
 app.MapGet(WorldEndpoints.NpcsRoute, () => world.Npcs());
+app.MapStandaloneWorld(host.World);
 
 // NPC 추적 (T4-21). SoA 배열을 읽기만 하고 값을 복사해 나간다 — 틱 루프를 막지 않는다.
 app.MapGet(NpcTraceEndpoint.Route, (int id) => host.Trace(id));
@@ -1596,6 +1597,11 @@ internal sealed class NpcHost : IAsyncDisposable
             : $"판정: 주의 — {issue}");
 
         World?.Report(log);
+
+        if (World is { } reported && _options.WorldReportPath is { } worldReport)
+        {
+            WorldReport.Write(worldReport, reported);
+        }
 
         if (_options.ReportPath is { } reportPath)
         {

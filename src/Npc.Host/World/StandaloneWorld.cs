@@ -211,6 +211,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
         _engine.Open(StartTick);
         CopyBalances();
+        StartSeries();
         scenario.SkipTo(new Tick(StartTick));
         sim.Authority = this;
     }
@@ -298,6 +299,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
         if (command.Kind == NpcCommandKind.MoveTo)
         {
+            CountTrip(npc, command.TargetPoi.Value, now.Value);
             _retries[npc] = default;
 
             if (Fault is null && State.Open(npc) is { Kind: RecordKind.WorkReserved })
@@ -366,6 +368,11 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
         {
             _engine.Step(now.Value);
             Store(_engine.Drain());
+
+            if (now.Value % _def.PeriodTicks == 0)
+            {
+                SamplePeriod(now.Value);
+            }
 
             if (now.Value % _snapshotEvery == 0)
             {
@@ -465,6 +472,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
                 }
             }
 
+            Publish(record);
             EmitAll(record.Outbox.AsSpan(), now);
 
             if (record.Kind == RecordKind.TierChanged)

@@ -296,7 +296,7 @@ public static class WorldDefinitionParser
 
             foreach ((JsonElement e, string at) in Items(root, "", "routes", required: false))
             {
-                Known(e, at, "id", "from", "to", "item", "batch", "reorderBelow", "travelMinutes");
+                Known(e, at, "id", "from", "to", "item", "batch", "reorderBelow", "keep", "travelMinutes");
 
                 if (Text(e, at, "from") == Text(e, at, "to"))
                 {
@@ -306,7 +306,8 @@ public static class WorldDefinitionParser
                 routes.Add(new RouteDef(
                     Text(e, at, "id"), Account(Text(e, at, "from"), $"{at}/from"), Account(Text(e, at, "to"), $"{at}/to"),
                     Good(Text(e, at, "item"), $"{at}/item"), Scaled(Int(e, at, "batch", null, 1)),
-                    Scaled(Int(e, at, "reorderBelow", null, 1)), Ticks(Int(e, at, "travelMinutes", null, 1))));
+                    Scaled(Int(e, at, "reorderBelow", null, 1)), Scaled(Int(e, at, "keep", 0, 0)),
+                    Ticks(Int(e, at, "travelMinutes", null, 1))));
             }
 
             Unique(routes.Select(r => r.Id), "/routes");
@@ -349,7 +350,7 @@ public static class WorldDefinitionParser
                     fromAccount ? -1 : Profession(Text(e, at, "fromProfession"), $"{at}/fromProfession"),
                     toAccount ? Account(Text(e, at, "to"), $"{at}/to") : -1,
                     toAccount ? -1 : Profession(Text(e, at, "toProfession"), $"{at}/toProfession"),
-                    coins,
+                    fromAccount && toAccount ? Scaled(coins) : coins,
                     fromAccount ? Scaled(Int(e, at, "keep", 0, 0)) : Int(e, at, "keep", 0, 0),
                     Ticks(60L * Int(e, at, "everyHours", 24, 1))));
             }

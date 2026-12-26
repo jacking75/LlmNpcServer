@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "bucket": "villager@Dawn.Peace.Cold",
+  "archetype": "villager",
+  "version": 1,
+  "origin": "Pinned",
+  "plan": {
+    "schema": 1,
+    "goal": "sleep_at_home",
+    "steps": [
+      {
+        "action": "MoveTo",
+        "args": {
+          "poi": "$home"
+        },
+        "timeout_s": 1800
+      },
+      {
+        "action": "Sleep",
+        "args": {
+          "until_time": "Morning"
+        },
+        "timeout_s": 36000
+      }
+    ],
+    "on_step_fail": "fallback",
+    "loop": true
+  }
+}

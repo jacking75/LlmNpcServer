@@ -59,6 +59,7 @@ public static class HostOptionCatalog
 
         new(Group.Observe, "--decisions", "<path>", "플랜 교체·인터럽트·실패의 이유를 기록한다 (jsonl)"),
         new(Group.Observe, "--report", "<path>", "종료 요약을 JSON 으로 쓴다"),
+        new(Group.Observe, "--world-report", "<path>", "독립 세계의 값·재고·이동 기록을 JSON 으로 쓴다"),
         new(Group.Observe, "--prometheus", "", "Prometheus 메트릭 라우트 활성화"),
         new(Group.Observe, "--otlp-endpoint", "<url>", "OpenTelemetry 수집기 주소"),
         new(Group.Observe, "--alarm-webhook", "<url>", "경보 웹훅 주소"),

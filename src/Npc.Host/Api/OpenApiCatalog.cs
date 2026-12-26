@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using Npc.Host.World;
 
 namespace Npc.Host.Api;
 
@@ -89,6 +90,49 @@ internal static class OpenApiCatalog
             "활성 슬롯만 담은 열 배열. 웹 스레드에서 최대 1초에 한 번 만든다.",
             typeof(WorldNpcSnapshot),
             [],
+            Protected: true),
+
+        new ApiRoute(
+            WorldRoutes.Status,
+            "get_world_status",
+            "독립 세계의 상태",
+            "확정된 기록 수·상태 해시·깨진 원장 규칙·갱신 비용. --world 로 켰을 때만 있다. "
+            + "세계의 질의는 틱 경계에서 하나씩 답하고, 밀리면 503 이다.",
+            typeof(WorldStatusView),
+            [],
+            Protected: true),
+
+        new ApiRoute(
+            WorldRoutes.Economy,
+            "get_world_economy",
+            "독립 세계의 경제",
+            "재화의 수지·시장의 값과 재고·계정·공급원·운송로.",
+            typeof(EconomyView),
+            [],
+            Protected: true),
+
+        new ApiRoute(
+            WorldRoutes.Series,
+            "get_world_series",
+            "경제 주기마다의 값과 재고",
+            "값·재고·생산·소비·거래·굶주린 주민 수. 배열의 차례는 markets·goods 의 이름표와 같다.",
+            typeof(SeriesView),
+            [],
+            Protected: true),
+
+        new ApiRoute(
+            WorldRoutes.Ledger,
+            "list_world_ledger",
+            "확정된 원장 기록",
+            "거래의 후보와 까닭이 같이 실린다. cause 를 따라가면 원인이 된 기록이다. "
+            + "oldest 보다 앞의 것은 저널 파일에만 있다.",
+            typeof(LedgerPage),
+            [
+                new ApiParameter("after", "integer", "이 순번 뒤부터. 앞 응답의 next 를 넣는다"),
+                new ApiParameter("limit", "integer", "한 쪽 크기. 1~500, 기본 100"),
+                new ApiParameter("npc", "integer", "NPC 슬롯 첨자. 당사자이거나 상대인 것만"),
+                new ApiParameter("kind", "string", "기록의 종류. 예: TradeFailed"),
+            ],
             Protected: true),
 
         new ApiRoute(

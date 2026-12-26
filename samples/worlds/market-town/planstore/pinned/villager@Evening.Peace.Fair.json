@@ -56,20 +56,6 @@
           "duration_s": 3600
         },
         "timeout_s": 3600
-      },
-      {
-        "action": "Rest",
-        "args": {
-          "duration_s": 3600
-        },
-        "timeout_s": 3600
-      },
-      {
-        "action": "Rest",
-        "args": {
-          "duration_s": 3600
-        },
-        "timeout_s": 3600
       }
     ],
     "on_step_fail": "fallback",

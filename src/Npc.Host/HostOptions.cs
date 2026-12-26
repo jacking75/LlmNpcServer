@@ -396,6 +396,9 @@ public sealed record HostOptions
     /// <summary>독립 세계의 저널과 스냅숏 폴더. null 이면 메모리에만 두고 끝나면 사라진다.</summary>
     public string? WorldState { get; init; }
 
+    /// <summary>끝난 회차의 세계 보고서(<c>npc.world.report/1</c>)를 쓸 자리.</summary>
+    public string? WorldReportPath { get; init; }
+
     /// <summary>복원 정책 (A-01). 기본 <c>auto</c>.</summary>
     public RestoreMode Restore { get; init; } = RestoreMode.Auto;
 
@@ -677,9 +680,9 @@ public sealed record HostOptions
 
             world = found;
         }
-        else if (WorldState is not null)
+        else if (WorldState is not null || WorldReportPath is not null)
         {
-            error = "--world-state 는 --world 와 같이 쓴다.";
+            error = "--world-state 와 --world-report 는 --world 와 같이 쓴다.";
             return false;
         }
 
@@ -715,6 +718,7 @@ public sealed record HostOptions
             ReportPath = ReportPath is { } report ? ToRepoAbsolute(report) : null,
             World = world,
             WorldState = WorldState is { } worldState ? ToRepoAbsolute(worldState) : null,
+            WorldReportPath = WorldReportPath is { } worldReport ? ToRepoAbsolute(worldReport) : null,
 
             // 두 스냅숏이 같은 폴더에 있어야 짝이 갈라지지 않는다. 다른 회차의 ./state 를 집어 오는 일도 없다.
             SnapshotDir = WorldState is { } paired ? Path.Combine(ToRepoAbsolute(paired), "runtime") : SnapshotDir,
@@ -1200,6 +1204,16 @@ public sealed record HostOptions
                     }
 
                     result = result with { WorldState = worldState };
+                    break;
+
+                case "--world-report":
+                    if (!TryValue(args, ref i, arg, out string? worldReport, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { WorldReportPath = worldReport };
                     break;
 
                 case "--memory-ttl-days":
