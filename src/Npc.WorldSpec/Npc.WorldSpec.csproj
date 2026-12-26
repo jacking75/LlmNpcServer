@@ -9,4 +9,9 @@
     <ProjectReference Include="..\Npc.MasterData\Npc.MasterData.csproj" />
   </ItemGroup>
 
+  <!-- 개념 지도의 원문은 문서 하나다. CLI 와 Studio 는 어셈블리에 담긴 같은 글자를 보여 준다. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\v2\CONCEPTS.md" LogicalName="Npc.WorldSpec.concepts.md" />
+  </ItemGroup>
+
 </Project>
