@@ -34,6 +34,9 @@ npc world unpack MyVillage.npcworld D:\worlds\MyVillage   # 옮긴 기계에서
 | 살아 있는지 본다 | `/healthz/live` · `/healthz/ready` · `/healthz/startup`, 수치는 `/metrics/prometheus` |
 | 컨테이너 | `deploy/Dockerfile` · `deploy/compose.yaml` · `deploy/k8s/` |
 
+- **`--decisions` 는 오래 도는 회차에 켜지 않는다.** LLM 을 켠 5,000명에서 하루 26 GB 로 자랐다(이탈 재계획의 간격을 넣기 전 빌드). 파일을 나누거나 지우지 않는다.
+- **콘솔 로그에 회전을 건다.** 서버는 제 로그를 나누거나 지우지 않는다. 컨테이너는 로그 드라이버의 크기 상한을 준다.
+
 옵션 전체는 [옵션 표](../host_options.md), 비밀의 목록과 바꾸는 법은 [시크릿](../security/secrets.md)에 있다. Studio 와 MCP 는 편집 도구다. 운영 서버에 띄우지 않는다.
 
 ## 독립 세계의 저장
