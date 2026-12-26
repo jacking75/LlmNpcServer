@@ -47,7 +47,8 @@ out/cpp/mini_gs bundle.json 7010 60
 | 컴파일러 | 상태 |
 |---|---|
 | clang 22 (`zig c++`, x86_64-windows-gnu) | 골든 벡터 · 실제 `npc-server` 와 적합성 키트 연결 확인 |
-| MSVC · g++ | **미실시** |
+| MSVC 14.44 (VS 2022 Build Tools, `/std:c++17 /W4 /WX`) | 골든 벡터 · 적합성 키트 합격(전투는 확인 못 함) · 실제 `npc-server` 연결과 재시작 뒤 재접속 확인 |
+| g++ | **미실시** |
 | CMake 로 빌드 | **미실시** (위 확인은 컴파일러를 직접 불렀다) |
 
 `include/npc/npc_wire.h` 는 `docs/wire/reference/npc_wire.h` 의 사본이다. 원본을 고치고 복사한다.

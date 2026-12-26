@@ -242,10 +242,15 @@ struct SidecarStats {
 // 환경변수 NPC_LINK_SECRET 의 hex 64자. 없으면 비어 있다.
 inline std::vector<std::uint8_t> secret_from_environment() {
 #ifdef _MSC_VER
-#pragma warning(suppress : 4996)
-#endif
+    // MSVC 는 getenv 를 쓰면 경고한다(C4996). 경고를 오류로 다루는 게임에서도 빌드되어야 한다.
+    char* raw = nullptr;
+    std::size_t length = 0;
+    const std::string hex = _dupenv_s(&raw, &length, "NPC_LINK_SECRET") == 0 && raw ? raw : "";
+    std::free(raw);
+#else
     const char* raw = std::getenv("NPC_LINK_SECRET");
     const std::string hex = raw ? raw : "";
+#endif
     if (hex.empty()) return {};
     if (hex.size() != 64 || hex.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
         throw std::runtime_error("NPC_LINK_SECRET 는 hex 64자여야 한다");
