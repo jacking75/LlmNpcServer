@@ -60,12 +60,14 @@ public sealed record RunImpact(
 /// <param name="Conditions">다른 조건. 세계 · 서버 판 · 시드가 앞에 온다.</param>
 /// <param name="FirstDivergence">처음 갈라진 곳. 같으면 null.</param>
 /// <param name="Impact">영향.</param>
+/// <param name="Economy">값과 재고의 차이. 둘 다 독립 세계의 회차가 아니면 null.</param>
 public sealed record RunComparison(
     bool Same,
     bool Comparable,
     ImmutableArray<ConditionDifference> Conditions,
     RunDivergence? FirstDivergence,
-    RunImpact Impact)
+    RunImpact Impact,
+    EconomyComparison? Economy)
 {
     /// <summary>먼저 달라진 NPC 를 몇 명까지 싣는가.</summary>
     private const int ShownNpcs = 10;
@@ -116,7 +118,8 @@ public sealed record RunComparison(
                 Differences(leftSummary, rightSummary, p => p.Arrivals),
                 Differences(leftSummary, rightSummary, p => p.Actions),
                 Differences(leftSummary, rightSummary, p => p.Failures),
-                EventDifferences(leftRows, rightRows)));
+                EventDifferences(leftRows, rightRows)),
+            EconomyComparison.Of(left, right));
     }
 
     /// <summary>한 NPC 가 처음 갈라진 곳. 그 NPC 의 하루가 같으면 null.</summary>
@@ -140,6 +143,7 @@ public sealed record RunComparison(
         // 앞의 셋이 다르면 나머지 비교의 뜻이 달라진다. 그래서 먼저 말한다.
         Add("worldHash", left.WorldHash, right.WorldHash);
         Add("contentHash", left.ContentHash, right.ContentHash);
+        Add("simulationSha256", left.SimulationSha256, right.SimulationSha256);
         Add("serverVersion", left.ServerVersion, right.ServerVersion);
         Add("seed", Text(left.Seed), Text(right.Seed));
         Add("npcs", Text(left.Npcs), Text(right.Npcs));
@@ -158,7 +162,7 @@ public sealed record RunComparison(
 
         return differences.ToImmutable();
 
-        void Add(string name, string a, string b)
+        void Add(string name, string? a, string? b)
         {
             if (a != b)
             {
@@ -248,6 +252,8 @@ public sealed record RunComparison(
     /// <summary>원인을 찾을 수 있는 두 회차.</summary>
     private sealed class Pair(RunEvidence left, RunEvidence right, bool comparable)
     {
+        private readonly RunShock? _shock = comparable ? RunShock.Between(left.Run, right.Run) : null;
+
         public RunDivergence? FirstOf(IReadOnlyList<LinkRow> leftRows, IReadOnlyList<LinkRow> rightRows)
         {
             int index = MismatchIndex(leftRows, rightRows);
@@ -273,7 +279,7 @@ public sealed record RunComparison(
                 npc == 0 ? null : left.Run.Names.Of(npc),
                 View(left, leftRow),
                 View(right, rightRow),
-                found.Cause ?? RunCause.Unexplained(comparable
+                found.Cause ?? _shock?.CauseOf(tick) ?? RunCause.Unexplained(comparable
                     ? "이 차이를 일으킨 사건이 두 회차의 기록에 없다."
                     : "세계 · 서버 · 시드 같은 조건이 달라 어느 것 때문인지 가를 수 없다."));
         }

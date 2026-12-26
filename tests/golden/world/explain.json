@@ -66,6 +66,44 @@
     "cause": "ClosePlace"
   },
   "certainty": "confirmed",
+  "trade": {
+    "seq": 10592,
+    "tick": 20090,
+    "kind": "TradeFailed",
+    "cause": 0,
+    "npc": 211,
+    "other": null,
+    "place": "market",
+    "correlation": 22018,
+    "why": "Rationed",
+    "good": "bread",
+    "amount": 1,
+    "postings": [
+      {
+        "account": "npc:211",
+        "good": "coin",
+        "amount": -6
+      }
+    ],
+    "candidates": [
+      {
+        "good": "bread",
+        "seller": "market",
+        "price": 23,
+        "amount": 0,
+        "cost": 2875,
+        "why": "Rationed"
+      },
+      {
+        "good": "vegetable",
+        "seller": "market",
+        "price": 5,
+        "amount": 0,
+        "cost": 1041,
+        "why": "NoCoins"
+      }
+    ]
+  },
   "decisions": [
     {
       "decisionId": "d-000049",

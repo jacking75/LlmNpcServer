@@ -85,8 +85,51 @@ internal static class CompareVerb
         Append(text, "실패", impact.Failures);
         Append(text, "사건", impact.Events);
 
+        if (comparison.Economy is { Shifts.IsEmpty: false } economy)
+        {
+            Append(text, economy, RunTimeline.TicksPerDay(left.Manifest));
+        }
+
         return text.ToString().TrimEnd();
     }
+
+    private static void Append(StringBuilder text, EconomyComparison economy, long ticksPerDay)
+    {
+        text.Append("\n경제  먼저 달라진 순서다. 순서이지 인과의 증명이 아니다\n");
+
+        if (economy.Shock is { } shock)
+        {
+            text.Append($"  {shock.AtTick}틱  {shock.Line ?? $"{shock.Directive} {shock.Target}"}\n");
+        }
+
+        foreach (EconomyShift shift in economy.Shifts)
+        {
+            text.Append($"  {shift.First.Tick}틱  {NameOf(shift)}  {shift.First.Left} → {shift.First.Right}");
+            text.Append($" · 가장 클 때 {shift.Largest.Left} → {shift.Largest.Right} ({shift.Largest.Tick}틱)");
+            text.Append(shift.Last.Left == shift.Last.Right ? " · 끝에는 같다\n" : $" · 끝 {shift.Last.Left} → {shift.Last.Right}\n");
+        }
+
+        text.Append("  날마다 (왼쪽 → 오른쪽)\n");
+
+        foreach ((EconomyDay a, EconomyDay b) in economy.LeftDays.Zip(economy.RightDays))
+        {
+            string markets = string.Join(" · ", a.Markets.Join(
+                b.Markets, m => m.Market, m => m.Market, (x, y) => $"{x.Market} 값 {x.Price} → {y.Price}"));
+            text.Append($"    {(a.Day * ticksPerDay) + 1}틱부터  {markets} · 거절 {a.Refused} → {b.Refused} · 굶은 주민 {a.Hungry} → {b.Hungry}\n");
+        }
+    }
+
+    private static string NameOf(EconomyShift shift) => shift.What switch
+    {
+        "price" => $"{shift.Subject} 값",
+        "stock" => $"{shift.Subject} 재고",
+        "produced" => $"{shift.Subject} 생산",
+        "consumed" => $"{shift.Subject} 소비",
+        "trades" => "성립한 거래",
+        "refused" => "성립하지 않은 거래",
+        "hungry" => "굶은 주민",
+        _ => shift.What,
+    };
 
     private static string Text(RunRowView? row) => row is null
         ? "대응하는 기록이 없다"

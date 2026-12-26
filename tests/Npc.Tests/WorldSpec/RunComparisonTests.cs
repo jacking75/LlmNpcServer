@@ -222,7 +222,8 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
         Assert.False(File.Exists(Path.Combine(copy, RunFiles.Manifest)));
     }
 
-    private static void AssertShape(string golden, params string[] args)
+    /// <summary>명령의 <c>--json</c> 이 골든과 같은 모양인가.</summary>
+    internal static void AssertShape(string golden, params string[] args)
     {
         (int code, string output, string error) = DiagnosticCatalogTests.Run(args);
 

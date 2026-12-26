@@ -56,6 +56,10 @@ public sealed record ExplainedDivergence(string Against, long FirstTick, string 
 public sealed record ExplainedLink(string DecisionId, long Tick, string Kind, string Cause);
 
 /// <summary>결정 하나의 설명. 필드는 <c>docs/v2/DESIGN.md</c> §7 의 계약이다.</summary>
+/// <param name="Trade">
+/// 이 명령이 부른 거래의 원장 줄. 견준 후보마다 값과 재고와 까닭이 있다. <paramref name="Candidates"/> 와 달리
+/// <b>세계가 그 순간에 실제로 견준 것이다</b>. 거래가 아니었거나 원장이 없는 회차면 null.
+/// </param>
 public sealed record DecisionExplanation(
     string DecisionId,
     string NpcId,
@@ -72,7 +76,8 @@ public sealed record DecisionExplanation(
     ExplainedResult? Result,
     ImmutableArray<ExplainedLink> Chain,
     ExplainedDivergence? Divergence,
-    Certainty Certainty);
+    Certainty Certainty,
+    LedgerEntry? Trade = null);
 
 /// <summary>
 /// 결정 기록과 링크 기록을 이어 한 결정을 설명한다. 없는 것은 null 이나 <c>unknown</c> 이고 짐작으로 채우지 않는다.
@@ -147,7 +152,8 @@ public static class DecisionExplainer
             ResultOf(run, command),
             [.. chain.Skip(1).Select(LinkTo)],
             divergence is null ? null : new ExplainedDivergence(against!.Name, divergence.Tick, divergence.Cause.Kind),
-            cause.Certainty);
+            cause.Certainty,
+            command is { } sent ? run.Ledger?.TradeOf(instance.Id, sent.Correlation) : null);
     }
 
     private static ExplainedLink LinkTo(DecisionRow decision) =>

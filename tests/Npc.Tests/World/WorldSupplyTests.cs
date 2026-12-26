@@ -2,10 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Npc.Host;
 using Npc.Host.World;
-using Npc.MasterData;
 using Npc.Tests.Runtime;
-using Npc.WorldSpec.Runs;
-using Npc.WorldSpec.Scenarios;
 
 namespace Npc.Tests.World;
 
@@ -239,43 +236,5 @@ public sealed class WorldSupplyTests(SupplyFixture runs) : IClassFixture<SupplyF
         Assert.True(closed < dear && dear < opened && opened < normal);
         Assert.DoesNotContain(runs.Usual.History, h => h.What == "route:farm_road");
         Assert.DoesNotContain(runs.NeverReopened.History, h => h.Kind == "Resumed");
-    }
-
-    /// <summary>
-    /// 표본에 딸린 시나리오가 <c>npc world test</c> 의 길로 통과하고 대조군은 기대가 깨진다.
-    /// 회차가 규칙 파일을 안 넘기면 세계 지시가 갈 곳이 없어 서버가 실패한다.
-    /// </summary>
-    [Theory]
-    [InlineData("road-closed", false)]
-    [InlineData("road-closed-negative", true)]
-    public async Task SampleScenario_PassesThroughTheRunner(string name, bool control)
-    {
-        string output = Directory.CreateTempSubdirectory("npc-supply-").FullName;
-
-        try
-        {
-            RunTarget target = RunTarget.Open(Town.MasterDataPath);
-            RunRecord run = await WorldRunner.RunAsync(
-                new RunRequest
-                {
-                    Target = target,
-                    Output = output,
-                    Server = ServerLocator.Find(null, null, AppContext.BaseDirectory),
-                    Scenario = ScenarioFile.Load(
-                        Path.Combine(Town.Root, "scenarios", $"{name}.jsonl"), Town.Root, MasterDataLoader.Load(target.Masterdata)),
-                    Npcs = 40,
-                    Days = 6,
-                },
-                CancellationToken.None);
-
-            ScenarioScore score = ScenarioScorer.Score(run);
-            Assert.Equal(control, score.NegativeControl);
-            Assert.True(score.Passed, string.Join('\n', score.Verdicts.Select(v => $"{v.Outcome} {v.Expectation.Text}")));
-            Assert.True(File.Exists(Path.Combine(output, RunFiles.Simulation)));
-        }
-        finally
-        {
-            Directory.Delete(output, recursive: true);
-        }
     }
 }

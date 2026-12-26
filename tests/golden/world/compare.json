@@ -118,5 +118,159 @@
         "right": 1
       }
     ]
+  },
+  "economy": {
+    "shock": {
+      "directive": "CloseRoute",
+      "target": "farm_road",
+      "atTick": 14400,
+      "untilTick": 28800,
+      "line": "{\"at_tick\": 14400, \"world\": \"CloseRoute\", \"target\": \"farm_road\", \"until_tick\": 28800}"
+    },
+    "shifts": [
+      {
+        "what": "consumed",
+        "subject": "flour",
+        "first": {
+          "tick": 14700,
+          "left": 20,
+          "right": 0
+        },
+        "largest": {
+          "tick": 24000,
+          "left": 40,
+          "right": 0
+        },
+        "last": {
+          "tick": 43200,
+          "left": 0,
+          "right": 4
+        }
+      }
+    ],
+    "leftDays": [
+      {
+        "day": 0,
+        "markets": [
+          {
+            "market": "granary/wheat",
+            "price": 6,
+            "lowestStock": 40
+          },
+          {
+            "market": "market/bread",
+            "price": 4,
+            "lowestStock": 92
+          },
+          {
+            "market": "market/vegetable",
+            "price": 3,
+            "lowestStock": 3
+          }
+        ],
+        "goods": [
+          {
+            "good": "coin",
+            "produced": 0,
+            "consumed": 0
+          },
+          {
+            "good": "wheat",
+            "produced": 360,
+            "consumed": 459
+          },
+          {
+            "good": "flour",
+            "produced": 306,
+            "consumed": 316
+          },
+          {
+            "good": "bread",
+            "produced": 474,
+            "consumed": 513
+          },
+          {
+            "good": "vegetable",
+            "produced": 520,
+            "consumed": 323
+          }
+        ],
+        "trades": 677,
+        "refused": 388,
+        "hungry": 0
+      }
+    ],
+    "rightDays": [
+      {
+        "day": 0,
+        "markets": [
+          {
+            "market": "granary/wheat",
+            "price": 6,
+            "lowestStock": 40
+          },
+          {
+            "market": "market/bread",
+            "price": 4,
+            "lowestStock": 92
+          },
+          {
+            "market": "market/vegetable",
+            "price": 3,
+            "lowestStock": 3
+          }
+        ],
+        "goods": [
+          {
+            "good": "coin",
+            "produced": 0,
+            "consumed": 0
+          },
+          {
+            "good": "wheat",
+            "produced": 360,
+            "consumed": 459
+          },
+          {
+            "good": "flour",
+            "produced": 306,
+            "consumed": 316
+          },
+          {
+            "good": "bread",
+            "produced": 474,
+            "consumed": 513
+          },
+          {
+            "good": "vegetable",
+            "produced": 520,
+            "consumed": 323
+          }
+        ],
+        "trades": 677,
+        "refused": 388,
+        "hungry": 0
+      }
+    ],
+    "trips": [
+      {
+        "day": 3,
+        "profession": "villager",
+        "name": "vegetable_garden",
+        "why": null,
+        "left": 60,
+        "right": 121
+      }
+    ],
+    "refusals": [
+      {
+        "day": 3,
+        "profession": "farmer",
+        "name": "wheat",
+        "why": "MarketFull",
+        "left": 0,
+        "right": 138
+      }
+    ]
   }
 }

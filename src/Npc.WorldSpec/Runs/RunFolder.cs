@@ -29,8 +29,11 @@ public static class RunFiles
     /// <summary>독립 세계의 보고서(<c>npc.world.report/1</c>). 규칙 파일이 있는 세계에만 있다.</summary>
     public const string Simulation = "simulation.json";
 
+    /// <summary>독립 세계의 원장(<c>npc.world.ledger/1</c>). 서버가 보고서 이름에서 만든다.</summary>
+    public const string Ledger = "simulation.ledger.jsonl";
+
     /// <summary>전부. 다시 쓸 때 지우는 것도 이것뿐이다.</summary>
-    public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario, Simulation];
+    public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario, Simulation, Ledger];
 }
 
 /// <summary>
@@ -38,6 +41,9 @@ public static class RunFiles
 /// </summary>
 public sealed class RunRecord
 {
+    private readonly Lazy<EconomyReport?> _economy;
+    private readonly Lazy<EconomyLedger?> _ledger;
+
     private RunRecord(
         string folder, RunManifest manifest, LinkLog link, DecisionLog? decisions,
         MasterDataSet data, NpcNames names, ScenarioScript scenario)
@@ -49,6 +55,8 @@ public sealed class RunRecord
         Data = data;
         Names = names;
         Scenario = scenario;
+        _economy = new(() => Optional(RunFiles.Simulation, EconomyReport.Read));
+        _ledger = new(() => Optional(RunFiles.Ledger, EconomyLedger.Read));
     }
 
     /// <summary>폴더.</summary>
@@ -74,6 +82,12 @@ public sealed class RunRecord
 
     /// <summary>회차가 겪은 시나리오. 없으면 빈 것이다.</summary>
     public ScenarioScript Scenario { get; }
+
+    /// <summary>독립 세계의 보고서. 경제 없이 돈 회차면 null.</summary>
+    public EconomyReport? Economy => _economy.Value;
+
+    /// <summary>독립 세계의 원장. 없는 회차면 null. 큰 회차는 뒤의 것만 있다.</summary>
+    public EconomyLedger? Ledger => _ledger.Value;
 
     /// <summary>회차 폴더인가.</summary>
     public static bool IsRunFolder(string folder) => File.Exists(Path.Combine(folder, RunFiles.Manifest));
@@ -154,6 +168,9 @@ public sealed class RunRecord
     /// <summary>장소 이름. 0 이면 null.</summary>
     public string? PlaceOf(ushort poi) =>
         poi == 0 ? null : Data.Pois[new Contracts.PoiId(poi)].Id;
+
+    private T? Optional<T>(string file, Func<string, T> read)
+        where T : class => Path.Combine(Folder, file) is var path && File.Exists(path) ? read(path) : null;
 
     private static WorldSpecException Broken(string message)
     {

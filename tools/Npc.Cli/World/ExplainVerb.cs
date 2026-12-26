@@ -110,6 +110,17 @@ internal static class ExplainVerb
         {
             text.Append("        게임서버 대신 대역이 정한 결과다 (가정 기반). 실제 게임은 다르게 답할 수 있다\n");
         }
+
+        if (e.Trade is { } trade)
+        {
+            text.Append($"거래    {trade.Good} · {trade.Why ?? "성립했다"} · 원장 {trade.Seq}. 세계가 그 순간에 견준 것이다\n");
+
+            foreach (LedgerCandidate offer in trade.Candidates)
+            {
+                text.Append($"        {offer.Good} · {offer.Seller} · 값 {offer.Price} · 살 수 있던 양 {offer.Amount} · 점수 {offer.Cost} · {offer.Why}\n");
+            }
+        }
+
         text.Append($"상태    {string.Join(" · ", e.Facts.Where(f => f.Source == "state").Select(f => f.Fact))}\n");
 
         ExplainedCandidate[] blocked = [.. e.Candidates.Where(c => !c.Allowed)];

@@ -104,6 +104,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 | `server.log` | 호스트 표준출력 | `Npc.WorldSpec` |
 | `scenario.jsonl` | 쓴 시나리오의 사본. 원본을 고쳐도 이 회차가 무엇을 겪었는지 남는다 | `Npc.WorldSpec` |
 | `simulation.json` | 독립 세계의 보고서 (`--world-report <경로>`, §10.8). 규칙 파일이 있는 세계에만 있다 | 호스트 |
+| `simulation.ledger.jsonl` | 독립 세계의 원장. 보고서와 같이 생긴다 (§10.8) | 호스트 |
 
 NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --decisions decisions.jsonl --report summary.json` 으로 돌리면 `run.json` 만 없는 같은 폴더가 된다. `npc world import-run <기록 폴더> <세계 폴더>` 가 조건을 `summary.json` 에서 읽어 `run.json` 을 더한다. 나머지 파일은 고치지 않는다. 기록이 모자라거나 `contentHash` 가 그 세계의 것과 다르면 들이지 않는다(`W651`).
 
@@ -187,6 +188,7 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `chosen` | `PlanSwap` · `FailPolicy` · `Interrupt` 만 있다. 실패와 버킷 변경은 고른 것이 아니라 겪은 것이라 null 이다. `target` 은 실제로 나간 명령의 장소다 |
 | `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null. `certainty` 는 게임서버나 독립 세계가 답했으면 `confirmed`, 대역이 답했으면 `assumed` 다 |
 | `divergence` | `--against` 를 준 때만. 그 회차와 이 NPC 가 처음 갈라진 곳 |
+| `trade` | 그 명령이 부른 거래의 원장 줄. `candidates` 는 **세계가 그 순간에 실제로 견준 것**이라 값 때문인지 재고 때문인지 돈 때문인지 나온다. 독립 세계의 회차에만 있다 |
 | `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 마지막 것을 설명한다 |
 
 `npc world compare <회차> <회차>`(`npc.world.compare/1`)
@@ -198,8 +200,11 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `comparable` | 시나리오만 다른가. 아니면 **원인을 말하지 않는다** — 어느 조건 때문인지 가를 수 없다 |
 | `firstDivergence` | `link.jsonl` 이 처음 달라진 틱의 두 줄과 `cause`. 상관 ID 와 시퀀스는 앞의 차이에 밀려 달라지므로 견주지 않는다 |
 | `impact` | 하루가 달라진 NPC 수, 먼저 달라진 NPC, 직업별 도착 · 행동 · 실패의 차, 구역 사건의 차 |
+| `economy` | 둘 다 독립 세계의 회차일 때만. `shock`(하나만 다른 세계 지시) · `shifts`(달라진 값 · 재고 · 생산 · 소비 · 거래 · 굶은 주민. 먼저 달라진 순서) · `leftDays` · `rightDays` · `trips` · `refusals`. 날은 틱 0 부터 센다 |
 
 원인은 **그 회차의 시나리오에만 있는 줄**이 그 이벤트를 일으켰을 때만 `confirmed` 다. 두 회차에 다 있는 줄이거나 근거 이벤트 · 부모 결정이 기록에 없으면 `unknown` 이고 "설명 불가" 와 까닭을 적는다. 시기가 맞는다는 이유로 원인을 짓지 않는다.
+
+독립 세계의 지시(`CloseRoute` 등)는 이벤트를 남기지 않는다. 두 회차에서 **다른 것이 그 지시 하나뿐이고** 갈라진 곳이 그 뒤면 그 줄을 원인으로 대고 `assumed` 라고 적는다 — 같은 입력은 같은 결과를 내므로 남은 차이는 거기서 왔다. 다른 지시가 둘 이상이면 가를 수 없어 `unknown` 이다. `shifts` 의 차례는 시간 순서이고 인과의 증명이 아니다.
 
 ## 8. Embedded 공개 API (V2-202)
 
@@ -371,9 +376,11 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | `/world/decisions` | 없음 | 사거나 못 사거나 나눠 받은 결정마다 견준 후보·관계·까닭, 그리고 그 물건의 공급 사슬에서 그때 멈춰 있던 곳. 원인일 수 있는 것이지 증명은 아니다 |
 | `/world/residents/{npc}` | 없음 | 주민 하나의 처리 등급·목표·가진 것·관계·기억. 없는 번호면 404 |
 | 없음 | `social` | 관계 줄의 수와 한 사람의 최대, 날마다의 대화와 나눔, 세력 사이의 평판 |
-| `/world/ledger` | 없음 | 저널 한 쪽(최대 500줄). 거래에는 견준 후보와 까닭이 붙는다. 최근 32,768줄이고 그 앞은 저널 파일에만 있다 |
+| `/world/ledger` | `simulation.ledger.jsonl` | 저널 한 쪽(최대 500줄). 거래에는 견준 후보와 까닭이 붙는다. 최근 32,768줄이고 그 앞은 저널 파일에만 있다 |
 | 없음 | `trips` | 날·직업·장소마다 낸 이동 명령의 수. 원장이 바뀌어도 이것이 그대로면 행동은 안 바뀐 것이다 |
 | 없음 | `refusals` · `groups` | 날·직업·물건·까닭마다 거절의 수, 직업마다 가진 것 |
+
+원장 파일(`npc.world.ledger/1`)은 보고서 경로의 확장자를 `.ledger.jsonl` 로 바꾼 자리에 쓴다. 첫 줄은 `{schema, oldest, last}` 이고 나머지는 `/world/ledger` 의 한 줄과 같다. `oldest` 가 1 보다 크면 앞이 잘린 큰 회차다.
 
 ### 10.9 관계 · 기억 · 역사
 

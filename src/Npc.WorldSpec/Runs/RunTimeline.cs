@@ -62,6 +62,14 @@ public static class RunTimeline
         })];
     }
 
+    /// <summary>게임 하루의 틱 수.</summary>
+    public static long TicksPerDay(RunManifest manifest)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+
+        return 24L * 60 * 60 * 10 / manifest.TimeScale;
+    }
+
     /// <summary>그 틱의 게임 시각.</summary>
     /// <param name="manifest">회차의 조건.</param>
     /// <param name="tick">틱.</param>
