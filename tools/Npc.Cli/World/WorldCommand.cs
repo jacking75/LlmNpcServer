@@ -119,22 +119,10 @@ public static class WorldCommand
         {
             return verb.Run(context);
         }
-        catch (WorldSpecException e)
+        catch (Exception e) when (context.Diagnostics.TryAdd(e))
         {
-            context.Diagnostics.AddRange(e.Diagnostics);
+            return context.Complete(ok: false);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            context.Diagnostics.Error("W602", string.Empty, e.Message);
-        }
-        catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException
-            or KeyNotFoundException or System.Text.Json.JsonException)
-        {
-            // 여기까지 온 것은 선언의 잘못으로 설명하지 못한 것이다. 사용자 탓으로 돌리지 않는다.
-            context.Diagnostics.Error("W900", string.Empty, $"{e.GetType().Name}: {e.Message}");
-        }
-
-        return context.Complete(ok: false);
     }
 
     private static WorldContext? Parse(WorldVerb verb, CliContext cli, TextWriter error)

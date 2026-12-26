@@ -39,6 +39,34 @@ public sealed class DiagnosticBag
         _items.AddRange(diagnostics);
     }
 
+    /// <summary>
+    /// 도중에 난 예외를 진단으로 옮긴다. CLI · Studio · MCP 가 같은 실패에 같은 코드를 내게 여기 한 번만 둔다.
+    /// </summary>
+    /// <param name="exception">잡은 예외.</param>
+    /// <returns>옮겼으면 true. false 면 우리가 아는 실패가 아니니 다시 던진다.</returns>
+    public bool TryAdd(Exception exception)
+    {
+        switch (exception)
+        {
+            case WorldSpecException known:
+                AddRange(known.Diagnostics);
+                return true;
+
+            case IOException or UnauthorizedAccessException:
+                Error("W602", string.Empty, exception.Message);
+                return true;
+
+            case InvalidDataException or InvalidOperationException or ArgumentException
+                or KeyNotFoundException or System.Text.Json.JsonException:
+                // 여기까지 온 것은 선언의 잘못으로 설명하지 못한 것이다. 사용자 탓으로 돌리지 않는다.
+                Error("W900", string.Empty, $"{exception.GetType().Name}: {exception.Message}");
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
     /// <summary>실패가 있으면 던진다.</summary>
     public void ThrowIfErrors()
     {
