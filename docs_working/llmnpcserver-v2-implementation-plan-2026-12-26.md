@@ -43,7 +43,7 @@
 - [ ] V2-109: no-LLM 격리 Preview 및 What-if 시나리오 실행. 같은 초기 state/seed에서 normal day vs POI 폐쇄/경로 불가 조건, 실제 runtime 결과, 안전한 임시 저장 경로.
 - [ ] V2-110: 예상-실제 결과 Compare·결정 설명 계약, 원인/결과 이벤트 및 첫 분기점, 설명 불가 상태. 예측·검수 U07~U09의 정상/negative control과 무영향 검증.
 - [ ] V2-111 (보충): 시나리오 형식 확장(기대·게임 대역 지시)과 `world test`·`world replay`. 기대가 0건이거나 아무것도 실행하지 않은 회차는 실패, negative control 은 "틀려야 통과". U05 의 담당이다 (§5.6).
-- [ ] V2-112 (보충): WorldSpec 진단 코드 체계, `--json` 출력 봉투, 종료 코드 규약과 golden fixture 드리프트 테스트. 기존 `FixHints` 와 한 체계로 잇는다 (§5.5).
+- [x] V2-112 (보충): WorldSpec 진단 코드 체계, `--json` 출력 봉투, 종료 코드 규약과 golden fixture 드리프트 테스트. 기존 `FixHints` 와 한 체계로 잇는다 (§5.5). — **완료 2026-12-26 14:24 KST** · `src/Npc.WorldSpec/Diagnostics/` · `docs/v2/DIAGNOSTICS.md`(생성물) · `tests/Npc.Tests/WorldSpec/DiagnosticCatalogTests.cs` · `tests/golden/world/envelope.json`. 코드 구간에 W6xx(실행·산출물)를 더했다
 - [ ] V2-113 (보충): 에이전트 팩(`docs/llm/` SKILL·RECIPES, `AGENTS.md` 포인터)에 world 워크플로 추가, `tests/agent-bench` 과제로 측정 (§8).
 - [ ] V2-114 (보충 · 결정 D2): 2단 플래그. 코어 플래그 25개는 빌드 고정으로 두고, 나머지는 세계의 `world_flags.json` 에서 실행 시 읽는다. 예제 마을의 콘텐츠 해시·프리픽스 SHA·리플레이가 변경 전과 같아야 한다 (§2.2).
 - [ ] V2-115 (보충 · 결정 D11): 사용자 정의 액션. 세계 선언의 액션 정의를 `actions.json` 으로 컴파일한다. 40개 상한, 코어 액션 이름 보존, 게임 대역과 4단 검증이 새 액션을 데이터만으로 처리하는지 확인 (§5.3).

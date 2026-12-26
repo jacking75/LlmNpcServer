@@ -82,7 +82,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 진단 한 건은 `code` · `severity` · `pointer` · `message` · `hint` · `related` 다. `--json` 이면 표준출력에 봉투 하나만 낸다: `{ "schema": "npc.world.<명령>/1", "ok": bool, "diagnostics": [], … }`. 사람용 문장은 표준오류로 간다. 종료 코드는 0(성공) · 1(검사 실패) · 2(인자 오류)다.
 
-코드 구간은 `W1xx` 구문 · `W2xx` 참조 · `W3xx` v1 의 선 · `W4xx` 의미 · `W5xx` 미지원 · `W9xx` 컴파일러 결함이다. 사전 문서 `docs/v2/DIAGNOSTICS.md` 는 생성물이다.
+코드 구간은 `W1xx` 구문 · `W2xx` 참조 · `W3xx` v1 의 선 · `W4xx` 의미 · `W5xx` 미지원 · `W6xx` 실행·산출물(서버를 못 찾음, 낡은 생성물, 회차 실패) · `W9xx` 컴파일러 결함이다. 사전의 원천은 `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` 이고 문서 `docs/v2/DIAGNOSTICS.md` 는 `npc world codes --out` 이 만드는 생성물이다. `npc world` 의 하위 명령은 `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄로 더한다.
 
 ## 7. 결정 기록 (결정 D5)
 

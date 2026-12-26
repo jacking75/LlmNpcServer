@@ -62,6 +62,9 @@ public static class Program
                  [--bucket <키> --verdict accept|edit|reject --reason 1..4
                   --plan <파일> --note "…" --minutes N]   비대화 판정 (--apply 로 저장)
 
+        세계 선언 (v2)
+          world <명령>                   world.json 하나로 세계를 만들고 실행한다. 목록은 `npc world help`
+
         옵션
           --masterdata <dir>   기본 ./masterdata
           --planstore <dir>    기본 ./planstore
@@ -139,6 +142,7 @@ public static class Program
             "pin" => PinCommand.Run(ctx),
             "review" => Review.ReviewCommand.Run(ctx),
             "perf" => PerfCommand.Run(ctx),
+            "world" => World.WorldCommand.Run(ctx, error),
 
             // 의존 태스크가 없다. "지원하지 않는다" 와 "아직 없다" 는 다른 말이라 구별해 낸다.
             "serve" => Pending(error, command, "Npc.Host 읽기 전용 질의 API"),

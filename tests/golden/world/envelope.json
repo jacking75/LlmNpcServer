@@ -1,0 +1,25 @@
+{
+  "schema": "npc.world.validate/1",
+  "ok": false,
+  "diagnostics": [
+    {
+      "code": "W601",
+      "severity": "error",
+      "pointer": "/professions/0/workplace",
+      "message": "본문 \"인용\"",
+      "hint": "고칠 일.",
+      "related": [
+        "docs/v2/DESIGN.md"
+      ]
+    },
+    {
+      "code": "W602",
+      "severity": "warning",
+      "pointer": "",
+      "message": "경고 본문",
+      "hint": "볼 일.",
+      "related": []
+    }
+  ],
+  "worldId": "my-village"
+}
