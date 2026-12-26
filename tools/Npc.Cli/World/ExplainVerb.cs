@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npc.WorldSpec;
 using Npc.WorldSpec.Diagnostics;
+using Npc.WorldSpec.Overview;
 using Npc.WorldSpec.Runs;
 
 namespace Npc.Cli.World;
@@ -16,10 +17,19 @@ internal static class ExplainVerb
 
     public static int Run(WorldContext context)
     {
+        if (context.Has("--overview"))
+        {
+            return Overview(context);
+        }
+
+        if (context.Positional.IsEmpty)
+        {
+            return context.BadUsage("설명할 회차 폴더나 세계 폴더를 준다. 개념 지도는 --overview 로 본다.");
+        }
+
         if (context.Option("--npc") is not { } npc)
         {
-            context.Error.WriteLine("누구의 결정인지 --npc <이름> 으로 준다. 예: --npc blacksmith_02");
-            return Program.BadUsage;
+            return context.BadUsage("누구의 결정인지 --npc <이름> 으로 준다. 예: --npc blacksmith_02");
         }
 
         RunRecord run = RunRecord.Open(FolderOf(context.Positional[0]));
@@ -44,6 +54,18 @@ internal static class ExplainVerb
         payload["decisions"] = JsonSerializer.SerializeToNode(decisions, WorldEnvelope.Json);
 
         return context.Complete(payload, Render(run, explanation, context.Option("--decision") is null ? decisions : []));
+    }
+
+    /// <summary>개념 지도와 선언에 쓰는 이름. 세계도 회차도 필요 없다.</summary>
+    private static int Overview(WorldContext context)
+    {
+        var payload = new JsonObject
+        {
+            ["overview"] = ConceptMap.Markdown,
+            ["aliases"] = JsonSerializer.SerializeToNode(ConceptMap.Aliases, WorldEnvelope.Json),
+        };
+
+        return context.Complete(payload, $"{ConceptMap.Markdown.TrimEnd()}\n\n{ConceptMap.RenderAliases()}");
     }
 
     /// <summary>회차 폴더면 그대로, 세계 폴더면 <c>reports/</c> 에서 마지막에 끝난 회차다.</summary>

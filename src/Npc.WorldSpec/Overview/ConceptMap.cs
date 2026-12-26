@@ -1,4 +1,7 @@
+using System.Collections.Immutable;
 using System.Reflection;
+using System.Text;
+using Npc.WorldSpec.Compile;
 
 namespace Npc.WorldSpec.Overview;
 
@@ -15,6 +18,37 @@ public static class ConceptMap
 
     /// <summary>그림만. 화면 머리에 놓을 때 쓴다.</summary>
     public static string Diagram { get; } = Between(Markdown, "```text\n", "\n```");
+
+    /// <summary>
+    /// 선언의 이름과 엔진 이름의 대응. <b>컴파일러가 쓰는 표에서 뽑는다</b> — 문서에 옮겨 적으면
+    /// 별칭을 더할 때마다 어긋난다.
+    /// </summary>
+    public static ImmutableArray<AliasEntry> Aliases { get; } =
+    [
+        .. AliasRegistry.Places.Select(p => new AliasEntry("place", p.Kind, p.Type.ToString(), p.Grants)),
+        .. AliasRegistry.Actions.Select(a => new AliasEntry("action", a.Alias, a.Action, null)),
+        .. AliasRegistry.Steps.Select(s => new AliasEntry(
+            "step", s.Alias, s.Action, string.Join(", ", s.Args.Select(a => $"{a.Name}={a.Value}")))),
+    ];
+
+    /// <summary>사람이 터미널에서 읽는 별칭 표.</summary>
+    public static string RenderAliases()
+    {
+        var text = new StringBuilder("## world.json 에 쓰는 이름\n");
+
+        foreach ((string kind, string title) in
+            new[] { ("place", "장소 (kind)"), ("action", "행동 (allowedActions)"), ("step", "짧은 단계 (fallback)") })
+        {
+            text.Append($"\n{title}\n");
+
+            foreach (AliasEntry entry in Aliases.Where(a => a.Kind == kind))
+            {
+                text.Append($"  {entry.Name,-14} {entry.Engine,-12} {entry.Detail}".TrimEnd()).Append('\n');
+            }
+        }
+
+        return text.ToString().TrimEnd();
+    }
 
     private static string Read()
     {
@@ -34,3 +68,10 @@ public static class ConceptMap
         return text[start..end];
     }
 }
+
+/// <summary>선언에 쓰는 이름 하나.</summary>
+/// <param name="Kind"><c>place</c> · <c>action</c> · <c>step</c>.</param>
+/// <param name="Name">선언의 이름.</param>
+/// <param name="Engine">엔진의 이름.</param>
+/// <param name="Detail">장소면 거기 있는 동안 서는 상태, 단계면 채워 넣는 인자.</param>
+public readonly record struct AliasEntry(string Kind, string Name, string Engine, string? Detail);
