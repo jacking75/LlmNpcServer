@@ -52,6 +52,12 @@ public static class WorldCompiler
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(bag);
 
+        if (source.Document.Import is not null)
+        {
+            bag.Error("W607", "/import", "v1 에서 들여온 세계다. 선언에서 만들 것이 없다.", line: source.LineOf("/import"));
+            return null;
+        }
+
         if (existing is not null && existing.Preset != PresetBase.Ref)
         {
             bag.Error("W110", string.Empty,

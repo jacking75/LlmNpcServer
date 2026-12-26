@@ -43,7 +43,7 @@ MyVillage/
   reports/conformance/          `world conformance` 의 마지막 보고서. 회차 폴더가 아니다
 ```
 
-v1 에서 들여온 세계는 원천이 `masterdata/` 다. `world.json` 에 `"import": { "kind": "v1", "masterdata": "masterdata", "planstore": "planstore" }` 만 적고, 생성물 폴더를 만들지 않는다.
+v1 에서 들여온 세계는 원천이 `masterdata/` 다. `world.json` 에 `world`(이름·씨앗·시간)와 `"import": { "kind": "v1", "masterdata": "masterdata", "planstore": "planstore" }` 만 적고, 생성물 폴더와 잠금을 만들지 않는다 — 번호는 마스터데이터 파일에 있다. 경로는 `world.json` 기준이고 폴더 밖을 가리켜도 된다(`import-v1 --reference`). `npc world build` 는 검사만 한다.
 
 NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith_02`). 순번은 그 직업 안에서 인스턴스 id 오름차순이고 1 부터다. NPC 를 받는 명령은 이 이름과 숫자 id 를 다 받는다.
 

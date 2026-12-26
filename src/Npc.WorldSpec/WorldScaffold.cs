@@ -47,9 +47,8 @@ public static partial class WorldScaffold
 
         string root = Path.GetFullPath(directory);
 
-        if (File.Exists(root) || (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(e => Path.GetFileName(e) != ".git")))
+        if (!CanCreate(root, bag))
         {
-            bag.Error("W605", string.Empty, $"이미 파일이 있는 곳이다: {root}");
             return null;
         }
 
@@ -85,8 +84,21 @@ public static partial class WorldScaffold
         return [.. files.Select(f => f.Name)];
     }
 
+    /// <summary>새 세계를 둘 수 있는 자리인가. 이미 있는 파일을 덮거나 섞지 않는다.</summary>
+    internal static bool CanCreate(string root, DiagnosticBag bag)
+    {
+        if (!File.Exists(root)
+            && (!Directory.Exists(root) || Directory.EnumerateFileSystemEntries(root).All(e => Path.GetFileName(e) == ".git")))
+        {
+            return true;
+        }
+
+        bag.Error("W605", string.Empty, $"이미 파일이 있는 곳이다: {root}");
+        return false;
+    }
+
     /// <summary>폴더 이름을 세계 id 로. <c>MyVillage</c> → <c>my-village</c>.</summary>
-    private static string IdOf(string root)
+    internal static string IdOf(string root)
     {
         string words = WordBreak().Replace(Path.GetFileName(Path.TrimEndingDirectorySeparator(root)), "$1-$2").ToLowerInvariant();
         string id = NotIdentifier().Replace(words, "-").Trim('-');

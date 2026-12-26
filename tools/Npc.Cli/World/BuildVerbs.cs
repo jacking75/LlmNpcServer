@@ -26,6 +26,11 @@ internal static class BuildVerbs
     /// <summary>폴더에 쓰지 않고 끝까지 컴파일해 본다.</summary>
     public static int Validate(WorldContext context)
     {
+        if (ImportedWorld.Is(context.Positional[0]))
+        {
+            return Imported(context);
+        }
+
         if (WorldCompiler.Compile(context.Positional[0], context.Diagnostics) is not { } world)
         {
             return context.Complete(ok: false);
@@ -41,10 +46,24 @@ internal static class BuildVerbs
             $"맞다 — {world.Source.Document.World.Id} · NPC {world.Source.Document.Population} · 직업 {world.Source.Document.Professions.Length} · 장소 {world.Data.Pois.Count}");
     }
 
+    /// <summary>들여온 v1 세계. 만들 것이 없으므로 검사만 한다.</summary>
+    private static int Imported(WorldContext context) =>
+        ImportedWorld.Check(context.Positional[0], context.Diagnostics) is not { } manifest
+            ? context.Complete(ok: false)
+            : context.Complete(
+                new JsonObject { ["manifest"] = JsonSerializer.SerializeToNode(manifest, WorldEnvelope.Json) },
+                $"맞다 — {manifest.WorldId} · NPC {manifest.Npcs} · 콘텐츠 해시 {manifest.ContentHash[..12]}\n"
+                + $"들여온 v1 세계라 따로 만들 것이 없다. 원천은 {manifest.Masterdata} 다.");
+
     /// <summary>생성물을 만든다.</summary>
     public static int Build(WorldContext context)
     {
         string directory = context.Positional[0];
+
+        if (ImportedWorld.Is(directory))
+        {
+            return Imported(context);
+        }
 
         if (WorldBuilder.Build(directory, context.Diagnostics) is not { } build)
         {

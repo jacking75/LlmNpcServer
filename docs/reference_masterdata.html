@@ -809,7 +809,7 @@ HARD RULES
           <tr><td>2단 플래그</td><td><span class="badge ok">구현됨</span></td><td>엔진이 이름으로 읽는 코어 플래그 25개는 빌드 고정이고, 나머지는 세계의 <code>world_flags.json</code> 에서 기동 시 읽는다. 64비트 한도와 번호 규칙은 그대로다. 전문은 §02 에 있다</td></tr>
           <tr><td>사용자 정의 액션</td><td><span class="badge warn">예정</span></td><td>세계 선언의 액션을 <code>actions.json</code> 으로 컴파일한다. 내장 액션과 합쳐 40개 상한, 명령은 기존 12종 안에서 고른다</td></tr>
           <tr><td>파생물 생성</td><td><span class="badge ok">구현됨</span></td><td><code>npc_instances.json</code>·<code>poi_distances.bin</code> 의 생성기는 <code>Npc.MasterData.Authoring</code> 에 있다. <code>npc world build</code> 가 프로세스 안에서 부르므로 SDK 없는 배포에서도 만들고, <code>tools/gen_*.cs</code> 는 같은 코드를 부르는 껍질이다. 거리표의 한 변은 POI 수가 아니라 가장 큰 <code>code</code> 다</td></tr>
-          <tr><td>v1 가져오기</td><td><span class="badge warn">예정</span></td><td>기존 폴더를 복사하거나 참조만 한다. <code>code</code>·<code>bit</code>·콘텐츠 해시·프리픽스 SHA 가 원본과 같다</td></tr>
+          <tr><td>v1 가져오기</td><td><span class="badge ok">구현됨</span></td><td><code>npc world import-v1</code> 이 기존 폴더를 복사하거나(기본) 가리키기만 한다(<code>--reference</code>). 파일을 바이트까지 그대로 두므로 <code>code</code>·<code>bit</code>·콘텐츠 해시·프리픽스 SHA 가 원본과 같고 구운 플랜도 그대로 맞는다. 원본은 읽기만 한다</td></tr>
         </tbody>
       </table></div>
     </section>

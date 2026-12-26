@@ -31,6 +31,14 @@ public static class WorldBuilder
     {
         ArgumentException.ThrowIfNullOrEmpty(worldDirectory);
 
+        if (ImportedWorld.Is(worldDirectory))
+        {
+            // 원천이 v1 파일 자체다. 만들 것이 없고, 맞는지만 본다.
+            return ImportedWorld.Check(worldDirectory, bag) is { } imported
+                ? new WorldBuild(imported, [], imported.Plans.Fallback * WorldCompiler.BucketsPerProfession)
+                : null;
+        }
+
         return WorldCompiler.Compile(worldDirectory, bag) is { } world ? Commit(worldDirectory, world) : null;
     }
 
@@ -48,6 +56,11 @@ public static class WorldBuilder
         {
             bag.Error("W100", string.Empty, $"{spec} 가 없다.");
             return null;
+        }
+
+        if (ImportedWorld.Is(worldDirectory))
+        {
+            return ImportedWorld.Check(worldDirectory, bag);
         }
 
         string path = Path.Combine(GeneratedOf(worldDirectory), WorldManifest.FileName);
@@ -112,7 +125,8 @@ public static class WorldBuilder
             Planstore = Directory.Exists(Path.Combine(generated, PlanstoreFolder)) ? PlanstoreFolder : null,
             StructuralHash = world.Data.StructuralHash,
             ContentHash = world.Data.ContentHash,
-            Plans = CountPlans(Path.Combine(generated, PlanstoreFolder), world),
+            Plans = CountPlans(
+                Path.Combine(generated, PlanstoreFolder), world.Data.ContentHash, world.Source.Document.Professions.Length),
             Artifacts = world.Files.ToImmutableSortedDictionary(
                 f => f.Key, f => WorldManifest.Sha256(f.Value), StringComparer.Ordinal),
         };
@@ -175,7 +189,7 @@ public static class WorldBuilder
     /// <summary>
     /// 플랜을 센다. 구워 둔 플랜은 <b>지금 콘텐츠 해시로 구운 것만</b> 센다 — 세계를 고치면 옛 플랜은 맞지 않는다.
     /// </summary>
-    private static PlanCounts CountPlans(string planstore, CompiledWorld world)
+    internal static PlanCounts CountPlans(string? planstore, string contentHash, int professions)
     {
         int generated = 0;
 
@@ -186,14 +200,14 @@ public static class WorldBuilder
                 using JsonDocument json = JsonDocument.Parse(File.ReadAllText(manifest));
 
                 if (json.RootElement.TryGetProperty("masterdata_hash", out JsonElement hash)
-                    && hash.GetString() == world.Data.ContentHash)
+                    && hash.GetString() == contentHash)
                 {
                     generated += Count(Path.Combine(Path.GetDirectoryName(manifest)!, "plans"));
                 }
             }
         }
 
-        return new PlanCounts(Count(Path.Combine(planstore, "pinned")), generated, world.Source.Document.Professions.Length);
+        return new PlanCounts(planstore is null ? 0 : Count(Path.Combine(planstore, "pinned")), generated, professions);
 
         static int Count(string directory) =>
             Directory.Exists(directory) ? Directory.EnumerateFiles(directory, "*.json", SearchOption.AllDirectories).Count() : 0;

@@ -124,7 +124,7 @@ internal static class RunVerb
     {
         string generated = WorldBuilder.GeneratedOf(directory);
         string state = Path.Combine(directory, WorldFolder.State);
-        string planstore = Path.Combine(generated, manifest.Planstore ?? "planstore");
+        string planstore = manifest.Planstore is { } plans ? Path.Combine(generated, plans) : Path.Combine(state, "planstore");
         var arguments = ImmutableArray.CreateBuilder<string>();
 
         // 폴더가 없으면 서버가 위로 올라가며 남의 플랜 스토어를 찾아 쓴다.

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Npc.WorldSpec;
+using Npc.WorldSpec.Compile;
 using Npc.WorldSpec.Diagnostics;
 using Npc.WorldSpec.Locking;
 
@@ -18,6 +19,12 @@ internal static class RenameVerb
         {
             context.Error.WriteLine($"모르는 갈래: {key} (쓸 수 있는 것: {string.Join(" · ", WorldLock.SectionKeys)})");
             return Program.BadUsage;
+        }
+
+        if (ImportedWorld.Is(folder))
+        {
+            context.Diagnostics.Error("W607", "/import", "v1 에서 들여온 세계다. 이름은 마스터데이터 파일에 있다.");
+            return context.Complete();
         }
 
         if (WorldLock.Load(folder) is not { } worldLock)

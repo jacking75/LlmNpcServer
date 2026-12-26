@@ -282,6 +282,16 @@ public static class DiagnosticCatalog
             "새 세계를 만들 수 없다",
             "비어 있는 폴더 이름을 준다. 이미 있는 세계는 `world.json` 을 고친다.");
 
+        Add("W606",
+            "들여온 v1 마스터데이터를 쓸 수 없다",
+            "`world.json` 이 아니라 그 폴더의 파일을 고친다. `npc validate --masterdata <폴더>` 가 같은 검사를 하고, "
+            + "규칙마다 고치는 법은 `docs/llm/VALIDATION.md` 에 있다.",
+            "docs/llm/VALIDATION.md");
+
+        Add("W607",
+            "들여온 v1 세계에는 없는 명령이다",
+            "번호와 이름이 마스터데이터 파일에 있다. 그 파일을 고치고 `npc diff --semantic` · `npc validate` 를 쓴다.");
+
         Add("W650",
             "회차가 끝까지 돌지 않았다",
             "메시지에 붙은 서버의 마지막 출력을 본다. 전체는 회차 폴더의 `server.log` 에 있다. "

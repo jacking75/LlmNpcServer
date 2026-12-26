@@ -72,7 +72,7 @@ internal sealed class WorldResolver
 
     private ResolvedWorld Run(WorldLock @lock)
     {
-        CheckUnsupported();
+        CheckUnsupported(_source, _bag);
         CheckRegions();
         CheckStates();
         CheckPlaces();
@@ -89,13 +89,15 @@ internal sealed class WorldResolver
 
     // ---------------------------------------------------------------- 구역 · 상태 · 장소
 
-    private void CheckUnsupported()
+    /// <summary>아직 없는 기능을 켰는가. 들여온 v1 세계도 같은 목록을 본다.</summary>
+    internal static void CheckUnsupported(WorldSource source, DiagnosticBag bag)
     {
         foreach ((string code, string name, Func<SimulationSpec, bool> enabled) in s_unsupported)
         {
-            if (enabled(_doc.Simulation))
+            if (enabled(source.Document.Simulation))
             {
-                Error(code, $"/simulation/{name}", $"`simulation.{name}` 은 아직 없다.");
+                string pointer = $"/simulation/{name}";
+                bag.Error(code, pointer, $"`simulation.{name}` 은 아직 없다.", line: source.LineOf(pointer));
             }
         }
     }
