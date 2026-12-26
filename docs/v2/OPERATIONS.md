@@ -40,6 +40,8 @@ npc world unpack MyVillage.npcworld D:\worlds\MyVillage   # 옮긴 기계에서
 
 - 상태 폴더는 한 프로세스만 연다. 두 번째는 뜨지 않는다.
 - **저널은 지워지지 않고 계속 자란다.** 표본 마을 1,000명이 게임 하루에 약 2.8 MB 였다. 디스크 여유를 경보로 건다.
+- **저널 파일 하나가 2 GB 를 넘으면 그 세계는 다시 뜨지 않는다.** 스냅숏이 있어도 그렇다. 다시 띄울 때마다 새 파일을 여니, 그 전에 정상으로 닫고 다시 띄운다. 파일 크기를 경보로 건다. 아직 고치지 않은 한계다.
+- 다시 띄울 때의 메모리도 저널을 따라 는다. 60 MB 에서 최대 644~717 MB 였다(새 세계는 134 MB). 메모리 한도를 빠듯하게 주면 돌 때는 멀쩡하다가 다시 뜨지 못한다. 표는 [저장소](WORLD_STORAGE.md) §3.
 - 백업은 서버를 멈춘 뒤 폴더를 통째로 복사한다. 돌고 있는 폴더의 복사는 시험하지 않았다.
 - 디스크가 고장나면 거래와 생산이 전부 거절되고 경보가 한 번 난다. 고치고 다시 띄우면 확정된 곳부터 잇는다.
 - 저널 중간이 망가지면 뜨지 않는다. 백업에서 되돌린다. 고장마다 하는 일은 [저장소](WORLD_STORAGE.md) §4.
@@ -105,6 +107,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | 독립 세계의 경제가 NPC 틱에 주는 영향 | `docs/measurements/v2/world_cost.csv` | `WorldCostLoadTests` (`Load`) |
 | 둘로 나눈 세계의 하루 | `docs/measurements/v2/world_shards.json` | 옵션이 그 파일에 있다 |
 | 저널의 확정 시간과 크기 | `docs/measurements/v2/world_storage.csv` | `WorldStorageLoadTests` |
+| 독립 세계의 65분과 다시 띄우기 | `docs/measurements/v2/world_soak/` | 그 폴더의 `soak.py` |
 | Python SDK 의 연동 회차 | `docs/measurements/v2/sidecar_python.json` | [samples/sidecar_python](../../samples/sidecar_python/README.md) |
 | 플랜 굽기의 비용 | [성능·한계 레퍼런스](../reference_metrics.html) §06 | 유료다. 예산을 정하고 한다 |
 | 처음 쓰는 사람의 시간 | `docs/measurements/v2/usability.csv` | 사람 회차는 **미실시** (V2-901) |
@@ -120,7 +123,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | 처음 보는 사람이 v1 보다 빨리 시작하는가 | V2-901 |
 | 깨끗한 Linux 기계와 SDK 없는 Windows 에서 처음부터 끝까지 | V2-903 |
 | g++ 와 CMake 로 지은 C++ SDK | V2-904 |
-| 독립 세계를 한 시간, 하루 동안 돌렸을 때 | V2-906 |
+| 독립 세계를 하루(24시간) 이어 돌렸을 때. 65분은 재었다 | V2-906 |
 | v2 경로에서 유료 LLM 의 실제 비용과 품질 | V2-907 |
 | 5만 명을 한 시간 넘게, 플레이어가 한곳에 몰린 채로 돌렸을 때 | V2-604 · V2-909. 하지 않기로 했다 |
 | 서로 다른 기계 사이의 존 이전과 장애 | V2-908. 하지 않기로 했다 |

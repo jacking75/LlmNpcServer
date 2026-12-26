@@ -1,0 +1,171 @@
+{
+  "schema": "npc.v2.world-soak/1",
+  "date": "2026-12-26",
+  "conditions": {
+    "commit": "86133d3 (V2-912 가 들어오기 전)",
+    "hardware": {
+      "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "logicalProcessors": 20,
+      "memoryGb": 31,
+      "os": "Microsoft Windows 10.0.26200",
+      "runtime": ".NET 10.0.14"
+    },
+    "world": "samples/worlds/market-town + fidelity.focusZones=[town_center]. 게임 4일마다 하루씩 농장 길을 막고, 하루씩 강변에 관심을 둔다",
+    "residents": 1000,
+    "arguments": "--loopback --no-llm --seed 42 --npcs 1000 --time-scale 1200 --days 0",
+    "minutes": 65,
+    "sampleSeconds": 30,
+    "warmupMinutes": 20,
+    "machine": "다른 작업자의 빌드 · 전체 테스트 · 측정이 같이 돌았다"
+  },
+  "hour": {
+    "ticks": 39031,
+    "gameDays": 54.2,
+    "records": 1325821,
+    "stateHash": "7b9bbab8aae8c243f72f69dd3ee48bba64c5035349d91592bf7cb547e6848548",
+    "samples": 131,
+    "samplesWithBrokenRules": 0,
+    "eventGaps": 0,
+    "commandsDropped": 0,
+    "timeouts": 0,
+    "eventBacklogs": 0,
+    "snapshotFailures": 0,
+    "npcTicksOver20ms": 3,
+    "lateTicks": 92,
+    "latestMs": 4451,
+    "latestTick": 23475,
+    "cpuSeconds": 51.7,
+    "gen0": 34,
+    "gen1": 26,
+    "gen2": 10,
+    "gcPauseMs": 412.6,
+    "peakWorkingSetMb": 246.8,
+    "journalBytes": 63243172
+  },
+  "medianBy15MinutesAfterWarmup": {
+    "workingSetMb": [
+      232.9,
+      230.6,
+      231.6
+    ],
+    "privateMb": [
+      180.1,
+      177.6,
+      178.3
+    ],
+    "heapFloorMb": [
+      67.2,
+      63.0,
+      66.7
+    ],
+    "npcTickP50Ms": [
+      0.03,
+      0.033,
+      0.032
+    ],
+    "npcTickP99Ms": [
+      0.075,
+      0.089,
+      0.108
+    ],
+    "worldStepP50Ms": [
+      0.054,
+      0.058,
+      0.058
+    ],
+    "worldStepP99Ms": [
+      0.309,
+      0.65,
+      0.377
+    ],
+    "longestUndurableRecords": [
+      154,
+      149,
+      188
+    ],
+    "replanQueueP99": [
+      995,
+      995,
+      996
+    ],
+    "journalMb": [
+      24.7,
+      38.4,
+      52.9
+    ],
+    "historyRows": [
+      2281,
+      2638,
+      2807
+    ]
+  },
+  "growsWithoutLimit": {
+    "journalMbPerHour": 55.5,
+    "journalMbPerGameDay": 1.1,
+    "dayTables": "날마다의 이동 · 거절 · 도움 · 대화 셈. 게임 하루에 약 45줄. 55일에 2,571줄"
+  },
+  "restart": {
+    "recoverOnly": [
+      {
+        "journalMb": 1.8,
+        "records": 42409,
+        "snapshotMs": 88,
+        "journalOnlyMs": 127,
+        "peakMb": [
+          62,
+          63
+        ]
+      },
+      {
+        "journalMb": 60.3,
+        "records": 1325821,
+        "snapshotMs": 1098,
+        "journalOnlyMs": 1318,
+        "peakMb": [
+          513,
+          524
+        ]
+      },
+      {
+        "journalMb": 103,
+        "records": 2201705,
+        "snapshotMs": 2126,
+        "journalOnlyMs": 2920,
+        "peakMb": [
+          828,
+          837
+        ]
+      }
+    ],
+    "recoveredHashEqualsClosedHash": true,
+    "serverPeakMb": {
+      "fresh": 134.4,
+      "cleanRestart": 644.2,
+      "journalOnly": 717.1
+    },
+    "serverReadySeconds": {
+      "fresh": 5.2,
+      "cleanRestart": 3.7,
+      "journalOnly": 2.5
+    },
+    "over2GbJournal": "IOException. 뜨지 않는다. 크기만 2,200,000,000 바이트로 늘린 파일"
+  },
+  "compare": {
+    "realTimeVsMaxSpeed": "1,325,810 기록이 전부 같다",
+    "cleanRestartVsNeverStopped": "멈춘 틱까지 같고 그 뒤로 다르다. 걸려 있던 거래 7건은 체결되지 않고 두 틱 뒤에 다시 걸렸다. 게임 4.2일의 기록 102,736 대 103,099",
+    "youngVsOldWorld": {
+      "how": "최대 속도, 86133d3, 번갈아 세 쌍. 마지막 4,096틱의 NPC 틱 p99(ms)",
+      "tenGameDays": [
+        0.08,
+        0.072,
+        0.072
+      ],
+      "ninetyGameDays": [
+        0.065,
+        0.071,
+        0.087
+      ]
+    },
+    "currentMain": "65b807d 로 최대 속도 게임 90일. 기록 2,215,652 · 규칙이 서고 이벤트 갭 · 버린 명령 · 시간 초과 0. 빌드가 달라 기록은 86133d3 과 8틱부터 다르다"
+  }
+}
