@@ -75,8 +75,8 @@
 
 **M4 — Standalone World, 경제, 영속성 (P1)** · [상세](#m4)
 
-- [ ] V2-401: World clock, 단일 authoritative state, Simulation adapter와 scheduler. Embedded/Sidecar는 기존 authority 유지.
-- [ ] V2-402: epoch, stable entity IDs, event journal/outbox, snapshot, recovery, replay. in-memory와 단일 머신 durable adapter. unclean exit/partial write/duplicate fault tests.
+- [x] V2-401: World clock, 단일 authoritative state, Simulation adapter와 scheduler. Embedded/Sidecar는 기존 authority 유지. — **완료 2026-12-26 15:30 KST** · src/Npc.World · src/Npc.Host/World · tests/Npc.Tests/World/WorldScenarioTests.cs(siege·blackout 이 세계를 끼운 채 통과) · WorldLedgerTests.cs
+- [x] V2-402: epoch, stable entity IDs, event journal/outbox, snapshot, recovery, replay. in-memory와 단일 머신 durable adapter. unclean exit/partial write/duplicate fault tests. — **완료 2026-12-26 15:30 KST** · src/Npc.World.Storage · docs/v2/WORLD_STORAGE.md · docs/measurements/v2/world_storage.csv · tests/Npc.Tests/World/WorldStorageTests.cs · WorldHostTests.cs(실제 프로세스 강제 종료 포함). 미실시: 전원 차단, SQLite 실측
 - [ ] V2-403: 제한된 생산·소비·레시피·재고·거래·가격 정책 및 시장 ledger; NPC는 계획을 제출하고 성공/실패 이벤트를 받음.
 - [ ] V2-404: no-LLM 100~1,000 NPC 마을 demo와 공급 중단/복구 scenario, 재고 수지·원장 invariant 테스트.
 - [ ] V2-405: World Studio 경제·이벤트 이력·가상 시간 제어. 비교 시나리오 A/B와 headless acceptance. 기존 Forecast/Preview/Compare에 경제 가정·재고/거래 원장·가격과 공급 쇼크의 변화 근거 추가.
