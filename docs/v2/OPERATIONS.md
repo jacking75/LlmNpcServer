@@ -44,6 +44,22 @@ npc world unpack MyVillage.npcworld D:\worlds\MyVillage   # 옮긴 기계에서
 - 디스크가 고장나면 거래와 생산이 전부 거절되고 경보가 한 번 난다. 고치고 다시 띄우면 확정된 곳부터 잇는다.
 - 저널 중간이 망가지면 뜨지 않는다. 백업에서 되돌린다. 고장마다 하는 일은 [저장소](WORLD_STORAGE.md) §4.
 
+## 몇 명까지
+
+프로세스 하나를 10Hz 로 72초(1200배속, 게임 하루) 돌린 값이다. LLM 은 껐고 조건마다 한 번뿐이다. 조건과 나머지 수치는 [성능·한계 레퍼런스](../reference_metrics.html) §15 에 있다.
+
+| 주민 | 스폰된 사람 | NPC 틱 p99 | 세계 갱신 p99 / 최대 | 100ms 넘게 늦은 틱 | 최대 메모리 |
+|---|---|---|---|---|---|
+| 1만, 먼 마을은 거칠게 셈 | 2,000 | 0.71ms | 8.0 / 68.0ms | 0 | 206MB |
+| 1만, 전원 | 10,000 | 2.77ms | 12.8 / 26.0ms | 0 | 217MB |
+| 5만, 먼 마을은 거칠게 셈 | 2,000 | 6.20ms | 22.9 / 54.3ms | 1 | 421MB |
+| 5만, 전원 | 50,000 | 13.1ms | 56.6 / 255.9ms | 6 | 453MB |
+
+- 네 회차 모두 재고 · 인구 · 통화의 합이 맞았고 유실이 없었다. **5만 명이 오래 버티는지는 모른다.**
+- 20ms 예산을 넘긴 틱이 1만 전원에서 1건, 5만의 두 회차에서 3건씩 있었다. 까닭은 가르지 못했다.
+- 5만 명을 전부 스폰하면 세계 갱신이 틱 간격 100ms 를 넘을 때가 있다. 먼 마을을 거칠게 셈하는 등급(`economy.fidelity`)을 켠다.
+- 거칠게 셈하는 마을은 거두고 팔고 먹기만 한다. **빵을 굽지 않는다.** 가벼워진 것이 전부 효율은 아니다.
+
 ## 돈
 
 | 무엇 | 비용 |
@@ -62,6 +78,8 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 |---|---|---|
 | 5,000 NPC 의 틱 p99, v1 과의 비 | `docs/measurements/v2/tick5000.csv` | `baseline.json` 의 인자로 두 실행 파일을 번갈아 돌린다 |
 | SDK 가 게임 스레드에 쓰는 시간 | `docs/measurements/v2/embedded_tick.csv` | `EmbeddedLoadTests` (`Load`) |
+| 주민 1만과 5만의 회차 | `docs/measurements/v2/world_scale/` | `WorldScaleLoadTests` (`Load`) |
+| 독립 세계의 경제가 NPC 틱에 주는 영향 | `docs/measurements/v2/world_cost.csv` | `WorldCostLoadTests` (`Load`) |
 | 저널의 확정 시간과 크기 | `docs/measurements/v2/world_storage.csv` | `WorldStorageLoadTests` |
 | Python SDK 의 연동 회차 | `docs/measurements/v2/sidecar_python.json` | [samples/sidecar_python](../../samples/sidecar_python/README.md) |
 | 플랜 굽기의 비용 | [성능·한계 레퍼런스](../reference_metrics.html) §06 | 유료다. 예산을 정하고 한다 |
@@ -80,6 +98,7 @@ v2 를 만들면서 유료 호출은 하지 않았다. 위 금액은 v1 에서 �
 | MSVC · g++ 로 지은 C++ SDK | V2-904 |
 | 독립 세계를 한 시간, 하루 동안 돌렸을 때 | V2-906 |
 | v2 경로에서 유료 LLM 의 실제 비용과 품질 | V2-907 |
-| 서로 다른 기계 사이의 존 이전과 장애 | V2-908 |
+| 5만 명을 한 시간 넘게, 플레이어가 한곳에 몰린 채로 돌렸을 때 | V2-604 · V2-909. 하지 않기로 했다 |
+| 서로 다른 기계 사이의 존 이전과 장애 | V2-908. 하지 않기로 했다 |
 | 침투 시험, 외부 보안 검토, 법무 검토 | [위협 모델](../security/threat_model.md) §5 · §8 |
 | 전원이 나갔을 때의 저널 | [저장소](WORLD_STORAGE.md) §4 |
