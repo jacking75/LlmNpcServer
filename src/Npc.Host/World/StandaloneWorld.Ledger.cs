@@ -9,7 +9,7 @@ public sealed record PostingView(string Account, string Good, int Amount);
 public sealed record CandidateView(string Good, string Seller, int Price, int Amount, int Cost, string Why);
 
 /// <summary>저널 한 줄. 원인(<paramref name="Cause"/>)을 거슬러 올라가면 왜 그렇게 됐는지 나온다.</summary>
-/// <param name="Npc">NPC 슬롯 첨자. 주민의 일이 아니면 null.</param>
+/// <param name="Npc">NPC id. 주민의 일이 아니면 null.</param>
 /// <param name="Why">성립하지 않은 까닭. 성립했으면 null.</param>
 public sealed record LedgerEntryView(
     long Seq, long Tick, string Kind, long Cause, int? Npc, int? Other, string? Place, uint Correlation, string? Why,
@@ -69,6 +69,7 @@ internal sealed partial class StandaloneWorld
     /// <param name="kind">이 종류만. 모르는 이름이면 0건이다.</param>
     public LedgerPage Ledger(long after, int limit, int? npc, string? kind)
     {
+        int? who = npc is { } id ? IndexOf(id) : null;
         var entries = new List<LedgerEntryView>();
         long seq = Math.Max(after + 1, _ledgerFirst);
         long stop = Math.Min(_ledgerLast, seq + MaxScan - 1);
@@ -78,7 +79,7 @@ internal sealed partial class StandaloneWorld
         {
             WorldRecord record = _ledger[seq % LedgerCapacity];
 
-            if ((npc is null || record.Actor == npc || record.Subject == npc)
+            if ((who is null || (who >= 0 && (record.Actor == who || record.Subject == who)))
                 && (kind is null || string.Equals(record.Kind.ToString(), kind, StringComparison.OrdinalIgnoreCase)))
             {
                 entries.Add(ViewOf(record));
@@ -120,6 +121,13 @@ internal sealed partial class StandaloneWorld
         _ledgerFirst = _ledgerFirst == 0 ? record.Seq : Math.Max(_ledgerFirst, record.Seq - LedgerCapacity + 1);
 
         _trades += record.Kind == RecordKind.TradeSettled ? 1 : 0;
+
+        if (record.Kind is RecordKind.Helped or RecordKind.Talked)
+        {
+            SortedDictionary<int, int> days = record.Kind == RecordKind.Helped ? _helps : _talks;
+            int day = (int)(record.Tick / _def.DayTicks);
+            days[day] = days.GetValueOrDefault(day) + 1;
+        }
 
         if (record.Kind == RecordKind.TradeFailed)
         {
@@ -178,7 +186,7 @@ internal sealed partial class StandaloneWorld
 
         return new LedgerEntryView(
             record.Seq, record.Tick, record.Kind.ToString(), record.Cause,
-            record.Actor < 0 ? null : record.Actor, record.Subject < 0 ? null : record.Subject, PlaceName(record.Place),
+            IdOf(record.Actor), IdOf(record.Subject), PlaceName(record.Place),
             record.Correlation,
             record.Reason == 0 ? null
                 : trade ? ((TradeWhy)record.Reason).ToString() : ((Contracts.ActionFailReason)record.Reason).ToString(),
@@ -186,6 +194,12 @@ internal sealed partial class StandaloneWorld
             [.. record.Postings.Select(p => new PostingView(AccountName(p.Account), _def.NameOf(p.Good), p.Amount))],
             candidates);
     }
+
+    /// <summary>밖으로 나가는 번호는 전부 NPC id 다. 안에서 쓰는 첨자는 <c>--npcs</c> 로 일부만 뽑은 회차에서 id 와 다르다.</summary>
+    private int? IdOf(int resident) => resident < 0 ? null : State.Residents[resident].Id;
+
+    /// <summary>NPC id 의 주민. 이 세계에 없으면 -1.</summary>
+    public int IndexOf(int npc) => _index.GetValueOrDefault(npc, -1);
 
     private string AccountName(int account)
     {
@@ -198,7 +212,7 @@ internal sealed partial class StandaloneWorld
             Boundary.Produced => "produced",
             Boundary.Consumed => "consumed",
             Boundary.Discarded => "discarded",
-            _ when declared < 0 => $"npc:{account}",
+            _ when declared < 0 => $"npc:{IdOf(account)}",
             _ when source < 0 => _def.Accounts[declared].Id,
             _ when route < 0 => $"source:{_def.Sources[source].Id}",
             _ when zone < 0 => $"route:{_def.Routes[route].Id}",

@@ -130,9 +130,18 @@ internal static class OpenApiCatalog
             [
                 new ApiParameter("after", "integer", "이 순번 뒤부터. 앞 응답의 next 를 넣는다"),
                 new ApiParameter("limit", "integer", "한 쪽 크기. 1~500, 기본 100"),
-                new ApiParameter("npc", "integer", "NPC 슬롯 첨자. 당사자이거나 상대인 것만"),
+                new ApiParameter("npc", "integer", "NPC id. 당사자이거나 상대인 것만"),
                 new ApiParameter("kind", "string", "기록의 종류. 예: TradeFailed"),
             ],
+            Protected: true),
+
+        new ApiRoute(
+            WorldRoutes.Resident,
+            "get_world_resident",
+            "주민 한 사람의 목표·소지품·관계·기억",
+            "관계는 실제로 부딪친 상대만 있고 상한과 기한이 있다. 읽기 전용이다.",
+            typeof(ResidentView),
+            [new ApiParameter("npc", "integer", "NPC id", Required: true)],
             Protected: true),
 
         new ApiRoute(

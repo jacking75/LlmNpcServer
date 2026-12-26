@@ -82,6 +82,19 @@
           "link": { "$ref": "#/components/schemas/LinkStats" }
         }
       },
+      "IEnumerable`1": {
+        "type": "object",
+        "properties": {
+        }
+      },
+      "IReadOnlyDictionary`2": {
+        "type": "object",
+        "properties": {
+          "item": { "type": "integer" },
+          "keys": { "$ref": "#/components/schemas/IEnumerable`1" },
+          "values": { "$ref": "#/components/schemas/IEnumerable`1" }
+        }
+      },
       "IReadOnlyList`1": {
         "type": "object",
         "properties": {
@@ -183,6 +196,21 @@
           "faction": { "type": "string" },
           "aggroRadiusM": { "type": "integer" },
           "scheduleOffsetMin": { "type": "integer" }
+        }
+      },
+      "ResidentView": {
+        "type": "object",
+        "properties": {
+          "npc": { "type": "integer" },
+          "profession": { "type": "string" },
+          "zone": { "type": "string" },
+          "tier": { "type": "string" },
+          "goal": { "type": "string" },
+          "goalVersion": { "type": "integer" },
+          "urgency": { "type": "integer" },
+          "holdings": { "$ref": "#/components/schemas/IReadOnlyDictionary`2" },
+          "relations": { "$ref": "#/components/schemas/IReadOnlyList`1" },
+          "memories": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },
       "SeriesView": {
@@ -420,7 +448,7 @@
             "name": "npc",
             "in": "query",
             "required": false,
-            "description": "NPC 슬롯 첨자. 당사자이거나 상대인 것만",
+            "description": "NPC id. 당사자이거나 상대인 것만",
             "schema": { "type": "integer" }
           },
           {
@@ -437,6 +465,34 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/LedgerPage" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/residents/{npc}": {
+      "get": {
+        "operationId": "get_world_resident",
+        "summary": "주민 한 사람의 목표·소지품·관계·기억",
+        "description": "관계는 실제로 부딪친 상대만 있고 상한과 기한이 있다. 읽기 전용이다.",
+        "security": [{ "adminToken": [] }],
+        "parameters": [
+          {
+            "name": "npc",
+            "in": "path",
+            "required": true,
+            "description": "NPC id",
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ResidentView" }
               }
             }
           },

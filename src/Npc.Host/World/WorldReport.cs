@@ -43,6 +43,7 @@ internal static class WorldReport
                 trips = world.Trips(),
                 refusals = world.Refusals(),
                 groups = world.Groups(),
+                social = world.Social(),
                 timing = new { s.CostP50Ms, s.CostP99Ms, s.CostMaxMs, s.CostBytesPerTick },
             },
             s_json));

@@ -87,6 +87,45 @@ public sealed class WorldHostTests : IDisposable
         Assert.Equal(0, second.Metrics.Snapshot().Link.EventGaps);
     }
 
+    /// <summary>
+    /// 밖으로 나가는 번호는 NPC id 다. 일부만 뽑은 회차에서는 안쪽 첨자와 달라, 섞이면 남의 원장을 보여 준다.
+    /// </summary>
+    [Fact]
+    public async Task Numbers_AreNpcIds()
+    {
+        await using NpcHost host = Create(days: 1);
+        await host.RunAsync(CancellationToken.None);
+        StandaloneWorld world = host.World!;
+        int resident = Enumerable.Range(0, People).First(i => world.State.Residents[i].Id != i && world.State.RelationsOf(i).Count > 0);
+        int id = world.State.Residents[resident].Id;
+
+        ResidentView view = world.Resident(world.IndexOf(id));
+        Assert.Equal(id, view.Npc);
+        Assert.All(view.Relations, r => Assert.Contains(world.Resident(world.IndexOf(r.Npc)).Relations, back => back.Npc == id));
+
+        IReadOnlyList<LedgerEntryView> entries = world.Ledger(0, StandaloneWorld.MaxPage, id, kind: null).Entries;
+        Assert.NotEmpty(entries);
+        Assert.All(entries, e => Assert.True(e.Npc == id || e.Other == id));
+        Assert.Empty(world.Ledger(0, StandaloneWorld.MaxPage, npc: 99_999, kind: null).Entries);
+    }
+
+    /// <summary>시나리오가 없는 대상을 가리키면 켜지지 않는다. 그 틱에 가서야 알고 회차 중간에 서버가 죽은 적이 있다.</summary>
+    [Theory]
+    [InlineData("ForgetResident", "99999")]
+    [InlineData("CloseRoute", "nowhere")]
+    public void DirectiveToNowhere_StopsTheStart(string directive, string target)
+    {
+        string scenario = Path.Combine(_dir, "bad.jsonl");
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(scenario, $$"""{"at_tick": 5000, "world": "{{directive}}", "target": "{{target}}"}""");
+        string[] args = [.. Args(days: 1, state: null, Town.SimPath), "--scenario", scenario];
+        Assert.True(HostOptions.TryParse(args, out HostOptions options, out string? error), error);
+        Assert.True(options.TryResolvePaths(out options, out error), error);
+
+        var refused = Assert.Throws<WorldDefinitionException>(() => NpcHost.Create(options, TextWriter.Null));
+        Assert.Contains(target, refused.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>배속이 너무 높으면 결과가 스텝 타임아웃보다 늦게 닿는다. 조용히 어긋나는 대신 켜지지 않는다.</summary>
     [Fact]
     public void TooFastAWorld_IsRefused()

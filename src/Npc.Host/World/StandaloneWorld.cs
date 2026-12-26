@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using Npc.Contracts;
 using Npc.MasterData;
+using Npc.MasterData.Scenarios;
 using Npc.Sim;
 using Npc.World;
 using Npc.World.Storage;
@@ -38,6 +40,9 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     /// </summary>
     public const int MaxTimeScale = 1_200;
 
+    /// <summary>한 주민과 닿은 관계·기억을 지우는 지시.</summary>
+    public const string ForgetDirective = "ForgetResident";
+
     /// <summary>확정을 기다리는 상한. 넘으면 저장소가 고장난 것으로 본다.</summary>
     private static readonly TimeSpan s_durableTimeout = TimeSpan.FromSeconds(30);
 
@@ -63,6 +68,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     private InteractionSim _interaction = null!;
     private NeedsSim _needs = null!;
     private bool _synced;
+    private readonly Dictionary<int, int> _index;
     private string? _fault;
 
     private StandaloneWorld(
@@ -80,6 +86,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
         _released = new int[cells];
         _told = new int[cells];
         _retries = new NpcCommandKind[engine.State.Residents.Length];
+        _index = engine.State.Residents.Select((r, i) => (r.Id, i)).ToDictionary(p => p.Id, p => p.i);
     }
 
     /// <summary>규칙.</summary>
@@ -213,6 +220,24 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
         CopyBalances();
         StartSeries();
 
+        // 없는 대상을 그 틱에 가서야 알면 회차가 중간에 죽는다.
+        foreach (ScenarioStep step in scenario.Steps)
+        {
+            if (step.World is not { } line)
+            {
+                continue;
+            }
+
+            try
+            {
+                _ = line.Name == ForgetDirective ? ResidentOf(line.Target) : Resolve(line.Name, line.Target).Target;
+            }
+            catch (InvalidDataException e)
+            {
+                throw new WorldDefinitionException([new DefinitionProblem($"시나리오 틱 {step.AtTick}", e.Message)]);
+            }
+        }
+
         scenario.SkipTo(new Tick(StartTick));
         sim.Authority = this;
     }
@@ -321,6 +346,19 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
     /// <inheritdoc/>
     public void Direct(string directive, string target, bool on, Tick now)
     {
+        if (directive == ForgetDirective)
+        {
+            int resident = ResidentOf(target);
+
+            // 지운 것은 되살릴 수 없다. until_tick 이 만든 끄는 줄에는 할 일이 없다.
+            if (on && Fault is null)
+            {
+                _engine.Forget(resident, now.Value);
+            }
+
+            return;
+        }
+
         (ShockKind kind, int index) = Resolve(directive, target);
 
         if (Fault is null)
@@ -328,6 +366,11 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
             _engine.Shock(kind, index, on, now.Value);
         }
     }
+
+    private int ResidentOf(string target) =>
+        int.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out int id) && IndexOf(id) is var resident and >= 0
+            ? resident
+            : throw new InvalidDataException($"세계 지시 {ForgetDirective} 의 대상 '{target}' 가 없다. 이 회차에 있는 NPC id 를 적는다.");
 
     /// <summary>지시와 대상을 푼다. 모르는 이름이면 던진다.</summary>
     public (ShockKind Kind, int Target) Resolve(string directive, string target)
@@ -339,7 +382,7 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
             "CloseAccount" => (ShockKind.Account, IndexOf(_def.Accounts.Select(a => a.Id), target)),
             "FocusZone" => (ShockKind.Focus, _def.Data.Zones.TryGet(target, out ZoneDef zone) ? zone.Code.Value : -1),
             _ => throw new InvalidDataException(
-                $"모르는 세계 지시 '{directive}'. StopSource · CloseRoute · CloseAccount · FocusZone 중 하나다."),
+                $"모르는 세계 지시 '{directive}'. StopSource · CloseRoute · CloseAccount · FocusZone · ForgetResident 중 하나다."),
         };
 
         return index >= 0 ? (kind, index) : throw new InvalidDataException($"세계 지시 {directive} 의 대상 '{target}' 가 없다.");

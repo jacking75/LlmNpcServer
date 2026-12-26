@@ -14,6 +14,7 @@ internal static class WorldRoutes
     public const string Economy = "/world/economy";
     public const string Series = "/world/series";
     public const string Ledger = "/world/ledger";
+    public const string Resident = "/world/residents/{npc}";
 
     /// <summary>라우트를 연다.</summary>
     public static void MapStandaloneWorld(this WebApplication app, StandaloneWorld? world)
@@ -28,6 +29,10 @@ internal static class WorldRoutes
         app.MapGet(Series, (CancellationToken ct) => Answer(world, world.Series, ct));
         app.MapGet(Ledger, (long? after, int? limit, int? npc, string? kind, CancellationToken ct) =>
             Answer(world, () => world.Ledger(after ?? 0, limit ?? 100, npc, kind), ct));
+        app.MapGet(Resident, async (int npc, CancellationToken ct) =>
+            world.IndexOf(npc) is var resident and >= 0
+                ? await Answer(world, () => world.Resident(resident), ct)
+                : Results.NotFound(new { error = "no such npc", npc }));
     }
 
     private static async Task<IResult> Answer<T>(StandaloneWorld world, Func<T> read, CancellationToken ct)
