@@ -668,7 +668,7 @@ public sealed class PlanStore
         if (flags.Requires != WorldFlags.None || flags.RequiresAny != WorldFlags.None)
         {
             throw new InvalidDataException(
-                $"최후 플랜이 전제조건 있는 액션 '{actionId}' 를 쓴다: {WorldFlagTable.Format(flags.Requires | flags.RequiresAny)}");
+                $"최후 플랜이 전제조건 있는 액션 '{actionId}' 를 쓴다: {data.Flags.Format(flags.Requires | flags.RequiresAny)}");
         }
 
         flagSets.Add(flags);

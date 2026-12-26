@@ -120,13 +120,13 @@ public sealed class PromptPrefixTests
             WorldFlags declared = WorldFlags.None;
             foreach (JsonElement flag in request.GetProperty("flags").EnumerateArray())
             {
-                Assert.True(WorldFlagTable.TryParse(flag.GetString(), out WorldFlags parsed), flag.ToString());
+                Assert.True(VillageFlags.Table.TryParse(flag.GetString(), out WorldFlags parsed), flag.ToString());
                 declared |= parsed;
             }
 
             Assert.Equal(
-                WorldFlagTable.Format(s_data.InitialFlags(bucket)),
-                WorldFlagTable.Format(declared));
+                VillageFlags.Table.Format(s_data.InitialFlags(bucket)),
+                VillageFlags.Table.Format(declared));
         }
     }
 

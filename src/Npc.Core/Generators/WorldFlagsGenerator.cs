@@ -7,6 +7,11 @@
 //   world_flags.json 과 enum 이 어긋나는 순간 플랜 검증이 조용히 틀린 답을 낸다.
 //   bit 번호가 하나만 밀려도 프리베이크된 플랜 2,880개가 통째로 무효가 된다.
 //
+// 왜 전부가 아니라 코어만 만드는가 (V2-114):
+//   enum 의 멤버는 엔진이 이름으로 읽는 것이고 어느 세계에서나 같아야 한다. 나머지는 세계가
+//   정의하며 이름은 실행 시 WorldFlagTable 이 준다. enum 에 예제 마을의 이름이 남아 있으면
+//   다른 세계에서 그 bit 가 엉뚱한 이름으로 읽히고, 엔진 코드가 무심코 그 이름에 기댄다.
+//
 // RoslynCodeTaskFactory 는 netstandard2.0 표면만 참조할 수 있어 System.Text.Json 을 쓸 수 없다.
 // world_flags.json 은 우리가 형식을 통제하는 파일이므로 정규식으로 읽는다.
 // 형식 자체의 무결성(개수·중복·예약 구간)은 WorldFlagsDataTests 와 MasterDataValidator 가 본다.
@@ -23,6 +28,19 @@ using Microsoft.Build.Framework;
 
 public sealed class WorldFlagsGenerator : Microsoft.Build.Utilities.Task
 {
+    /// <summary>
+    /// 엔진이 이름으로 읽는 플래그. <b>여기 있는 것만 enum 의 멤버가 된다.</b>
+    /// 엔진 코드가 새 이름을 읽어야 하면 여기에 더한다 — 그 순간부터 모든 세계가 그 이름과 bit 를 가져야 한다.
+    /// </summary>
+    private static readonly string[] s_core =
+    {
+        "AtHome", "AtWorkplace", "AtMarket", "AtTavern", "AtTemple", "AtGate", "AtField", "InWilderness",
+        "HasRawMaterial", "InventoryFull", "IsRested", "IsInjured", "IsExhausted",
+        "IsDawn", "IsDay", "IsEvening", "IsNight", "OnDuty",
+        "RegionPeaceful", "RegionUnderAttack", "WeatherHarsh",
+        "ThreatNearby", "PlayerNearby", "InCombat", "HostilePlayerNearby",
+    };
+
     /// <summary>masterdata/world_flags.json 경로.</summary>
     [Required]
     public string InputPath { get; set; } = string.Empty;
@@ -82,6 +100,16 @@ public sealed class WorldFlagsGenerator : Microsoft.Build.Utilities.Task
             return false;
         }
 
+        foreach (string core in s_core)
+        {
+            if (!seenIds.Contains(core))
+            {
+                Log.LogError("world_flags.json 에 코어 플래그 {0} 이 없다", core);
+                return false;
+            }
+        }
+
+        entries.RemoveAll(e => Array.IndexOf(s_core, e.Value) < 0);
         entries.Sort((a, b) => a.Key.CompareTo(b.Key));
 
         string generated = Render(entries);
@@ -101,7 +129,7 @@ public sealed class WorldFlagsGenerator : Microsoft.Build.Utilities.Task
         // BOM 을 붙인다. 한국어 주석이 들어가는데 BOM 이 없으면 컴파일러가
         // 시스템 기본 코드페이지로 읽을 여지가 남는다.
         File.WriteAllText(OutputPath, generated, new UTF8Encoding(true));
-        Log.LogMessage(MessageImportance.Normal, "WorldFlags.g.cs 생성: 플래그 {0}개", entries.Count);
+        Log.LogMessage(MessageImportance.Normal, "WorldFlags.g.cs 생성: 코어 플래그 {0}개", entries.Count);
         return true;
     }
 
@@ -116,8 +144,9 @@ public sealed class WorldFlagsGenerator : Microsoft.Build.Utilities.Task
         sb.Append("namespace Npc.Core;\n\n");
 
         sb.Append("/// <summary>\n");
-        sb.Append("/// 월드 상태 비트 플래그. docs/01 §1.\n");
-        sb.Append("/// 플랜의 전제조건·효과, 인지 스캔의 이탈 판정이 전부 이 64비트 위에서 돈다.\n");
+        sb.Append("/// 월드 상태 비트 플래그. 플랜의 전제조건·효과, 인지 스캔의 이탈 판정이 전부 이 64비트 위에서 돈다.\n");
+        sb.Append("/// 멤버는 엔진이 이름으로 읽는 코어 플래그뿐이다. 세계가 정의한 플래그의 이름은\n");
+        sb.Append("/// <see cref=\"WorldFlagTable\"/> 이 준다.\n");
         sb.Append("/// </summary>\n");
         sb.Append("[System.Flags]\n");
         sb.Append("public enum WorldFlags : ulong\n{\n");
@@ -127,71 +156,6 @@ public sealed class WorldFlagsGenerator : Microsoft.Build.Utilities.Task
             sb.Append("    ").Append(e.Value).Append(" = 1UL << ")
               .Append(e.Key.ToString(CultureInfo.InvariantCulture)).Append(",\n");
         }
-
-        sb.Append("}\n\n");
-
-        sb.Append("/// <summary>\n");
-        sb.Append("/// WorldFlags 의 이름 표. 마스터데이터의 flag id 문자열을 비트로 바꾸고,\n");
-        sb.Append("/// 검증기 3단의 Explain() 이 비트마스크 대신 이름을 내보내게 한다 (docs/03 §3).\n");
-        sb.Append("/// </summary>\n");
-        sb.Append("public static class WorldFlagTable\n{\n");
-
-        sb.Append("    /// <summary>정의된 플래그 개수.</summary>\n");
-        sb.Append("    public const int Count = ")
-          .Append(entries.Count.ToString(CultureInfo.InvariantCulture)).Append(";\n\n");
-
-        sb.Append("    /// <summary>정의된 모든 비트의 OR. 미정의 비트 검출에 쓴다.</summary>\n");
-        sb.Append("    public const WorldFlags All = (WorldFlags)0x");
-        ulong all = 0;
-        foreach (KeyValuePair<int, string> e in entries)
-        {
-            all |= 1UL << e.Key;
-        }
-
-        sb.Append(all.ToString("X16", CultureInfo.InvariantCulture)).Append("UL;\n\n");
-
-        sb.Append("    /// <summary>bit 번호 오름차순의 플래그 이름.</summary>\n");
-        sb.Append("    public static readonly string[] Names =\n    [\n");
-        foreach (KeyValuePair<int, string> e in entries)
-        {
-            sb.Append("        \"").Append(e.Value).Append("\",\n");
-        }
-
-        sb.Append("    ];\n\n");
-
-        sb.Append("    /// <summary>bit 번호 오름차순의 플래그 값. Names 와 첨자가 같다.</summary>\n");
-        sb.Append("    public static readonly WorldFlags[] Values =\n    [\n");
-        foreach (KeyValuePair<int, string> e in entries)
-        {
-            sb.Append("        WorldFlags.").Append(e.Value).Append(",\n");
-        }
-
-        sb.Append("    ];\n\n");
-
-        sb.Append("    /// <summary>flag id 문자열 → 비트. 리플렉션을 쓰지 않는다.</summary>\n");
-        sb.Append("    public static bool TryParse(string? id, out WorldFlags flag)\n    {\n");
-        sb.Append("        switch (id)\n        {\n");
-        foreach (KeyValuePair<int, string> e in entries)
-        {
-            sb.Append("            case \"").Append(e.Value).Append("\": flag = WorldFlags.")
-              .Append(e.Value).Append("; return true;\n");
-        }
-
-        sb.Append("            default: flag = WorldFlags.None; return false;\n");
-        sb.Append("        }\n    }\n\n");
-
-        sb.Append("    /// <summary>비트마스크를 사람이 읽는 이름 목록으로. 예: \"AtHome|HasFood\".</summary>\n");
-        sb.Append("    public static string Format(WorldFlags flags)\n    {\n");
-        sb.Append("        if (flags == WorldFlags.None)\n        {\n");
-        sb.Append("            return \"None\";\n        }\n\n");
-        sb.Append("        var sb = new System.Text.StringBuilder();\n");
-        sb.Append("        for (int i = 0; i < Values.Length; i++)\n        {\n");
-        sb.Append("            if ((flags & Values[i]) == 0)\n            {\n");
-        sb.Append("                continue;\n            }\n\n");
-        sb.Append("            if (sb.Length > 0)\n            {\n");
-        sb.Append("                sb.Append('|');\n            }\n\n");
-        sb.Append("            sb.Append(Names[i]);\n        }\n\n");
-        sb.Append("        return sb.ToString();\n    }\n");
 
         sb.Append("}\n");
 

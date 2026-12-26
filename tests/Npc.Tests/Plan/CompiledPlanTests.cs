@@ -86,7 +86,7 @@ public sealed class CompiledPlanTests
 
         // Mine 자체는 AtField 와 HasTool 을 요구하는데, AtField 는 앞의 MoveTo 가 세워주지 않는다
         // (MoveTo 의 grants 는 POI 타입에 따라 동적이라 카탈로그에는 비어 있다).
-        Assert.NotEqual(WorldFlags.None, plan.RequiredFlags & WorldFlags.HasTool);
+        Assert.NotEqual(WorldFlags.None, plan.RequiredFlags & VillageFlags.HasTool);
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public sealed class CompiledPlanTests
         Assert.True(flags.IsSatisfiedBy(WorldFlags.HasRawMaterial | WorldFlags.AtTavern));
         Assert.False(flags.IsSatisfiedBy(WorldFlags.HasRawMaterial));
         Assert.Equal(
-            WorldFlags.HasFood,
-            flags.Apply(WorldFlags.HasRawMaterial | WorldFlags.AtTavern) & WorldFlags.HasFood);
+            VillageFlags.HasFood,
+            flags.Apply(WorldFlags.HasRawMaterial | WorldFlags.AtTavern) & VillageFlags.HasFood);
     }
 }

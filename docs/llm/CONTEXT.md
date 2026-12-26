@@ -38,7 +38,7 @@
 **`code`·`bit` 번호는 절대 재배치하지 않는다**(프리베이크 플랜이 통째로 깨진다). 추가는 뒤에만.
 검증 V1~V13 실패는 **기동 실패**다.
 `npc explain core` 는 빌드에 고정된 플래그·POI 역할·버킷 축·기본 액션을 보여 준다.
-다른 세계의 `world_flags.json` 은 빌드에 쓰인 이름·bit 와 같아야 한다.
+`world_flags.json` 의 코어 플래그 25개는 이름·bit 가 엔진과 같아야 한다. 나머지는 세계가 정의하고 다시 빌드하지 않는다.
 
 **프롬프트**: 고정 프리픽스는 기동 시 1회 조립 후 불변 · 프리픽스 ≥ 4,096 토큰 ·
 가변 서픽스 ≤ 300 토큰 · 재시도 피드백은 **서픽스에만** ·
@@ -70,7 +70,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 하려는 일 | 여는 곳 |
 |---|---|
 | 새 액션 | `masterdata/actions.json` → `ActionCatalog.cs` → `CommandEmitter.cs` |
-| 새 월드 플래그 | `masterdata/world_flags.json` (소스 생성기가 enum 을 만든다) |
+| 새 월드 플래그 | 그 세계의 `world_flags.json` 예약 구간 + 그것을 세우는 아이템·장소의 `grants`. 엔진이 이름으로 읽어야 하면 `Generators/WorldFlagsGenerator.cs` 의 코어 목록 |
 | 새 아이템·레시피 | `masterdata/items.json` → `ItemTable.cs` → `EventApplier.cs` |
 | 새 아키타입·POI·존 | `masterdata/*.json` → `gen_npcs.cs` 재실행 → 프리베이크 |
 | 인터럽트 규칙 | `masterdata/interrupts.json` → `InterruptRules.cs` → `InterruptMatcher.cs` |

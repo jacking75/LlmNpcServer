@@ -123,7 +123,7 @@
                 {
                     <div class="fact-row">
                         <span>@rule.Priority</span>
-                        <span><strong>@InterruptExplain.When(rule)</strong> → @Lexicon.Action(ActionName(rule)) @(rule.Poi != Npc.Core.Plan.PoiSymbol.None ? Lexicon.To(Lexicon.Of(rule.Poi)) : "")</span>
+                        <span><strong>@InterruptExplain.When(Flags, rule)</strong> → @Lexicon.Action(ActionName(rule)) @(rule.Poi != Npc.Core.Plan.PoiSymbol.None ? Lexicon.To(Lexicon.Of(rule.Poi)) : "")</span>
                         <span class="related">@rule.Id</span>
                     </div>
                 }
@@ -139,7 +139,7 @@
             else
             {
                 <p>@string.Join(" · ", View.Facts.Inventory.Select(i => $"{Lexicon.Item(i.Item)} {i.Count}")) </p>
-                <p class="related">시작 상태 <code>@Npc.Core.WorldFlagTable.Format(View.Facts.StartFlags)</code></p>
+                <p class="related">시작 상태 <code>@Flags.Format(View.Facts.StartFlags)</code></p>
             }
             @if (!View.Facts.Recipes.IsEmpty)
             {
@@ -184,6 +184,8 @@
 
     private ImmutableArray<(string Category, ImmutableArray<StudioActionChip> Chips)> Chips =>
         Workspace.WithData((data, _) => StudioView.ActionChips(data, View.Facts.Def));
+
+    private Npc.Core.WorldFlagTable Flags => Workspace.WithData((data, _) => data.Flags);
 
     private string ActionName(Npc.MasterData.InterruptRule rule) =>
         Workspace.WithData((data, _) => data.ActionName(rule.Action));

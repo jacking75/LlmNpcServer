@@ -152,7 +152,7 @@ public sealed record GoldenFixture
             {
                 string name = flag.GetString() ?? string.Empty;
 
-                if (!WorldFlagTable.TryParse(name, out WorldFlags parsed))
+                if (!VillageFlags.Table.TryParse(name, out WorldFlags parsed))
                 {
                     throw new InvalidDataException($"{sourcePath}: world_flags.json 에 없는 플래그 '{name}'.");
                 }

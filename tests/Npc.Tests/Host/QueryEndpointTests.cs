@@ -185,7 +185,7 @@ public sealed class QueryEndpointTests
 
         foreach (string flag in context.Flags)
         {
-            Assert.True(WorldFlagTable.TryParse(flag, out _), $"모르는 플래그 이름이다: {flag}");
+            Assert.True(VillageFlags.Table.TryParse(flag, out _), $"모르는 플래그 이름이다: {flag}");
         }
     }
 

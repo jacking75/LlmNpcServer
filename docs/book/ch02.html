@@ -142,9 +142,9 @@
   <code>class NpcState</code>가 아니라 비트인 이유는 <b>판정이 비트 연산 한 번으로 끝나야 하기 때문</b>이다.
 </p>
 
-<div class="filepath">masterdata/world_flags.json → src/Npc.Core/WorldFlags.g.cs (소스 생성기)</div>
+<div class="filepath">masterdata/world_flags.json → 코어 25개는 WorldFlags enum (소스 생성기), 나머지는 기동 시 WorldFlagTable</div>
 
-<pre><code><span class="c">// 이 파일에서 enum 이 생성된다. 손으로 쓴 enum 을 두지 않는다.</span>
+<pre><code><span class="c">// 엔진이 이름으로 읽는 25개만 enum 이 된다. 손으로 쓴 enum 을 두지 않는다. 나머지는 세계가 정의한다.</span>
 { <span class="s">"bit"</span>: <span class="n">0</span>,  <span class="s">"id"</span>: <span class="s">"AtHome"</span>,         <span class="s">"group"</span>: <span class="s">"location"</span>  }
 { <span class="s">"bit"</span>: <span class="n">11</span>, <span class="s">"id"</span>: <span class="s">"HasRawMaterial"</span>, <span class="s">"group"</span>: <span class="s">"inventory"</span> }
 { <span class="s">"bit"</span>: <span class="n">31</span>, <span class="s">"id"</span>: <span class="s">"OnDuty"</span>,         <span class="s">"group"</span>: <span class="s">"social"</span>    }

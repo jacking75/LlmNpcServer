@@ -128,7 +128,7 @@ public sealed class GoldenFixtureCoverageTests
 
             Assert.True(
                 (derived & ~fixture.Flags) == 0,
-                $"{fixture.Id}: {WorldFlagTable.Format(derived & ~fixture.Flags)} 가 빠졌다.");
+                $"{fixture.Id}: {VillageFlags.Table.Format(derived & ~fixture.Flags)} 가 빠졌다.");
         }
     }
 

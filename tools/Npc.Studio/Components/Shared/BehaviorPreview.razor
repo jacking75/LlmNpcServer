@@ -59,7 +59,7 @@
                         {
                             <tr class="@(check.Matched ? "matched" : "")">
                                 <td>@check.Rule.Priority</td>
-                                <td><code>@check.Rule.Id</code><br /><small>@InterruptExplain.When(check.Rule)</small></td>
+                                <td><code>@check.Rule.Id</code><br /><small>@InterruptExplain.When(View.Flags, check.Rule)</small></td>
                                 <td>
                                     @if (check.Matched)
                                     {
@@ -90,7 +90,7 @@
                 <p>@StudioView.Clock(View.Forecast.StartClockSeconds + segment.StartSeconds) ~
                    @StudioView.Clock(View.Forecast.StartClockSeconds + segment.EndSeconds)
                    · @StudioView.Duration(segment.Seconds)</p>
-                <p><code>@WorldFlagTable.Format(segment.FlagsAfter)</code></p>
+                <p><code>@View.Flags.Format(segment.FlagsAfter)</code></p>
                 @if (!segment.Inventory.IsDefaultOrEmpty)
                 {
                     <p>소지품 @string.Join(" · ", segment.Inventory.Select(i => $"{View.ItemName(i.Item)} {(i.Delta > 0 ? "+" : "")}{i.Delta}"))</p>

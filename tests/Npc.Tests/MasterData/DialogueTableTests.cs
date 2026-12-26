@@ -105,7 +105,7 @@ public sealed class DialogueTableTests
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(
             () => ActionCatalog.Load(
-                Path.Combine(TestPaths.MasterData, "actions.json"), s_data.Items, partial));
+                Path.Combine(TestPaths.MasterData, "actions.json"), s_data.Items, VillageFlags.Table, partial));
 
         Assert.Contains("V14", error.Message, StringComparison.Ordinal);
         Assert.Contains("greeting", error.Message, StringComparison.Ordinal);
@@ -119,11 +119,11 @@ public sealed class DialogueTableTests
     public void Codes_AreStructural()
     {
         string withTable = StructuralHash.Compute(
-            s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
+            s_data.Flags, s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
             s_data.Buckets, s_data.Dialogues, s_data.Factions);
 
         string without = StructuralHash.Compute(
-            s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
+            s_data.Flags, s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
             s_data.Buckets, dialogues: null, s_data.Factions);
 
         Assert.NotEqual(withTable, without);

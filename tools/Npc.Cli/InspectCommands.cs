@@ -167,7 +167,7 @@ public static class ExplainCommand
 
         ctx.Out.WriteLine($"# {rule.Id} (우선순위 {rule.Priority})");
         ctx.Out.WriteLine();
-        ctx.Out.WriteLine($"언제  {InterruptExplain.When(rule)}");
+        ctx.Out.WriteLine($"언제  {InterruptExplain.When(ctx.Data.Flags, rule)}");
         ctx.Out.WriteLine($"무엇을 {InterruptExplain.Then(ctx.Data, rule)}");
         ctx.Out.WriteLine($"재계획 긴급도 {rule.Urgency}");
 
@@ -191,11 +191,11 @@ public static class ExplainCommand
         sb.AppendLine();
 
         Md.TableHead(sb, "항목", "값");
-        Md.Row(sb, "전제(전부)", Md.Code(WorldFlagTable.Format(def.Requires)));
-        Md.Row(sb, "전제(하나)", Md.Code(WorldFlagTable.Format(def.RequiresAny)));
-        Md.Row(sb, "금지", Md.Code(WorldFlagTable.Format(def.Forbids)));
-        Md.Row(sb, "세움", Md.Code(WorldFlagTable.Format(def.Grants)));
-        Md.Row(sb, "지움", Md.Code(WorldFlagTable.Format(def.Clears)));
+        Md.Row(sb, "전제(전부)", Md.Code(ctx.Data.Flags.Format(def.Requires)));
+        Md.Row(sb, "전제(하나)", Md.Code(ctx.Data.Flags.Format(def.RequiresAny)));
+        Md.Row(sb, "금지", Md.Code(ctx.Data.Flags.Format(def.Forbids)));
+        Md.Row(sb, "세움", Md.Code(ctx.Data.Flags.Format(def.Grants)));
+        Md.Row(sb, "지움", Md.Code(ctx.Data.Flags.Format(def.Clears)));
         Md.Row(sb, "기본 타임아웃", Md.Seconds(def.DefaultTimeoutSeconds));
         Md.Row(sb, "인자", Md.Codes(def.Params.Select(p => $"{p.Name}:{p.Type}")));
         Md.Row(sb, "완료 이벤트", Md.Codes(def.CompletesOn.Select(e => e.ToString())));
@@ -229,7 +229,7 @@ public static class ExplainCommand
 
         Md.TableHead(sb, "항목", "값");
         Md.Row(sb, "분류", Md.Code(def.Category.ToString()));
-        Md.Row(sb, "세우는 플래그", Md.Code(WorldFlagTable.Format(def.Grants)));
+        Md.Row(sb, "세우는 플래그", Md.Code(ctx.Data.Flags.Format(def.Grants)));
         Md.Row(sb, "스택", Md.N(def.Stack));
 
         ImmutableArray<RecipeDef> makes =
@@ -268,7 +268,7 @@ public static class ExplainCommand
         Md.Row(sb, "종류", $"{def.Type} · `{def.Subtype}`");
         Md.Row(sb, "정원", Md.N(def.Capacity));
         Md.Row(sb, "여는 시간", $"{Lexicon.Of(def.OpenFrom)} ~ {Lexicon.Of(def.OpenTo)}");
-        Md.Row(sb, "세우는 플래그", Md.Code(WorldFlagTable.Format(def.Grants)));
+        Md.Row(sb, "세우는 플래그", Md.Code(ctx.Data.Flags.Format(def.Grants)));
         Md.Row(sb, "자원", Md.Codes(def.Resources.Select(r => ctx.Data.Items[r].Id)));
         Md.Row(
             sb,
@@ -284,15 +284,20 @@ public static class ExplainCommand
 
     private static int Flag(CliContext ctx, string id)
     {
-        if (!WorldFlagTable.TryParse(id, out WorldFlags flag))
+        if (!ctx.Data.Flags.TryParse(id, out WorldFlags flag))
         {
             throw new ArgumentException($"플래그 '{id}' 이 없다.");
         }
 
         var sb = new StringBuilder(1024);
-        int bit = Array.IndexOf(WorldFlagTable.Values, flag);
+        int bit = WorldFlagTable.BitOf(flag);
+        bool core = (WorldFlagTable.Core & flag) != 0;
 
         sb.Append("# ").Append(id).Append(" (bit ").Append(bit).AppendLine(")");
+        sb.AppendLine();
+        sb.AppendLine(core
+            ? "코어 플래그 — 엔진이 이름으로 읽는다. 이름과 bit 가 빌드에 고정돼 있다."
+            : "세계 정의 플래그 — 이 세계의 `world_flags.json` 이 정한다. 아이템이나 장소의 `grants` 로만 선다.");
         sb.AppendLine();
 
         // 이 플래그를 누가 세우고 누가 지우고 누가 요구하는가 — 비트 하나를 고칠 때의 파급이다.
@@ -310,6 +315,8 @@ public static class ExplainCommand
 
         sb.AppendLine();
         sb.Append("이 플래그를 세우는 아이템: ").AppendLine(Md.Codes(items));
+        sb.Append("이 플래그를 세우는 장소: ").AppendLine(Md.Codes(
+            ctx.Data.Pois.Pois.Where(poi => (poi.Grants & flag) != 0).Select(poi => poi.Id)));
 
         ctx.Out.Write(sb.ToString());
 
@@ -404,7 +411,7 @@ public static class TimelineCommand
                 Lexicon.Of(time),
                 $"{from:D2}:00–{to:D2}:00",
                 def.IsOnDuty(time) ? "근무 ✓" : "—",
-                Md.Code(WorldFlagTable.Format(ctx.Data.Buckets.FlagsOf(time))));
+                Md.Code(ctx.Data.Flags.Format(ctx.Data.Buckets.FlagsOf(time))));
         }
 
         sb.AppendLine();

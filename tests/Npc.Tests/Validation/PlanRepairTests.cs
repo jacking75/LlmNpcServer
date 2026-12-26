@@ -222,11 +222,12 @@ public sealed class PlanRepairTests
         Assert.True(
             PlanRepair.TryReadFlags(
                 "Craft requires AtWorkplace but no preceding step grants it.",
+                VillageFlags.Table,
                 out WorldFlags flags));
 
         Assert.Equal(WorldFlags.AtWorkplace, flags);
-        Assert.False(PlanRepair.TryReadFlags("something else entirely", out _));
-        Assert.False(PlanRepair.TryReadFlags(string.Empty, out _));
+        Assert.False(PlanRepair.TryReadFlags("something else entirely", VillageFlags.Table, out _));
+        Assert.False(PlanRepair.TryReadFlags(string.Empty, VillageFlags.Table, out _));
     }
 
     /// <summary>

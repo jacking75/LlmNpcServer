@@ -24,6 +24,7 @@ namespace Npc.Studio.Services;
 /// <param name="Alternatives">같은 직업의 다른 개체 (앞 20명).</param>
 /// <param name="PoiIds">POI code → 문자열 id. 화면이 MasterDataSet 을 들지 않게 한다.</param>
 /// <param name="ItemNames">아이템 code → 한국어 이름.</param>
+/// <param name="Flags">이 세계의 플래그 이름표.</param>
 public sealed record StudioForecast(
     Forecast Forecast,
     ImmutableArray<StudioPoiChoice> ZonePois,
@@ -34,7 +35,8 @@ public sealed record StudioForecast(
     string SubjectLabel,
     ImmutableArray<int> Alternatives,
     ImmutableDictionary<int, string> PoiIds,
-    ImmutableDictionary<int, string> ItemNames)
+    ImmutableDictionary<int, string> ItemNames,
+    WorldFlagTable Flags)
 {
     /// <summary>직군 색.</summary>
     public string Color => Lexicon.ColorOf(Group);
@@ -143,7 +145,8 @@ public sealed class StudioForecastService(StudioWorkspace workspace)
             subject.IsReal ? $"#{subject.NpcId} 기준" : "가상 개체 — 명단 재생성 전 예상",
             Alternatives(instances, def.Code),
             PoiIdsOf(data, forecast, reactions),
-            ItemNamesOf(data, forecast));
+            ItemNamesOf(data, forecast),
+            data.Flags);
     }
 
     /// <summary>예측·반응이 가리키는 POI 의 문자열 id. 지도가 이것으로 점을 찾는다.</summary>

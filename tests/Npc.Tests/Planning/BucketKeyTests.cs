@@ -138,7 +138,7 @@ public sealed class BucketKeyTests
                 }
 
                 Assert.True(
-                    WorldFlagTable.TryParse(entry.Value.GetString(), out WorldFlags flag),
+                    VillageFlags.Table.TryParse(entry.Value.GetString(), out WorldFlags flag),
                     $"{dimension.Name}.{entry.Name} 이 없는 플래그 '{entry.Value.GetString()}' 를 가리킨다.");
                 Assert.NotEqual(WorldFlags.None, flag);
             }

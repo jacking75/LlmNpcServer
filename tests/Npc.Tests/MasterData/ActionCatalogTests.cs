@@ -8,10 +8,10 @@ namespace Npc.Tests.MasterData;
 public sealed class ActionCatalogTests
 {
     private static readonly ItemTable s_items =
-        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"));
+        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"), VillageFlags.Table);
 
     private static readonly ActionCatalog s_catalog =
-        ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items);
+        ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items, VillageFlags.Table);
 
     [Fact]
     public void ActionCatalog_LoadsThirtySeven()
@@ -37,9 +37,9 @@ public sealed class ActionCatalogTests
     public void ActionCatalog_ParsesFlagsIntoWorldFlags()
     {
         Assert.True(s_catalog.TryGet("Work", out ActionDef work));
-        Assert.Equal(WorldFlags.AtWorkplace | WorldFlags.HasTool, work.Requires);
-        Assert.Equal(WorldFlags.HasProduct, work.Grants);
-        Assert.Equal(WorldFlags.IsSleeping, work.Forbids);
+        Assert.Equal(WorldFlags.AtWorkplace | VillageFlags.HasTool, work.Requires);
+        Assert.Equal(VillageFlags.HasProduct, work.Grants);
+        Assert.Equal(VillageFlags.IsSleeping, work.Forbids);
         Assert.Equal(WorldFlags.None, work.RequiresAny);
     }
 
@@ -65,7 +65,7 @@ public sealed class ActionCatalogTests
         Assert.False(cook.IsSatisfiedBy(WorldFlags.AtHome));
 
         // 금지 플래그가 서면 성립하지 않는다.
-        Assert.False(cook.IsSatisfiedBy(WorldFlags.HasRawMaterial | WorldFlags.AtHome | WorldFlags.IsSleeping));
+        Assert.False(cook.IsSatisfiedBy(WorldFlags.HasRawMaterial | WorldFlags.AtHome | VillageFlags.IsSleeping));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ActionCatalogTests
             """;
 
         InvalidDataException ex =
-            Assert.Throws<InvalidDataException>(() => ActionCatalog.Parse(Json, s_items));
+            Assert.Throws<InvalidDataException>(() => ActionCatalog.Parse(Json, s_items, VillageFlags.Table));
 
         Assert.Contains("NoSuchFlag", ex.Message, StringComparison.Ordinal);
     }
@@ -115,7 +115,7 @@ public sealed class ActionCatalogTests
             """;
 
         InvalidDataException ex =
-            Assert.Throws<InvalidDataException>(() => ActionCatalog.Parse(Json, s_items));
+            Assert.Throws<InvalidDataException>(() => ActionCatalog.Parse(Json, s_items, VillageFlags.Table));
 
         Assert.Contains("recipe_ref", ex.Message, StringComparison.Ordinal);
     }
@@ -141,7 +141,7 @@ public sealed class ActionCatalogTests
             """;
 
         InvalidDataException ex =
-            Assert.Throws<InvalidDataException>(() => ActionCatalog.Parse(Json, s_items));
+            Assert.Throws<InvalidDataException>(() => ActionCatalog.Parse(Json, s_items, VillageFlags.Table));
 
         Assert.Contains("unobtainium", ex.Message, StringComparison.Ordinal);
     }
@@ -177,7 +177,7 @@ public sealed class ActionCatalogTests
         Assert.True(s_catalog.TryGet("Eat", out ActionDef eat));
         EmitMapping food = eat.Emits[0].Map.Single(m => m.Field == CommandField.Item);
         Assert.Equal(EmitSource.FirstWithFlag, food.Source);
-        Assert.Equal(WorldFlags.HasFood, food.Flag);
+        Assert.Equal(VillageFlags.HasFood, food.Flag);
 
         EmitMapping amount = eat.Emits[0].Map.Single(m => m.Field == CommandField.Amount);
         Assert.Equal(EmitSource.LiteralNumber, amount.Source);
@@ -193,7 +193,7 @@ public sealed class ActionCatalogTests
         Assert.Equal(s_catalog.Dialogues.Order(StringComparer.Ordinal).ToArray(), s_catalog.Dialogues.ToArray());
 
         ActionCatalog again =
-            ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items);
+            ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items, VillageFlags.Table);
 
         Assert.Equal(s_catalog.Animations.ToArray(), again.Animations.ToArray());
         Assert.Equal(s_catalog.Dialogues.ToArray(), again.Dialogues.ToArray());

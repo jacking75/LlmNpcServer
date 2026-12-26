@@ -156,7 +156,7 @@ public sealed class EventApplierTests
 
         h.Applier.Apply(in arrived);
 
-        Assert.Equal(WorldFlags.AtWorkplace, h.Store.Flags[0] & EventApplier.LocationFlags);
+        Assert.Equal(WorldFlags.AtWorkplace, h.Store.Flags[0] & s_data.Pois.LocationFlags);
         Assert.Equal(smithy.Value, h.Store.CurrentPoi[0]);
         Assert.Equal((byte)StepStatus.Completed, h.Store.StepStatus[0]);
     }
@@ -353,10 +353,10 @@ public sealed class EventApplierTests
         Harness h = NewHarness();
 
         // 대장장이는 망치·빵·물·동전을 들고 시작한다 (archetypes.json 의 initial_inventory).
-        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & WorldFlags.HasTool);
-        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & WorldFlags.HasFood);
-        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & WorldFlags.HasWater);
-        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & WorldFlags.HasCoin);
+        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & VillageFlags.HasTool);
+        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & VillageFlags.HasFood);
+        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & VillageFlags.HasWater);
+        Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & VillageFlags.HasCoin);
         Assert.NotEqual(WorldFlags.None, h.Store.Flags[0] & WorldFlags.AtHome);
     }
 }

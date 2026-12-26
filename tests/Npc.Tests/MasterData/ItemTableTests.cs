@@ -11,7 +11,7 @@ namespace Npc.Tests.MasterData;
 public sealed class ItemTableTests
 {
     private static readonly ItemTable s_table =
-        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"));
+        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"), VillageFlags.Table);
 
     [Fact]
     public void ItemTable_LoadsAroundEightyItems()
@@ -113,7 +113,7 @@ public sealed class ItemTableTests
             }
             """;
 
-        InvalidDataException ex = Assert.Throws<InvalidDataException>(() => ItemTable.Parse(Json));
+        InvalidDataException ex = Assert.Throws<InvalidDataException>(() => ItemTable.Parse(Json, VillageFlags.Table));
 
         Assert.Contains("NoSuchFlag", ex.Message, StringComparison.Ordinal);
     }
@@ -131,7 +131,7 @@ public sealed class ItemTableTests
             }
             """;
 
-        Assert.Throws<InvalidDataException>(() => ItemTable.Parse(Json));
+        Assert.Throws<InvalidDataException>(() => ItemTable.Parse(Json, VillageFlags.Table));
     }
 
     [Fact]

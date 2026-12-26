@@ -14,6 +14,9 @@ namespace Npc.Core.Validation;
 /// </summary>
 public interface IPlanValidationVocabulary : IPlanVocabulary
 {
+    /// <summary>이 세계의 플래그 이름표. 실패 설명은 bit 가 아니라 이름으로 말한다.</summary>
+    WorldFlagTable Flags { get; }
+
     /// <summary>이 아키타입이 그 액션을 쓸 수 있는가 (archetypes.json 의 allowed_actions).</summary>
     bool IsActionAllowed(ArchetypeId archetype, ActionId action);
 
@@ -33,6 +36,18 @@ public interface IPlanValidationVocabulary : IPlanVocabulary
 
     /// <summary>이 아키타입이 그 심볼을 바인딩할 수 있는가. V3.UNREACHABLE_POI 가 쓴다.</summary>
     bool CanBindSymbol(ArchetypeId archetype, PoiSymbol symbol);
+
+    /// <summary>
+    /// 장소가 세우는 세계 정의 플래그 전체 (V2-114). 도착하면 먼저 이것을 내린다.
+    /// 코어의 위치 플래그는 여기 없다 — 그쪽은 액션 정의의 <c>clears</c> 가 내린다.
+    /// </summary>
+    WorldFlags WorldPlaceFlags { get; }
+
+    /// <summary>
+    /// 이 아키타입이 그 심볼로 갔을 때 <b>어느 장소로 묶이든 반드시</b> 서는 세계 정의 플래그 (V2-114).
+    /// 후보 중 한 곳만 세우는 상태는 담지 않는다 — 있다고 보면 3단을 통과한 플랜이 실행에서 멈춘다.
+    /// </summary>
+    WorldFlags PlaceGrants(ArchetypeId archetype, PoiSymbol symbol);
 
     /// <summary>레시피의 입력 자원. 없으면 false. V3.RESOURCE_IMBALANCE 가 쓴다.</summary>
     bool TryGetRecipeInputs(ItemId recipe, out ImmutableArray<PlanRecipeInput> inputs);

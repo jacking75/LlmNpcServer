@@ -218,10 +218,22 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td class="bit">44</td><td><code>HostilePlayerNearby</code></td><td>적대 플레이어가 인지 범위에 있다 (B-06). <strong>게임서버가 <code>PlayerHostility</code> 로 알려 준다</strong> — 세력·PK 상태를 우리가 판정하지 않는다</td></tr>
         </tbody>
       </table></div>
-      <p><code>Npc.Core/WorldFlags.cs</code>의 <code>[Flags] enum WorldFlags : ulong</code>은 이 파일에서 <strong>소스 생성기가 자동 생성</strong>한다. 손으로 쓰지 않는다.</p>
+      <h3>두 단 — 코어 플래그와 세계 정의 플래그</h3>
+      <p>엔진 코드가 <strong>이름으로 읽는</strong> 25개가 코어 플래그다. 이름과 bit 가 엔진 빌드에 고정된다. <code>Npc.Core</code> 의 <code>[Flags] enum WorldFlags : ulong</code> 이 곧 이 25개이고, 저장소의 <code>world_flags.json</code> 에서 빌드 때 생성한다. 나머지는 <strong>세계가 정의한다</strong> — 위 표에서는 18개다. 엔진은 bit 로만 다루고 이름은 기동 시 그 폴더의 <code>world_flags.json</code> 에서 읽은 표(<code>MasterDataSet.Flags</code>, 타입은 <code>WorldFlagTable</code>)가 준다. 엔진을 다시 빌드하지 않는다.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>코어 플래그</th><th>세계 정의 플래그</th></tr></thead>
+        <tbody>
+          <tr><td>개수</td><td>25 (고정)</td><td>최대 39 (64 − 25)</td></tr>
+          <tr><td>목록</td><td><code>AtHome</code> <code>AtWorkplace</code> <code>AtMarket</code> <code>AtTavern</code> <code>AtTemple</code> <code>AtGate</code> <code>AtField</code> <code>InWilderness</code> · <code>HasRawMaterial</code> <code>InventoryFull</code> · <code>IsRested</code> <code>IsInjured</code> <code>IsExhausted</code> · <code>IsDawn</code> <code>IsDay</code> <code>IsEvening</code> <code>IsNight</code> · <code>OnDuty</code> · <code>RegionPeaceful</code> <code>RegionUnderAttack</code> <code>WeatherHarsh</code> · <code>ThreatNearby</code> <code>PlayerNearby</code> <code>InCombat</code> <code>HostilePlayerNearby</code></td><td>그 세계의 <code>world_flags.json</code> 에서 코어가 아닌 전부</td></tr>
+          <tr><td>세우는 길</td><td>엔진이 이벤트를 받아 세운다</td><td><strong>아이템의 <code>grants</code> 와 장소의 <code>grants</code> 둘뿐이다.</strong> 액션의 <code>grants</code> 는 검증기가 쓰는 기대값이고 런타임은 적용하지 않는다</td></tr>
+          <tr><td>내려가는 때</td><td>플래그마다 다르다</td><td>아이템 것은 그 아이템이 없어질 때, 장소 것은 다른 장소에 도착할 때</td></tr>
+        </tbody>
+      </table></div>
+      <p>한 상태를 아이템과 장소가 함께 세우게 하지 않는다. 인벤토리 변경은 아이템이 세우는 플래그 전부를 다시 계산하고 도착은 장소가 세우는 플래그 전부를 갈아 끼우므로 서로의 값을 지운다.</p>
+      <p>플랜 검증 3단은 도착이 세우는 세계 정의 플래그를 <strong>그 심볼로 갈 수 있는 모든 장소가 세울 때만</strong> 선 것으로 본다. 시장 세 곳 중 한 곳만 세우는 상태를 <code>MoveTo $market</code> 뒤에 요구하면 <code>V3.PRECONDITION_UNMET</code> 이다.</p>
       <h3>엔진 코어 어휘</h3>
       <p><code>npc explain core</code>가 이름으로 고정된 어휘를 보여 준다. 월드 플래그 일부는 인지·검증·계획 코드가 직접 읽고, POI 역할 10종은 바인더가 해석한다. 시간대 6종·지역 상태 4종·기후 3종의 순서는 플랜 캐시 키다. <code>MoveTo</code>와 <code>Gather</code>는 소요 예측에서 이름으로 조회한다.</p>
-      <p>다른 <code>--masterdata</code> 폴더를 쓰더라도 <code>world_flags.json</code>의 이름과 bit는 이 바이너리를 빌드할 때 사용한 파일과 같아야 한다. 로더는 다른 파일보다 먼저 이를 검사하고 차이를 <code>+추가, −삭제, bit 변경</code>으로 알려 준다. 바꾸려면 저장소의 원본을 수정하고 다시 빌드한다.</p>
+      <p>다른 <code>--masterdata</code> 폴더의 <code>world_flags.json</code> 은 코어 25개를 같은 이름과 bit 로 가져야 한다. 로더는 다른 파일보다 먼저 이를 검사하고, 코어가 빠졌거나 옮겨졌거나 다른 이름이 코어의 bit 를 쓰면 무엇이 어긋났는지 적고 기동을 멈춘다. bit 의 중복과 0~63 범위도 여기서 본다.</p>
       <p>새 세계는 <code>npc init &lt;폴더&gt;</code>로 60 NPC 최소 템플릿에서 시작할 수 있다. 템플릿은 같은 플래그와 버킷 축을 쓰고, 액션·아이템·아키타입은 필요한 항목만 가진다. V10 정원 검사는 해당 폴더의 <code>npc_instances.json</code> 인원 수를 기준으로 한다. POI·아키타입 수정 뒤에는 <code>gen_poi_distances.cs</code>와 <code>gen_npcs.cs</code>에 <code>--masterdata &lt;폴더&gt;</code>를 주어 파생물을 다시 만든다.</p>
       <h3>이탈 판정 — 인지 스캔의 핵심 연산</h3>
       <p>비트 연산 세 번이다. NPC 5,000을 매 틱 훑어야 하므로 이보다 무거우면 안 된다.</p>
@@ -794,7 +806,7 @@ HARD RULES
         <tbody>
           <tr><td>원천 하나 <code>world.json</code></td><td><span class="badge warn">예정</span></td><td>사람이 고치는 선언 하나에서 이 문서의 v1 파일 전부를 생성한다. 생성물은 기존 검증 V1~V13 과 로더를 그대로 통과해야 한다</td></tr>
           <tr><td>안정 번호 <code>world.lock.json</code></td><td><span class="badge warn">예정</span></td><td>이름 → <code>code</code>·<code>bit</code>. 지운 이름의 번호는 다시 쓰지 않는다. 이름 변경은 명시적 명령으로만 한다</td></tr>
-          <tr><td>2단 플래그</td><td><span class="badge warn">예정</span></td><td>엔진이 이름으로 읽는 코어 플래그 25개는 빌드 고정이고, 나머지는 세계의 <code>world_flags.json</code> 에서 기동 시 읽는다. 64비트 한도와 번호 규칙은 그대로다</td></tr>
+          <tr><td>2단 플래그</td><td><span class="badge ok">구현됨</span></td><td>엔진이 이름으로 읽는 코어 플래그 25개는 빌드 고정이고, 나머지는 세계의 <code>world_flags.json</code> 에서 기동 시 읽는다. 64비트 한도와 번호 규칙은 그대로다. 전문은 §02 에 있다</td></tr>
           <tr><td>사용자 정의 액션</td><td><span class="badge warn">예정</span></td><td>세계 선언의 액션을 <code>actions.json</code> 으로 컴파일한다. 내장 액션과 합쳐 40개 상한, 명령은 기존 12종 안에서 고른다</td></tr>
           <tr><td>파생물 생성</td><td><span class="badge warn">예정</span></td><td><code>npc_instances.json</code>·<code>poi_distances.bin</code> 생성기를 라이브러리로 옮겨 SDK 없는 배포에서도 만든다. 스크립트와 바이트가 같아야 한다</td></tr>
           <tr><td>v1 가져오기</td><td><span class="badge warn">예정</span></td><td>기존 폴더를 복사하거나 참조만 한다. <code>code</code>·<code>bit</code>·콘텐츠 해시·프리픽스 SHA 가 원본과 같다</td></tr>

@@ -425,7 +425,7 @@ public static class GoldenAssertions
                     string.Create(
                         CultureInfo.InvariantCulture,
                         $"step{i} ({subject.Data.ActionName(subject.Plan.Steps[i].Action)}) 이 "
-                        + $"{WorldFlagTable.Format(when)} 상태에서 {WorldFlagTable.Format(avoid)} 를 세운다."));
+                        + $"{VillageFlags.Table.Format(when)} 상태에서 {VillageFlags.Table.Format(avoid)} 를 세운다."));
             }
         }
 
@@ -433,7 +433,7 @@ public static class GoldenAssertions
     }
 
     private static WorldFlags ParseFlag(string name) =>
-        WorldFlagTable.TryParse(name, out WorldFlags flag)
+        VillageFlags.Table.TryParse(name, out WorldFlags flag)
             ? flag
             : throw new InvalidDataException($"world_flags.json 에 없는 플래그 '{name}'.");
 

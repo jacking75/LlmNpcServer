@@ -99,6 +99,8 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 500 --time-sca
 
 - **`masterdata/` 가 단일 원천(SSOT)이다.** 액션·플래그·아키타입을 코드에 하드코딩하지 않는다.
 - **`code` 번호와 `bit` 번호는 절대 재배치하지 않는다.** 구워 둔 플랜이 통째로 깨진다. 추가는 뒤에만.
+- **플래그는 두 단이다.** 엔진 코드는 코어 플래그 25개(`WorldFlags` enum 의 멤버)만 이름으로 읽는다. 나머지는 세계가 정의하고,
+  이름은 그 세계의 표(`MasterDataSet.Flags`)로만 풀고 보여 준다. `WorldFlags.ToString()` 을 쓰지 않는다.
 - `prompt/` 의 액션 카탈로그는 `actions.json` 에서 **생성**된다. 손으로 편집하지 않는다.
 - 검증 V1~V13 실패는 **기동 실패**다. 경고 후 진행을 허용하지 않는다.
 - 파생물의 신선도는 `derived.lock.json` 이 건다. **생성기(`tools/gen_*.cs`)를 돌린 뒤 잠금도 같이 커밋한다.**

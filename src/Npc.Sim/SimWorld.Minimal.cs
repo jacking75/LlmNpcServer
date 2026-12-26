@@ -152,7 +152,7 @@ public sealed partial class SimWorld
                 {
                     return Stalled(
                         i,
-                        $"{action.Id} cannot run: requires {WorldFlagTable.Format(flags.Requires & ~state)}",
+                        $"{action.Id} cannot run: requires {_data.Flags.Format(flags.Requires & ~state)}",
                         seconds,
                         cycleSeconds,
                         oscillation,
@@ -201,10 +201,13 @@ public sealed partial class SimWorld
                 Produce(action, step, inventory);
 
                 WorldFlags grants = flags.Grants;
+                WorldFlags clears = flags.Clears;
 
                 if (action.CompletesOn.Contains(GameEventKind.NpcArrived))
                 {
-                    grants |= CoherenceGrantsOf(step.Poi);
+                    // POI 심볼이 함의하는 장소 플래그. 3단과 같은 표를 쓴다.
+                    grants |= Npc.Core.Validation.CoherenceValidator.GrantsOf(step.Poi, archetype, _data);
+                    clears |= _data.WorldPlaceFlags;
 
                     if (target.Value != 0 && target != PoiOf(0))
                     {
@@ -220,7 +223,7 @@ public sealed partial class SimWorld
                     }
                 }
 
-                state = (state & ~flags.Clears) | grants;
+                state = (state & ~clears) | grants;
 
                 // 인벤토리가 세우는 플래그는 데이터에서 다시 계산한다 —
                 // 액션의 clears 만 믿으면 "빵 2개 중 1개를 먹었는데 HasFood 가 내려가는" 일이 생긴다.
@@ -245,10 +248,6 @@ public sealed partial class SimWorld
     private static DryRunTrace Stalled(
         int step, string reason, double seconds, double cycleSeconds, int oscillation, int steps) =>
         new(step, reason, seconds / 3600.0, cycleSeconds / 3600.0, cycleSeconds / 3600.0, null, oscillation, steps);
-
-    /// <summary>POI 심볼이 함의하는 장소 플래그. 3단과 같은 표를 쓴다.</summary>
-    private static WorldFlags CoherenceGrantsOf(PoiSymbol symbol) =>
-        Npc.Core.Validation.CoherenceValidator.GrantsOf(symbol);
 
     /// <summary>심볼을 실제 POI 로 바인딩한다. 런타임 <c>PoiBinder</c> 와 같은 규칙이다.</summary>
     private bool TryBind(PoiSymbol symbol, ArchetypeId archetype, out PoiId poi)
@@ -403,9 +402,9 @@ public sealed partial class SimWorld
             return true;
         }
 
-        for (int i = 0; i < WorldFlagTable.Values.Length; i++)
+        for (int i = 0; i < _data.Flags.Values.Length; i++)
         {
-            WorldFlags flag = WorldFlagTable.Values[i];
+            WorldFlags flag = _data.Flags.Values[i];
 
             if ((consumedFlags & flag) == 0)
             {
@@ -421,7 +420,7 @@ public sealed partial class SimWorld
 
             if (!TrySpend(inventory, flag, count))
             {
-                starved = WorldFlagTable.Names[i];
+                starved = _data.Flags.Names[i];
                 return false;
             }
         }

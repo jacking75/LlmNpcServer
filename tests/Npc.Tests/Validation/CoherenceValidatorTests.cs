@@ -427,7 +427,14 @@ public sealed class CoherenceValidatorTests
     /// <summary>초기 상태에 IsSleeping 을 얹는 어휘. V3.FORBIDDEN_FLAG 픽스처용.</summary>
     private sealed class SleepingVocabulary(MasterDataSet inner) : IPlanValidationVocabulary
     {
-        public WorldFlags InitialFlags(BucketKey bucket) => inner.InitialFlags(bucket) | WorldFlags.IsSleeping;
+        public WorldFlagTable Flags => inner.Flags;
+
+        public WorldFlags WorldPlaceFlags => inner.WorldPlaceFlags;
+
+        public WorldFlags PlaceGrants(ArchetypeId archetype, PoiSymbol symbol) =>
+            inner.PlaceGrants(archetype, symbol);
+
+        public WorldFlags InitialFlags(BucketKey bucket) => inner.InitialFlags(bucket) | VillageFlags.IsSleeping;
 
         public bool TryGetAction(string actionId, out ActionId action) => inner.TryGetAction(actionId, out action);
 

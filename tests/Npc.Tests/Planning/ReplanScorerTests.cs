@@ -100,7 +100,7 @@ public sealed class ReplanScorerTests
             5);
 
         // 3개 → 3/8.
-        WorldFlags three = WorldFlags.AtWorkplace | WorldFlags.HasTool | WorldFlags.IsRested;
+        WorldFlags three = WorldFlags.AtWorkplace | VillageFlags.HasTool | WorldFlags.IsRested;
         Assert.Equal(
             3f / ReplanScorer.DeviationScale,
             ReplanScorer.Deviation(three, WorldFlags.None, WorldFlags.None),
@@ -201,7 +201,7 @@ public sealed class ReplanScorerTests
     [Fact]
     public void Scorer_DoesNotAllocate()
     {
-        CompiledPlan plan = PlanWith(WorldFlags.AtWorkplace | WorldFlags.HasTool, WorldFlags.InCombat);
+        CompiledPlan plan = PlanWith(WorldFlags.AtWorkplace | VillageFlags.HasTool, WorldFlags.InCombat);
         var state = new NpcReplanState(1, WorldFlags.InCombat, 0, 40);
         float sink = 0;
 

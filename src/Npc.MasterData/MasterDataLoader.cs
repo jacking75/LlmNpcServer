@@ -74,13 +74,14 @@ public static class MasterDataLoader
             throw new DirectoryNotFoundException($"masterdata 폴더를 찾지 못했다: {masterDataDirectory}");
         }
 
-        CoreVocabulary.RequireBuiltWorldFlags(masterDataDirectory);
+        // 플래그 표가 맨 먼저다. 나머지 파일이 전부 이 이름으로 상태를 가리킨다.
+        WorldFlagTable flags = CoreVocabulary.LoadWorldFlags(masterDataDirectory);
 
         bool skipDistances = options?.SkipDistances == true;
 
         string Path_(string name) => Path.Combine(masterDataDirectory, name);
 
-        ItemTable items = ItemTable.Load(Path_("items.json"));
+        ItemTable items = ItemTable.Load(Path_("items.json"), flags);
 
         // D-02 — 대사 code 는 파일이 정한다. 파일이 없으면 옛 방식(사전순 첨자)으로 떨어진다:
         // 이 저장소에는 항상 있지만, 최소 픽스처로 도는 테스트가 그 경로를 쓴다.
@@ -91,18 +92,19 @@ public static class MasterDataLoader
         string factionPath = Path_(FactionTable.FileName);
         FactionTable? factions = File.Exists(factionPath) ? FactionTable.Load(factionPath) : null;
 
-        ActionCatalog actions = ActionCatalog.Load(Path_("actions.json"), items, dialogues);
+        ActionCatalog actions = ActionCatalog.Load(Path_("actions.json"), items, flags, dialogues);
         ArchetypeTable archetypes = ArchetypeTable.Load(Path_("archetypes.json"), actions, items);
         ZoneTable zones = LoadZones(Path_("zones.json"));
         PoiTable pois = LoadPois(
-            Path_("pois.json"), Path_("poi_distances.bin"), zones, archetypes, items, skipDistances);
-        BucketSpace buckets = LoadBuckets(Path_("context_buckets.json"), archetypes.Count);
-        InterruptRules interrupts = InterruptRules.Load(Path_("interrupts.json"), actions);
+            Path_("pois.json"), Path_("poi_distances.bin"), zones, archetypes, items, flags, skipDistances);
+        BucketSpace buckets = LoadBuckets(Path_("context_buckets.json"), archetypes.Count, flags);
+        InterruptRules interrupts = InterruptRules.Load(Path_("interrupts.json"), actions, flags);
 
         ImmutableArray<FileHash> hashes = HashFiles(masterDataDirectory, includeDistances: !skipDistances);
 
         var set = new MasterDataSet
         {
+            Flags = flags,
             Dialogues = dialogues,
 
             // D-02 — 표시 문구. 없으면 빈 배열이고, 그때 표시 계층은 키를 그대로 쓴다.
@@ -120,7 +122,7 @@ public static class MasterDataLoader
             FileHashes = hashes,
             ContentHash = CombineHashes(hashes),
             StructuralHash = MasterData.StructuralHash.Compute(
-                actions, items, zones, pois, archetypes, buckets, dialogues, factions),
+                flags, actions, items, zones, pois, archetypes, buckets, dialogues, factions),
 
             // 파생물 신선도 (F-04). 여기서 던지지 않는다 — 호출부가 경고로 낸다.
             StaleArtifacts = Authoring.DerivedArtifacts.Stale(masterDataDirectory),
@@ -284,6 +286,7 @@ public static class MasterDataLoader
         ZoneTable zones,
         ArchetypeTable archetypes,
         ItemTable items,
+        WorldFlagTable flags,
         bool skipDistances)
     {
         using FileStream stream = File.OpenRead(poisPath);
@@ -324,7 +327,7 @@ public static class MasterDataLoader
             WorldFlags grants = WorldFlags.None;
             foreach (string flagId in dto.Grants ?? [])
             {
-                if (!WorldFlagTable.TryParse(flagId, out WorldFlags flag))
+                if (!flags.TryParse(flagId, out WorldFlags flag))
                 {
                     throw new InvalidDataException($"pois.json: {dto.Id} 가 없는 플래그 '{flagId}' 를 준다.");
                 }
@@ -497,7 +500,7 @@ public static class MasterDataLoader
 
     // ---------------------------------------------------------------- context_buckets.json
 
-    private static BucketSpace LoadBuckets(string path, int archetypeCount)
+    private static BucketSpace LoadBuckets(string path, int archetypeCount, WorldFlagTable table)
     {
         using FileStream stream = File.OpenRead(path);
         BucketsFile? file = JsonSerializer.Deserialize(stream, WorldJsonContext.Default.BucketsFile);
@@ -573,7 +576,7 @@ public static class MasterDataLoader
             }
         }
 
-        static WorldFlags[] FlagsFor(DimensionDto dimension, string name)
+        WorldFlags[] FlagsFor(DimensionDto dimension, string name)
         {
             var flags = new WorldFlags[dimension.Values.Length];
 
@@ -586,7 +589,7 @@ public static class MasterDataLoader
                     continue;
                 }
 
-                if (!WorldFlagTable.TryParse(flagId, out WorldFlags flag))
+                if (!table.TryParse(flagId, out WorldFlags flag))
                 {
                     throw new InvalidDataException(
                         $"context_buckets.json: {name}.{dimension.Values[i]} 가 없는 플래그 '{flagId}' 를 가리킨다.");

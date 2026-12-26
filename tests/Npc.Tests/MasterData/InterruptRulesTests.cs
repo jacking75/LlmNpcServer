@@ -8,16 +8,16 @@ namespace Npc.Tests.MasterData;
 public sealed class InterruptRulesTests
 {
     private static readonly ItemTable s_items =
-        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"));
+        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"), VillageFlags.Table);
 
     private static readonly ActionCatalog s_actions =
-        ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items);
+        ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items, VillageFlags.Table);
 
     private static readonly ArchetypeTable s_archetypes =
         ArchetypeTable.Load(Path.Combine(TestPaths.MasterData, "archetypes.json"), s_actions, s_items);
 
     private static readonly InterruptRules s_rules =
-        InterruptRules.Load(Path.Combine(TestPaths.MasterData, "interrupts.json"), s_actions);
+        InterruptRules.Load(Path.Combine(TestPaths.MasterData, "interrupts.json"), s_actions, VillageFlags.Table);
 
     private static GameEvent Event(GameEventKind kind) => new()
     {
@@ -68,7 +68,7 @@ public sealed class InterruptRulesTests
         ArchetypeDef child = Archetype("child");
         Assert.True(child.Traits.Courage < 40);
 
-        WorldFlags state = WorldFlags.ThreatNearby | WorldFlags.IsHungry | WorldFlags.HasFood;
+        WorldFlags state = WorldFlags.ThreatNearby | VillageFlags.IsHungry | VillageFlags.HasFood;
 
         Assert.True(s_rules.TryMatch(Event(GameEventKind.CombatStarted), state, child, out InterruptRule rule));
         Assert.Equal("flee_on_threat", rule.Id);
@@ -118,7 +118,7 @@ public sealed class InterruptRulesTests
         // 배고프고 식량이 있으면 먹는다.
         Assert.True(s_rules.TryMatch(
             Event(GameEventKind.NpcVitalsChanged),
-            WorldFlags.IsHungry | WorldFlags.HasFood,
+            VillageFlags.IsHungry | VillageFlags.HasFood,
             villager,
             out InterruptRule eat));
         Assert.Equal("eat_when_starving", eat.Id);
@@ -126,7 +126,7 @@ public sealed class InterruptRulesTests
         // 자는 중이면 깨우지 않는다 (none_flag: IsSleeping). 다른 규칙도 안 걸린다.
         Assert.False(s_rules.TryMatch(
             Event(GameEventKind.NpcVitalsChanged),
-            WorldFlags.IsHungry | WorldFlags.HasFood | WorldFlags.IsSleeping,
+            VillageFlags.IsHungry | VillageFlags.HasFood | VillageFlags.IsSleeping,
             villager,
             out _));
     }
@@ -182,7 +182,7 @@ public sealed class InterruptRulesTests
             """;
 
         InvalidDataException ex =
-            Assert.Throws<InvalidDataException>(() => InterruptRules.Parse(Json, s_actions));
+            Assert.Throws<InvalidDataException>(() => InterruptRules.Parse(Json, s_actions, VillageFlags.Table));
 
         Assert.Contains("NoSuchFlag", ex.Message, StringComparison.Ordinal);
     }
@@ -205,7 +205,7 @@ public sealed class InterruptRulesTests
             """;
 
         InvalidDataException ex =
-            Assert.Throws<InvalidDataException>(() => InterruptRules.Parse(Json, s_actions));
+            Assert.Throws<InvalidDataException>(() => InterruptRules.Parse(Json, s_actions, VillageFlags.Table));
 
         Assert.Contains("Teleport", ex.Message, StringComparison.Ordinal);
     }

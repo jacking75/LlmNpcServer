@@ -194,7 +194,7 @@ internal static class QueryEndpoints
 
         ushort zoneCode = CodeOfZone(data, zone);
         ushort archetypeCode = CodeOfArchetype(data, archetype);
-        WorldFlags wanted = FlagOf(flag);
+        WorldFlags wanted = FlagOf(data, flag);
         StepStatus? wantedStatus = StatusOf(status);
 
         var rows = new List<NpcSummary>(take);
@@ -446,8 +446,8 @@ internal static class QueryEndpoints
             : (ushort)(ushort.MaxValue - 1);   // 아무것도 안 걸리는 값
     }
 
-    private static WorldFlags FlagOf(string? flag) =>
-        !string.IsNullOrWhiteSpace(flag) && WorldFlagTable.TryParse(flag, out WorldFlags value)
+    private static WorldFlags FlagOf(MasterDataSet data, string? flag) =>
+        !string.IsNullOrWhiteSpace(flag) && data.Flags.TryParse(flag, out WorldFlags value)
             ? value
             : WorldFlags.None;
 

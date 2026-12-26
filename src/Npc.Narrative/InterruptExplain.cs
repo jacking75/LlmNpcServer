@@ -61,7 +61,7 @@ public static class InterruptExplain
                 sb,
                 Md.N(rule.Priority),
                 Md.Code(rule.Id),
-                Md.Cell(When(rule)),
+                Md.Cell(When(data.Flags, rule)),
                 Md.Cell(Then(data, rule)),
                 Md.N(rule.Urgency));
         }
@@ -86,7 +86,7 @@ public static class InterruptExplain
     }
 
     /// <summary>발동 조건을 한 문장으로.</summary>
-    public static string When(InterruptRule rule)
+    public static string When(WorldFlagTable flags, InterruptRule rule)
     {
         var parts = new List<string>(6);
 
@@ -97,17 +97,17 @@ public static class InterruptExplain
 
         if (rule.AnyFlag != WorldFlags.None)
         {
-            parts.Add($"`{WorldFlagTable.Format(rule.AnyFlag)}` 중 하나");
+            parts.Add($"`{flags.Format(rule.AnyFlag)}` 중 하나");
         }
 
         if (rule.AllFlag != WorldFlags.None)
         {
-            parts.Add($"`{WorldFlagTable.Format(rule.AllFlag)}` 전부");
+            parts.Add($"`{flags.Format(rule.AllFlag)}` 전부");
         }
 
         if (rule.NoneFlag != WorldFlags.None)
         {
-            parts.Add($"`{WorldFlagTable.Format(rule.NoneFlag)}` 없음");
+            parts.Add($"`{flags.Format(rule.NoneFlag)}` 없음");
         }
 
         foreach (TraitCondition trait in rule.Traits)

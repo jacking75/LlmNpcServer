@@ -142,7 +142,7 @@ public static class ArchetypeLint
     {
         ImmutableArray<StepTrace> trace = PlanExplain.Trace(data, plan, plan.Bucket, def.Code);
         WorldFlags finalState = trace.IsEmpty ? data.InitialFlags(plan.Bucket) : trace[^1].After;
-        LoopVerdict loop = PlanExplain.LoopOf(plan, finalState);
+        LoopVerdict loop = PlanExplain.LoopOf(data, plan, finalState);
 
         // 실제 개체로 본다 — 가상 개체는 일터 subtype 의 첫 장소를 쓰므로 통근 거리가 실제와 다르다.
         ForecastSubject subject = DayForecast.Representative(data, instances, def.Code);

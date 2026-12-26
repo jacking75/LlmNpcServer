@@ -181,7 +181,7 @@ public sealed class InterruptRules
     }
 
     /// <summary>masterdata/interrupts.json 로드.</summary>
-    public static InterruptRules Load(string path, ActionCatalog actions)
+    public static InterruptRules Load(string path, ActionCatalog actions, WorldFlagTable flags)
     {
         using FileStream stream = File.OpenRead(path);
         InterruptsFile? file = JsonSerializer.Deserialize(stream, InterruptsJsonContext.Default.InterruptsFile);
@@ -191,11 +191,11 @@ public sealed class InterruptRules
             throw new InvalidDataException($"interrupts.json 에서 규칙을 읽지 못했다: {path}");
         }
 
-        return Build(file, actions);
+        return Build(file, actions, flags);
     }
 
     /// <summary>JSON 문자열에서 로드. 테스트 픽스처용.</summary>
-    public static InterruptRules Parse(string json, ActionCatalog actions)
+    public static InterruptRules Parse(string json, ActionCatalog actions, WorldFlagTable flags)
     {
         InterruptsFile? file = JsonSerializer.Deserialize(json, InterruptsJsonContext.Default.InterruptsFile);
 
@@ -204,10 +204,10 @@ public sealed class InterruptRules
             throw new InvalidDataException("interrupts.json 에서 규칙을 읽지 못했다.");
         }
 
-        return Build(file, actions);
+        return Build(file, actions, flags);
     }
 
-    private static InterruptRules Build(InterruptsFile file, ActionCatalog actions)
+    private static InterruptRules Build(InterruptsFile file, ActionCatalog actions, WorldFlagTable table)
     {
         var builder = ImmutableArray.CreateBuilder<InterruptRule>(file.Rules.Length);
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -240,9 +240,9 @@ public sealed class InterruptRules
                 dto.Id,
                 dto.Priority,
                 eventKind,
-                ParseFlags(dto.Id, "any_flag", dto.When.AnyFlag),
-                ParseFlags(dto.Id, "all_flag", dto.When.AllFlag),
-                ParseFlags(dto.Id, "none_flag", dto.When.NoneFlag),
+                ParseFlags(table, dto.Id, "any_flag", dto.When.AnyFlag),
+                ParseFlags(table, dto.Id, "all_flag", dto.When.AllFlag),
+                ParseFlags(table, dto.Id, "none_flag", dto.When.NoneFlag),
                 ParseTraits(dto.Id, dto.When.ArchetypeTrait),
                 dto.When.CombatCapable,
                 action.Code,
@@ -263,13 +263,13 @@ public sealed class InterruptRules
         return new InterruptRules(builder.ToImmutable());
     }
 
-    private static WorldFlags ParseFlags(string ruleId, string field, string[]? ids)
+    private static WorldFlags ParseFlags(WorldFlagTable table, string ruleId, string field, string[]? ids)
     {
         WorldFlags flags = WorldFlags.None;
 
         foreach (string id in ids ?? [])
         {
-            if (!WorldFlagTable.TryParse(id, out WorldFlags flag))
+            if (!table.TryParse(id, out WorldFlags flag))
             {
                 throw new InvalidDataException(
                     $"interrupts.json: 규칙 '{ruleId}'.{field} 가 없는 플래그 '{id}' 를 참조한다.");

@@ -72,7 +72,7 @@ public sealed class CatalogRendererTests
     [Fact]
     public void Catalog_ListsEveryWorldFlag()
     {
-        foreach (string name in WorldFlagTable.Names)
+        foreach (string name in VillageFlags.Table.Names)
         {
             Assert.Contains(name, s_rendered, StringComparison.Ordinal);
         }
@@ -107,7 +107,7 @@ public sealed class CatalogRendererTests
         WorldFlags parsed = WorldFlags.None;
         foreach (string name in names)
         {
-            Assert.True(WorldFlagTable.TryParse(name, out WorldFlags flag), name);
+            Assert.True(VillageFlags.Table.TryParse(name, out WorldFlags flag), name);
             parsed |= flag;
         }
 

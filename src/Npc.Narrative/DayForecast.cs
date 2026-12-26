@@ -151,7 +151,7 @@ public static class DayForecast
 
         ImmutableArray<StepTrace> trace = PlanExplain.Trace(data, plan, bucket, subject.Archetype.Code);
         WorldFlags finalState = trace.IsEmpty ? data.InitialFlags(bucket) : trace[^1].After;
-        LoopVerdict loop = PlanExplain.LoopOf(plan, finalState);
+        LoopVerdict loop = PlanExplain.LoopOf(data, plan, finalState);
 
         (int fromHour, int _) = data.Buckets.GameHoursOf(bucket.T);
         int startClock = Wrap((fromHour * 3600) + (subject.ScheduleOffsetMinutes * 60));
@@ -435,7 +435,7 @@ public static class DayForecast
                 Md.Cell(segment.Caption),
                 segment.To.Value == 0 ? "—" : Md.Code(data.Pois[segment.To].Id),
                 segment.Seconds == 0 ? "—" : Md.Seconds(segment.Seconds),
-                Md.Code(WorldFlagTable.Format(segment.FlagsAfter)));
+                Md.Code(data.Flags.Format(segment.FlagsAfter)));
         }
 
         sb.AppendLine();

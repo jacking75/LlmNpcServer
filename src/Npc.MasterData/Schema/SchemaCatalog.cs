@@ -309,11 +309,11 @@ public static class SchemaCatalog
             ("fallback_plans", "archetype") => Array(data.Archetypes.Archetypes.Select(a => a.Id)),
             ("fallback_plans", "action") => Array(data.Actions.Actions.Select(a => a.Id)),
 
-            // 플래그 이름은 world_flags.json 이 정하고 소스 생성기가 enum 으로 만든다.
+            // 플래그 이름은 그 세계의 world_flags.json 이 정한다.
             ("actions", "requires" or "requires_any" or "forbids" or "grants" or "clears") =>
-                Array(WorldFlagTable.Names),
-            ("items", "grants") => Array(WorldFlagTable.Names),
-            ("archetypes", "baseline_flags") => Array(WorldFlagTable.Names),
+                Array(data.Flags.Names),
+            ("items", "grants") => Array(data.Flags.Names),
+            ("archetypes", "baseline_flags") => Array(data.Flags.Names),
 
             _ => null,
         };

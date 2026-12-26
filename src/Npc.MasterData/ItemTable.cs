@@ -130,7 +130,7 @@ public sealed class ItemTable
         (uint)code.Value < (uint)_grantsByCode.Length ? _grantsByCode[code.Value] : WorldFlags.None;
 
     /// <summary>masterdata/items.json 로드.</summary>
-    public static ItemTable Load(string path)
+    public static ItemTable Load(string path, WorldFlagTable flags)
     {
         using FileStream stream = File.OpenRead(path);
         ItemsFile? file = JsonSerializer.Deserialize(stream, ItemsJsonContext.Default.ItemsFile);
@@ -140,11 +140,11 @@ public sealed class ItemTable
             throw new InvalidDataException($"items.json 에서 아이템을 읽지 못했다: {path}");
         }
 
-        return Build(file);
+        return Build(file, flags);
     }
 
     /// <summary>JSON 문자열에서 로드. 테스트 픽스처용.</summary>
-    public static ItemTable Parse(string json)
+    public static ItemTable Parse(string json, WorldFlagTable flags)
     {
         ItemsFile? file = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.ItemsFile);
 
@@ -153,10 +153,10 @@ public sealed class ItemTable
             throw new InvalidDataException("items.json 에서 아이템을 읽지 못했다.");
         }
 
-        return Build(file);
+        return Build(file, flags);
     }
 
-    private static ItemTable Build(ItemsFile file)
+    private static ItemTable Build(ItemsFile file, WorldFlagTable table)
     {
         int maxCode = 0;
         foreach (ItemDto dto in file.Items)
@@ -184,7 +184,7 @@ public sealed class ItemTable
             WorldFlags grants = WorldFlags.None;
             foreach (string flagId in dto.Grants ?? [])
             {
-                if (!WorldFlagTable.TryParse(flagId, out WorldFlags flag))
+                if (!table.TryParse(flagId, out WorldFlags flag))
                 {
                     throw new InvalidDataException(
                         $"items.json: {dto.Id} 가 world_flags.json 에 없는 플래그 '{flagId}' 를 참조한다.");

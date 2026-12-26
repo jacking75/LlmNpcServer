@@ -240,11 +240,12 @@ public sealed class ActionCatalog
     /// <summary>masterdata/actions.json 로드.</summary>
     /// <param name="path">파일 경로.</param>
     /// <param name="items">아이템 표.</param>
+    /// <param name="flags">이 세계의 플래그 이름표.</param>
     /// <param name="dialogues">
     /// 대사 주제 표 (D-02). null 이면 <b>옛 방식</b>으로 심볼을 사전순으로 모아 첨자를 매긴다 —
     /// 그 방식은 주제를 추가하면 번호가 밀려서 이 파일이 생겼다. 테스트 픽스처만 null 을 쓴다.
     /// </param>
-    public static ActionCatalog Load(string path, ItemTable items, DialogueTable? dialogues = null)
+    public static ActionCatalog Load(string path, ItemTable items, WorldFlagTable flags, DialogueTable? dialogues = null)
     {
         using FileStream stream = File.OpenRead(path);
         ActionsFile? file = JsonSerializer.Deserialize(stream, ActionsJsonContext.Default.ActionsFile);
@@ -254,14 +255,15 @@ public sealed class ActionCatalog
             throw new InvalidDataException($"actions.json 에서 액션을 읽지 못했다: {path}");
         }
 
-        return Build(file, items, dialogues);
+        return Build(file, items, flags, dialogues);
     }
 
     /// <summary>JSON 문자열에서 로드. 테스트 픽스처용.</summary>
     /// <param name="json">파일 내용.</param>
     /// <param name="items">아이템 표.</param>
+    /// <param name="flags">이 세계의 플래그 이름표.</param>
     /// <param name="dialogues">대사 주제 표 (D-02). null 이면 옛 방식이다.</param>
-    public static ActionCatalog Parse(string json, ItemTable items, DialogueTable? dialogues = null)
+    public static ActionCatalog Parse(string json, ItemTable items, WorldFlagTable flags, DialogueTable? dialogues = null)
     {
         ActionsFile? file = JsonSerializer.Deserialize(json, ActionsJsonContext.Default.ActionsFile);
 
@@ -270,10 +272,11 @@ public sealed class ActionCatalog
             throw new InvalidDataException("actions.json 에서 액션을 읽지 못했다.");
         }
 
-        return Build(file, items, dialogues);
+        return Build(file, items, flags, dialogues);
     }
 
-    private static ActionCatalog Build(ActionsFile file, ItemTable items, DialogueTable? dialogues)
+    private static ActionCatalog Build(
+        ActionsFile file, ItemTable items, WorldFlagTable table, DialogueTable? dialogues)
     {
         // 1단 — 애니메이션·대사 심볼을 먼저 모은다. 정렬해서 id 를 매기므로 결정론적이다.
         var animationNames = new SortedSet<string>(StringComparer.Ordinal);
@@ -316,15 +319,15 @@ public sealed class ActionCatalog
                 ParseCategory(dto.Id, dto.Category),
                 dto.Desc,
                 parameters,
-                ParseFlags(dto.Id, "requires", dto.Requires),
-                ParseFlags(dto.Id, "requires_any", dto.RequiresAny),
-                ParseFlags(dto.Id, "forbids", dto.Forbids),
-                ParseFlags(dto.Id, "grants", dto.Grants),
-                ParseFlags(dto.Id, "clears", dto.Clears),
+                ParseFlags(table, dto.Id, "requires", dto.Requires),
+                ParseFlags(table, dto.Id, "requires_any", dto.RequiresAny),
+                ParseFlags(table, dto.Id, "forbids", dto.Forbids),
+                ParseFlags(table, dto.Id, "grants", dto.Grants),
+                ParseFlags(table, dto.Id, "clears", dto.Clears),
                 BuildDuration(dto),
                 dto.Cost,
                 dto.DefaultTimeoutS,
-                BuildEmits(dto, parameters, items, animations, dialogueNameTable),
+                BuildEmits(dto, parameters, items, table, animations, dialogueNameTable),
                 ParseEvents(dto.Id, "completes_on", dto.CompletesOn),
                 ParseEvents(dto.Id, "fails_on", dto.FailsOn));
 
@@ -485,6 +488,7 @@ public sealed class ActionCatalog
         ActionDto dto,
         ImmutableArray<ParamDef> parameters,
         ItemTable items,
+        WorldFlagTable table,
         ImmutableArray<string> animations,
         ImmutableArray<string> dialogues)
     {
@@ -515,7 +519,7 @@ public sealed class ActionCatalog
             {
                 TryParseField(fieldName, out CommandField field);
                 mappings.Add(BuildMapping(
-                    dto, parameters, items, animations, dialogues, field, emit.Map![fieldName]));
+                    dto, parameters, items, table, animations, dialogues, field, emit.Map![fieldName]));
             }
 
             builder.Add(new EmitDef(command, priority, mappings.ToImmutable()));
@@ -528,6 +532,7 @@ public sealed class ActionCatalog
         ActionDto dto,
         ImmutableArray<ParamDef> parameters,
         ItemTable items,
+        WorldFlagTable table,
         ImmutableArray<string> animations,
         ImmutableArray<string> dialogues,
         CommandField field,
@@ -570,7 +575,7 @@ public sealed class ActionCatalog
         if (symbol.StartsWith("first:", StringComparison.Ordinal))
         {
             string flagId = symbol["first:".Length..];
-            if (!WorldFlagTable.TryParse(flagId, out WorldFlags flag))
+            if (!table.TryParse(flagId, out WorldFlags flag))
             {
                 throw new InvalidDataException(
                     $"actions.json: {dto.Id} 가 world_flags.json 에 없는 플래그 '{flagId}' 를 참조한다.");
@@ -610,12 +615,12 @@ public sealed class ActionCatalog
         ImmutableArray<ushort> argMap = [];
         if (source == EmitSource.StepArgFlags && field is CommandField.Animation or CommandField.Dialogue)
         {
-            ImmutableArray<string> table = field == CommandField.Animation ? animations : dialogues;
+            ImmutableArray<string> names = field == CommandField.Animation ? animations : dialogues;
             var map = ImmutableArray.CreateBuilder<ushort>(param.EnumValues.Length);
 
             foreach (string v in param.EnumValues)
             {
-                map.Add((ushort)table.IndexOf(v));
+                map.Add((ushort)names.IndexOf(v));
             }
 
             argMap = map.ToImmutable();
@@ -677,13 +682,13 @@ public sealed class ActionCatalog
         }
     }
 
-    private static WorldFlags ParseFlags(string actionId, string field, string[]? ids)
+    private static WorldFlags ParseFlags(WorldFlagTable table, string actionId, string field, string[]? ids)
     {
         WorldFlags flags = WorldFlags.None;
 
         foreach (string id in ids ?? [])
         {
-            if (!WorldFlagTable.TryParse(id, out WorldFlags flag))
+            if (!table.TryParse(id, out WorldFlags flag))
             {
                 throw new InvalidDataException(
                     $"actions.json: {actionId}.{field} 가 world_flags.json 에 없는 플래그 '{id}' 를 참조한다.");

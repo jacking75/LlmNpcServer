@@ -146,17 +146,17 @@ public static class ReactionForecast
 
         if (rule.AnyFlag != WorldFlags.None && (rule.AnyFlag & flags) == 0)
         {
-            failed.Add($"`{WorldFlagTable.Format(rule.AnyFlag)}` 중 하나도 서 있지 않다");
+            failed.Add($"`{data.Flags.Format(rule.AnyFlag)}` 중 하나도 서 있지 않다");
         }
 
         if ((rule.AllFlag & ~flags) != 0)
         {
-            failed.Add($"`{WorldFlagTable.Format(rule.AllFlag & ~flags)}` 가 서 있지 않다");
+            failed.Add($"`{data.Flags.Format(rule.AllFlag & ~flags)}` 가 서 있지 않다");
         }
 
         if ((rule.NoneFlag & flags) != 0)
         {
-            failed.Add($"`{WorldFlagTable.Format(rule.NoneFlag & flags)}` 가 서 있다");
+            failed.Add($"`{data.Flags.Format(rule.NoneFlag & flags)}` 가 서 있다");
         }
 
         if (rule.CombatCapable is { } combat && combat != def.CombatCapable)

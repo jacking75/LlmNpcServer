@@ -26,6 +26,7 @@
 | **아키타입** | NPC 의 직업/역할. 40종. `code` 가 곧 버킷 첫 차원 | `archetypes.json` |
 | **액션** | 플랜이 조합할 수 있는 유일한 원자 단위. **40개 상한**(현재 37) | `actions.json` |
 | **월드 플래그** | 64비트 상태. 전제조건·효과가 전부 이 위에서 돈다 | `world_flags.json` |
+| **코어 플래그** | 엔진이 이름으로 읽는 플래그 25개. 이름·bit 가 빌드 고정이다. 나머지는 세계 정의 플래그 | `WorldFlags` enum · `npc explain core` |
 | **예약 구간** | `reserved_bits`. 새 플래그는 **여기서만** 가져온다 | `world_flags.json` |
 | **POI** | 장소. `type`(집·일터·시장 …)과 `subtype`(대장간·양봉장 …)이 다르다 | `pois.json` |
 | **POI 심볼** | `$home`·`$workplace`·`$nearest_safe`. **인스턴스 id 직접 지정은 금지** | `PoiSymbol` |

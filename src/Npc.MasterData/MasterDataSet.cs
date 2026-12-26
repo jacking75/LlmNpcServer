@@ -138,7 +138,22 @@ public sealed class PoiTable
         _byZone = byZone;
         _byType = byType;
         _bySubtype = bySubtype;
+
+        foreach (PoiDef poi in pois)
+        {
+            LocationFlags |= poi.Grants & ~WorldFlagTable.Core;
+        }
     }
+
+    /// <summary>
+    /// 장소가 세우는 플래그 전체. 다른 곳에 도착하면 이 비트를 통째로 내린다.
+    ///
+    /// 코어의 위치 플래그 8개에, <b>이 세계의 장소가 세우는 세계 정의 플래그</b>를 더한 것이다 (V2-114).
+    /// 뒤쪽을 빼면 대장간이 세운 상태가 집에 가서도 남는다. 로드할 때 한 번 계산한다.
+    /// </summary>
+    public WorldFlags LocationFlags { get; } =
+        WorldFlags.AtHome | WorldFlags.AtWorkplace | WorldFlags.AtMarket | WorldFlags.AtTavern
+        | WorldFlags.AtTemple | WorldFlags.AtGate | WorldFlags.AtField | WorldFlags.InWilderness;
 
     /// <summary>code 오름차순의 모든 POI.</summary>
     public ImmutableArray<PoiDef> Pois { get; }
@@ -486,6 +501,12 @@ public readonly record struct FileHash(string FileName, string Sha256);
 /// </summary>
 public sealed class MasterDataSet : IPlanValidationVocabulary
 {
+    /// <summary>
+    /// 이 세계의 플래그 이름표. 코어 플래그와 <c>world_flags.json</c> 이 정의한 플래그를 합친 것이다.
+    /// 플래그 이름을 풀거나 보여 주는 자리는 전부 이것을 거친다.
+    /// </summary>
+    public required WorldFlagTable Flags { get; init; }
+
     /// <summary>액션 카탈로그.</summary>
     public required ActionCatalog Actions { get; init; }
 
@@ -885,6 +906,52 @@ public sealed class MasterDataSet : IPlanValidationVocabulary
         }
 
         return false;
+    }
+
+    /// <inheritdoc />
+    public WorldFlags WorldPlaceFlags => Pois.LocationFlags & ~WorldFlagTable.Core;
+
+    /// <inheritdoc />
+    public WorldFlags PlaceGrants(ArchetypeId archetype, PoiSymbol symbol)
+    {
+        // 장소가 세계 정의 상태를 세우지 않는 세계(예제 마을)에서는 여기서 끝난다.
+        if (WorldPlaceFlags == WorldFlags.None)
+        {
+            return WorldFlags.None;
+        }
+
+        ImmutableArray<PoiId> candidates = symbol switch
+        {
+            PoiSymbol.Home or PoiSymbol.NearestShelter => Pois.OfType(PoiType.Home),
+            PoiSymbol.Workplace => Archetypes[archetype].WorkplacePoiType is { } subtype ? Pois.OfSubtype(subtype) : [],
+            PoiSymbol.Market => Pois.OfType(PoiType.Market),
+            PoiSymbol.Tavern => Pois.OfType(PoiType.Tavern),
+            PoiSymbol.Temple => Pois.OfType(PoiType.Temple),
+            PoiSymbol.Gate => Pois.OfType(PoiType.Gate),
+            PoiSymbol.NearestField => Pois.OfType(PoiType.Field),
+            PoiSymbol.NearestSafe => [.. Pois.OfType(PoiType.Gate), .. Pois.OfType(PoiType.Home)],
+
+            // 순찰 지점은 개체마다 다르다. 아키타입 단위로는 아무것도 장담할 수 없다.
+            _ => [],
+        };
+
+        WorldFlags common = WorldFlags.None;
+        bool any = false;
+
+        foreach (PoiId id in candidates)
+        {
+            PoiDef poi = Pois[id];
+
+            if (!poi.CanEnter(archetype))
+            {
+                continue;
+            }
+
+            common = any ? common & poi.Grants : poi.Grants;
+            any = true;
+        }
+
+        return common & WorldPlaceFlags;
     }
 
     /// <inheritdoc />

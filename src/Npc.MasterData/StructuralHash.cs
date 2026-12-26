@@ -38,6 +38,7 @@ public static class StructuralHash
 {
     /// <summary>로드된 마스터데이터의 구조 해시를 계산한다. 기동 시 1회.</summary>
     public static string Compute(
+        WorldFlagTable flags,
         ActionCatalog actions,
         ItemTable items,
         ZoneTable zones,
@@ -47,6 +48,7 @@ public static class StructuralHash
         DialogueTable? dialogues = null,
         FactionTable? factions = null)
     {
+        ArgumentNullException.ThrowIfNull(flags);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(zones);
@@ -61,14 +63,11 @@ public static class StructuralHash
 
         sb.Append("flags\n");
 
-        foreach (WorldFlags flag in Enum.GetValues<WorldFlags>().Order())
+        // 표는 bit 오름차순이다. 코어와 세계 정의를 가르지 않는다 — 어느 쪽이든 번호가 어긋나면
+        // 두 프로세스가 다른 상태를 같은 bit 로 부른다.
+        for (int i = 0; i < flags.Count; i++)
         {
-            if (flag == WorldFlags.None)
-            {
-                continue;
-            }
-
-            sb.Append(flag.ToString()).Append(':').Append(BitIndex(flag)).Append('\n');
+            sb.Append(flags.Names[i]).Append(':').Append(WorldFlagTable.BitOf(flags.Values[i])).Append('\n');
         }
 
         sb.Append("actions\n");
@@ -151,11 +150,4 @@ public static class StructuralHash
 
     private static string Bits(float value) =>
         BitConverter.SingleToUInt32Bits(value).ToString("x8", CultureInfo.InvariantCulture);
-
-    private static int BitIndex(WorldFlags flag)
-    {
-        ulong value = (ulong)flag;
-
-        return value == 0 ? -1 : System.Numerics.BitOperations.TrailingZeroCount(value);
-    }
 }

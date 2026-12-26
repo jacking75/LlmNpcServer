@@ -20,42 +20,42 @@ public sealed class ReplanSnapshotTests
         var queue = new ReplanQueue(64);
         var snapshots = new ReplanSnapshots(64);
 
-        const WorldFlags AtEnqueue =
-            WorldFlags.AtWorkplace | WorldFlags.HasTool | WorldFlags.IsDay | WorldFlags.IsRested;
+        WorldFlags atEnqueue =
+            WorldFlags.AtWorkplace | VillageFlags.HasTool | WorldFlags.IsDay | WorldFlags.IsRested;
 
         Assert.True(queue.TryEnqueue(7, 3.5f));
-        snapshots.Capture(7, AtEnqueue, new Tick(100), 3.5f);
+        snapshots.Capture(7, atEnqueue, new Tick(100), 3.5f);
 
         Assert.Equal(1, snapshots.Captured);
         Assert.True(snapshots.Of(7).Exists);
-        Assert.Equal(AtEnqueue, snapshots.Of(7).Flags);
+        Assert.Equal(atEnqueue, snapshots.Of(7).Flags);
         Assert.Equal(100, snapshots.Of(7).QueuedTick);
 
         // ── 상황이 크게 바뀌었다: 밤 · 전투 · 부상 · 일터 이탈 (6비트) ──
-        const WorldFlags Now =
-            WorldFlags.InWilderness | WorldFlags.HasTool | WorldFlags.IsNight
+        WorldFlags now =
+            WorldFlags.InWilderness | VillageFlags.HasTool | WorldFlags.IsNight
             | WorldFlags.InCombat | WorldFlags.ThreatNearby | WorldFlags.IsInjured;
 
-        Assert.True(ReplanSnapshots.Drift(AtEnqueue, Now) > snapshots.MaxDrift);
-        Assert.True(snapshots.IsStale(7, Now));
+        Assert.True(ReplanSnapshots.Drift(atEnqueue, now) > snapshots.MaxDrift);
+        Assert.True(snapshots.IsStale(7, now));
 
         Assert.True(queue.TryDequeueMax(out int npc));
         Assert.Equal(7, npc);
 
-        Assert.False(snapshots.TryAccept(7, Now, out ReplanRequestSnapshot stale));
-        Assert.Equal(AtEnqueue, stale.Flags);
+        Assert.False(snapshots.TryAccept(7, now, out ReplanRequestSnapshot stale));
+        Assert.Equal(atEnqueue, stale.Flags);
         Assert.Equal(1, snapshots.Discarded);
         Assert.Equal(0, snapshots.Accepted);
 
         // 폐기했으면 재삽입한다 — 그냥 버리면 다음 스캔까지(LOD 2 는 100틱) 이탈 상태로 방치된다.
-        Assert.True(snapshots.Requeue(7, Now, new Tick(140), stale.Score, queue));
+        Assert.True(snapshots.Requeue(7, now, new Tick(140), stale.Score, queue));
         Assert.True(queue.Contains(7));
-        Assert.Equal(Now, snapshots.Of(7).Flags);
+        Assert.Equal(now, snapshots.Of(7).Flags);
         Assert.Equal(140, snapshots.Of(7).QueuedTick);
 
         // 이번에는 상황이 그대로다 — 받아들인다.
         Assert.True(queue.TryDequeueMax(out _));
-        Assert.True(snapshots.TryAccept(7, Now, out _));
+        Assert.True(snapshots.TryAccept(7, now, out _));
         Assert.Equal(1, snapshots.Accepted);
         Assert.Equal(0.5, snapshots.DiscardRate, 6);
 

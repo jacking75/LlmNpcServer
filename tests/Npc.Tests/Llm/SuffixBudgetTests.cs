@@ -146,7 +146,7 @@ public sealed class SuffixBudgetTests
             | WorldFlags.AtTemple | WorldFlags.AtGate | WorldFlags.AtField | WorldFlags.InWilderness;
         WorldFlags region = WorldFlags.RegionPeaceful | WorldFlags.RegionUnderAttack;
 
-        return (WorldFlagTable.All & ~(time | location | region))
+        return (VillageFlags.Table.All & ~(time | location | region))
             | WorldFlags.IsEvening          // 시간 4종 중 가장 긴 이름
             | WorldFlags.InWilderness       // 장소 8종 중 가장 긴 이름
             | WorldFlags.RegionUnderAttack; // 지역 2종 중 가장 긴 이름
@@ -189,8 +189,8 @@ public sealed class SuffixBudgetTests
         foreach (ActionDef action in s_data.Actions.Actions)
         {
             string detail =
-                $"{action.Id} requires {WorldFlagTable.Format(WorldFlagTable.All)} but no preceding step grants it. "
-                + $"State before this step: {WorldFlagTable.Format(WorldFlagTable.All)}.";
+                $"{action.Id} requires {VillageFlags.Table.Format(VillageFlags.Table.All)} but no preceding step grants it. "
+                + $"State before this step: {VillageFlags.Table.Format(VillageFlags.Table.All)}.";
 
             if (detail.Length > longest.Length)
             {

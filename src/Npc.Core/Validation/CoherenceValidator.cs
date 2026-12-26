@@ -36,6 +36,18 @@ public static class CoherenceValidator
         _ => WorldFlags.None,
     };
 
+    /// <summary>
+    /// 그 심볼에 도착하면 서는 플래그 전부. 코어의 위치 플래그에, 이 세계의 장소가 세우는
+    /// 세계 정의 플래그를 더한다 (V2-114). 3단·4단·플랜 설명이 같은 답을 쓴다.
+    /// </summary>
+    public static WorldFlags GrantsOf(
+        PoiSymbol symbol, ArchetypeId archetype, IPlanValidationVocabulary vocabulary)
+    {
+        ArgumentNullException.ThrowIfNull(vocabulary);
+
+        return GrantsOf(symbol) | vocabulary.PlaceGrants(archetype, symbol);
+    }
+
     /// <summary>플랜의 정합성을 검사한다.</summary>
     public static ValidationResult Validate(
         PlanDocument document,
@@ -92,18 +104,18 @@ public static class CoherenceValidator
             {
                 return ValidationResult.Fail(
                     ValidationStage.Coherence, "V3.PRECONDITION_UNMET", i,
-                    $"{step.Action} requires {WorldFlagTable.Format(missing)} but no preceding step grants it. "
-                    + Remedy(missing)
-                    + $"State before this step: {WorldFlagTable.Format(state)}.");
+                    $"{step.Action} requires {vocabulary.Flags.Format(missing)} but no preceding step grants it. "
+                    + Remedy(missing, archetype, vocabulary)
+                    + $"State before this step: {vocabulary.Flags.Format(state)}.");
             }
 
             if (flags.RequiresAny != WorldFlags.None && (flags.RequiresAny & state) == 0)
             {
                 return ValidationResult.Fail(
                     ValidationStage.Coherence, "V3.PRECONDITION_UNMET", i,
-                    $"{step.Action} requires at least one of {WorldFlagTable.Format(flags.RequiresAny)}. "
-                    + AnyRemedy(flags.RequiresAny)
-                    + $"State before this step: {WorldFlagTable.Format(state)}.");
+                    $"{step.Action} requires at least one of {vocabulary.Flags.Format(flags.RequiresAny)}. "
+                    + AnyRemedy(flags.RequiresAny, archetype, vocabulary)
+                    + $"State before this step: {vocabulary.Flags.Format(state)}.");
             }
 
             // --- V3.FORBIDDEN_FLAG ---
@@ -112,8 +124,8 @@ public static class CoherenceValidator
             {
                 return ValidationResult.Fail(
                     ValidationStage.Coherence, "V3.FORBIDDEN_FLAG", i,
-                    $"{step.Action} is forbidden while {WorldFlagTable.Format(violated)} is set. "
-                    + $"State before this step: {WorldFlagTable.Format(state)}.");
+                    $"{step.Action} is forbidden while {vocabulary.Flags.Format(violated)} is set. "
+                    + $"State before this step: {vocabulary.Flags.Format(state)}.");
             }
 
             // --- V3.DEGENERATE ---
@@ -131,9 +143,11 @@ public static class CoherenceValidator
 
             // 도착으로 완료되는 액션은 그 POI 가 함의하는 장소 플래그를 세운다.
             WorldFlags grants = flags.Grants;
+            WorldFlags clears = flags.Clears;
             if (vocabulary.CompletesOnArrival(action))
             {
-                grants |= GrantsOf(poi);
+                grants |= GrantsOf(poi, archetype, vocabulary);
+                clears |= vocabulary.WorldPlaceFlags;
             }
 
             // 수령 액션(Withdraw · PickUp)의 효과는 아이템에 달려 있다. 액션 정의의 grants 는
@@ -145,7 +159,7 @@ public static class CoherenceValidator
                 grants |= vocabulary.ItemGrants(received);
             }
 
-            state = (state & ~flags.Clears) | grants;
+            state = (state & ~clears) | grants;
 
             if (i == 0)
             {
@@ -190,8 +204,8 @@ public static class CoherenceValidator
             {
                 return ValidationResult.Fail(
                     ValidationStage.Coherence, "V3.LOOP_NOT_CLOSED", -1,
-                    $"loop is true but the first step requires {WorldFlagTable.Format(missing)}, "
-                    + $"which is not set after the last step. Final state: {WorldFlagTable.Format(state)}.");
+                    $"loop is true but the first step requires {vocabulary.Flags.Format(missing)}, "
+                    + $"which is not set after the last step. Final state: {vocabulary.Flags.Format(state)}.");
             }
 
             WorldFlags violated = firstFlags.Forbids & state;
@@ -199,7 +213,7 @@ public static class CoherenceValidator
             {
                 return ValidationResult.Fail(
                     ValidationStage.Coherence, "V3.LOOP_NOT_CLOSED", -1,
-                    $"loop is true but {WorldFlagTable.Format(violated)} is still set after the last step, "
+                    $"loop is true but {vocabulary.Flags.Format(violated)} is still set after the last step, "
                     + $"which the first step forbids.");
             }
 
@@ -208,7 +222,7 @@ public static class CoherenceValidator
                 return ValidationResult.Fail(
                     ValidationStage.Coherence, "V3.LOOP_NOT_CLOSED", -1,
                     $"loop is true but the first step requires at least one of "
-                    + $"{WorldFlagTable.Format(firstFlags.RequiresAny)}. Final state: {WorldFlagTable.Format(state)}.");
+                    + $"{vocabulary.Flags.Format(firstFlags.RequiresAny)}. Final state: {vocabulary.Flags.Format(state)}.");
             }
 
             _ = firstAction;
@@ -262,13 +276,14 @@ public static class CoherenceValidator
     /// "실패 이유를 자연어로" 의 다음 단계다. 장소 플래그는 고치는 방법이 하나뿐이라
     /// (그 POI 로 <c>MoveTo</c>) 그걸 그대로 적어 준다. 재시도가 같은 실수를 반복하는 것을 줄인다.
     /// </summary>
-    private static string Remedy(WorldFlags missing)
+    private static string Remedy(
+        WorldFlags missing, ArchetypeId archetype, IPlanValidationVocabulary vocabulary)
     {
         for (int i = 1; i < PoiSymbols.Names.Length; i++)
         {
             var symbol = (PoiSymbol)i;
 
-            if (GrantsOf(symbol) != WorldFlags.None && (missing & GrantsOf(symbol)) != 0)
+            if ((missing & GrantsOf(symbol, archetype, vocabulary)) != 0)
             {
                 return $"Insert a MoveTo step with poi {PoiSymbols.ToText(symbol)} before it. ";
             }
@@ -287,16 +302,16 @@ public static class CoherenceValidator
     /// 어느 쪽으로든 <c>MoveTo</c> 하면 되므로 후보를 그대로 적어 준다.
     /// T2-21 실측에서 <c>Store</c>·<c>Withdraw</c>·<c>Perform</c> 이 이 안내 없이 반복 실패했다.
     /// </summary>
-    private static string AnyRemedy(WorldFlags requiresAny)
+    private static string AnyRemedy(
+        WorldFlags requiresAny, ArchetypeId archetype, IPlanValidationVocabulary vocabulary)
     {
         var symbols = new List<string>(2);
 
         for (int i = 1; i < PoiSymbols.Names.Length; i++)
         {
             var symbol = (PoiSymbol)i;
-            WorldFlags grants = GrantsOf(symbol);
 
-            if (grants != WorldFlags.None && (requiresAny & grants) != 0)
+            if ((requiresAny & GrantsOf(symbol, archetype, vocabulary)) != 0)
             {
                 symbols.Add(PoiSymbols.ToText(symbol));
             }

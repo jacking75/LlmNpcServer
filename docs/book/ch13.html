@@ -142,15 +142,15 @@ dotnet run tools/gen_npcs.cs
 <h3>4.3 새 월드 플래그 추가</h3>
 
 <div class="card">
-<pre><code><span class="c">// ① world_flags.json 의 reserved_bits (22·23·44~63) 중 하나를 쓴다</span>
-{ <span class="s">"bit"</span>: <span class="n">44</span>, <span class="s">"id"</span>: <span class="s">"HasContract"</span>, <span class="s">"group"</span>: <span class="s">"social"</span>, <span class="s">"desc"</span>: <span class="s">"…"</span> }
+<pre><code><span class="c">// ① world_flags.json 의 reserved_bits (22·23·45~63) 중 하나를 쓴다</span>
+{ <span class="s">"bit"</span>: <span class="n">45</span>, <span class="s">"id"</span>: <span class="s">"HasContract"</span>, <span class="s">"group"</span>: <span class="s">"social"</span>, <span class="s">"desc"</span>: <span class="s">"…"</span> }
 
-<span class="c">// ② WorldFlags.g.cs 는 소스 생성기가 자동으로 갱신한다 — 손으로 쓰지 않는다</span>
+<span class="c">// ② 다시 빌드하지 않는다 — 세계 정의 플래그의 이름은 기동할 때 이 파일에서 읽는다</span>
 <span class="c">// ③ 누가 이 비트를 세우는가를 정한다:</span>
 <span class="c">//     · 아이템이면 items.json 의 grants</span>
 <span class="c">//     · POI 면 pois.json 의 grants</span>
-<span class="c">//     · 액션이면 actions.json 의 grants/clears</span>
-<span class="c">//     · 이벤트면 EventApplier 에 반영 코드 (← 이때만 코드를 고친다)</span></code></pre>
+<span class="c">//     · 액션의 grants/clears 는 검증기의 기대값이다. 런타임은 적용하지 않는다</span>
+<span class="c">//     · 이벤트면 코어 플래그로 올리고 EventApplier 에 반영 코드 (← 이때만 코드를 고친다)</span></code></pre>
   <div class="bad" style="margin-bottom:0">
     <span class="tag">가장 위험한 실수</span>
     <b>런타임이 세우지 않는 플래그를 액션이 요구하는 것.</b>
@@ -373,7 +373,7 @@ dotnet run -c Release --project tools/Npc.Prebake -- --model &lt;id&gt; --limit 
     ['Npc.Core/Validation/VocabularyValidator.cs', '검증 2단 — 액션 존재·허용·인자', '4'],
     ['Npc.Core/Validation/CoherenceValidator.cs', '검증 3단 — GOAP 상태 전이 + 실패 설명 생성', '4'],
     ['Npc.Core/Validation/IDryRunValidator.cs', '검증 4단 계약 (구현은 Npc.Sim)', '4'],
-    ['Npc.Core/Generators/WorldFlagsGenerator.cs', 'world_flags.json → WorldFlags enum 소스 생성', '2'],
+    ['Npc.Core/Generators/WorldFlagsGenerator.cs', 'world_flags.json 의 코어 25개 → WorldFlags enum 소스 생성', '2'],
     ['Npc.Core/KillSwitch.cs', '킬스위치 상태 — T2·T1·PlanStore', '9'],
 
     ['Npc.MasterData/MasterDataLoader.cs', '11종 로드 + 콘텐츠 해시', '2'],

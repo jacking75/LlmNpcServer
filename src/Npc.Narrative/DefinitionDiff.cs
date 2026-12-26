@@ -157,7 +157,7 @@ public static class DefinitionDiff
             }
         }
 
-        LoopVerdict loop = PlanExplain.LoopOf(after, trace.IsEmpty ? data.InitialFlags(after.Bucket) : trace[^1].After);
+        LoopVerdict loop = PlanExplain.LoopOf(data, after, trace.IsEmpty ? data.InitialFlags(after.Bucket) : trace[^1].After);
 
         if (!loop.Closed)
         {

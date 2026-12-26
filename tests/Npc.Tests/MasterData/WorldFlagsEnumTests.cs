@@ -4,8 +4,8 @@ using Npc.Core;
 namespace Npc.Tests.MasterData;
 
 /// <summary>
-/// 생성된 WorldFlags enum 이 masterdata/world_flags.json 과 일치하는지 확인한다. docs/01 §1.
-/// 손으로 쓴 enum 을 두지 않는 이유가 이것이다 — 둘이 어긋나면 플랜 검증이 조용히 틀린 답을 낸다.
+/// 예제 마을의 플래그 배치가 움직이지 않는지, 플래그 이름표가 이름을 제대로 주는지 확인한다.
+/// 세계가 플래그를 바꿨을 때의 동작은 <see cref="WorldDefinedFlagTests"/> 가 본다.
 /// </summary>
 public sealed class WorldFlagsEnumTests
 {
@@ -31,39 +31,39 @@ public sealed class WorldFlagsEnumTests
         ( 5, nameof(WorldFlags.AtGate)),
         ( 6, nameof(WorldFlags.AtField)),
         ( 7, nameof(WorldFlags.InWilderness)),
-        ( 8, nameof(WorldFlags.HasFood)),
-        ( 9, nameof(WorldFlags.HasWater)),
-        (10, nameof(WorldFlags.HasTool)),
+        ( 8, "HasFood"),
+        ( 9, "HasWater"),
+        (10, "HasTool"),
         (11, nameof(WorldFlags.HasRawMaterial)),
-        (12, nameof(WorldFlags.HasProduct)),
-        (13, nameof(WorldFlags.HasCoin)),
+        (12, "HasProduct"),
+        (13, "HasCoin"),
         (14, nameof(WorldFlags.InventoryFull)),
-        (15, nameof(WorldFlags.HasWeapon)),
+        (15, "HasWeapon"),
         (16, nameof(WorldFlags.IsRested)),
-        (17, nameof(WorldFlags.IsHungry)),
-        (18, nameof(WorldFlags.IsThirsty)),
+        (17, "IsHungry"),
+        (18, "IsThirsty"),
         (19, nameof(WorldFlags.IsInjured)),
         (20, nameof(WorldFlags.IsExhausted)),
-        (21, nameof(WorldFlags.IsSleeping)),
+        (21, "IsSleeping"),
         (24, nameof(WorldFlags.IsDawn)),
         (25, nameof(WorldFlags.IsDay)),
         (26, nameof(WorldFlags.IsEvening)),
         (27, nameof(WorldFlags.IsNight)),
-        (28, nameof(WorldFlags.HasCustomer)),
-        (29, nameof(WorldFlags.HasCompanion)),
-        (30, nameof(WorldFlags.IsAlone)),
+        (28, "HasCustomer"),
+        (29, "HasCompanion"),
+        (30, "IsAlone"),
         (31, nameof(WorldFlags.OnDuty)),
-        (32, nameof(WorldFlags.ShopOpen)),
-        (33, nameof(WorldFlags.MarketOpen)),
-        (34, nameof(WorldFlags.GatesOpen)),
+        (32, "ShopOpen"),
+        (33, "MarketOpen"),
+        (34, "GatesOpen"),
         (35, nameof(WorldFlags.RegionPeaceful)),
         (36, nameof(WorldFlags.RegionUnderAttack)),
         (37, nameof(WorldFlags.WeatherHarsh)),
-        (38, nameof(WorldFlags.ResourceDepleted)),
-        (39, nameof(WorldFlags.PathBlocked)),
+        (38, "ResourceDepleted"),
+        (39, "PathBlocked"),
         (40, nameof(WorldFlags.ThreatNearby)),
         (41, nameof(WorldFlags.PlayerNearby)),
-        (42, nameof(WorldFlags.AllyNearby)),
+        (42, "AllyNearby"),
         (43, nameof(WorldFlags.InCombat)),
         (44, nameof(WorldFlags.HostilePlayerNearby)),
     ];
@@ -72,10 +72,9 @@ public sealed class WorldFlagsEnumTests
     /// <b>bit 번호 동결.</b> AGENTS.md §2.4 — code 와 bit 는 절대 재배치하지 않는다.
     ///
     /// <para>
-    /// 재배치는 <b>컴파일도 되고 검증도 통과한다.</b> 생성기는 범위(0~63)와 중복만 보고
-    /// <see cref="WorldFlags_EnumMatchesJsonExactly"/> 는 JSON 과 enum 이 <i>서로</i> 맞는지만 본다 —
-    /// 둘이 나란히 움직이면 아무도 모른다. 그 상태로 돌면 프리베이크된 플랜이 조용히 다른
-    /// 전제조건을 들고 실행된다.
+    /// 재배치는 <b>컴파일도 되고 검증도 통과한다.</b> 생성기와 로더는 코어의 JSON 과 enum 이 <i>서로</i>
+    /// 맞는지만 보므로 둘이 나란히 움직이면 아무도 모르고, 세계 정의 플래그는 아예 대조할 곳이 없다.
+    /// 그 상태로 돌면 프리베이크된 플랜이 조용히 다른 전제조건을 들고 실행된다.
     /// </para>
     ///
     /// <para>
@@ -108,60 +107,32 @@ public sealed class WorldFlagsEnumTests
     }
 
     [Fact]
-    public void WorldFlags_EnumMatchesJsonExactly()
-    {
-        (int Bit, string Id)[] expected = JsonFlags();
-
-        Assert.Equal(WorldFlagTable.Count, expected.Length);
-        Assert.Equal(expected.Select(f => f.Id).ToArray(), WorldFlagTable.Names);
-
-        for (int i = 0; i < expected.Length; i++)
-        {
-            Assert.Equal((WorldFlags)(1UL << expected[i].Bit), WorldFlagTable.Values[i]);
-        }
-    }
-
-    [Fact]
-    public void WorldFlags_AllMaskCoversEveryDefinedBit()
-    {
-        WorldFlags or = WorldFlags.None;
-        foreach (WorldFlags v in WorldFlagTable.Values)
-        {
-            or |= v;
-        }
-
-        Assert.Equal(WorldFlagTable.All, or);
-        // 예약 구간(22~23, 45~63)은 비어 있어야 한다. B-06 이 44 를 가져갔다.
-        Assert.Equal(WorldFlags.None, WorldFlagTable.All & (WorldFlags)0xFFFF_E000_00C0_0000UL);
-    }
-
-    [Fact]
     public void WorldFlags_TryParseRejectsUnknownId()
     {
-        Assert.False(WorldFlagTable.TryParse("NoSuchFlag", out WorldFlags flag));
+        Assert.False(VillageFlags.Table.TryParse("NoSuchFlag", out WorldFlags flag));
         Assert.Equal(WorldFlags.None, flag);
     }
 
     [Fact]
     public void WorldFlags_FormatUsesNamesNotBitmask()
     {
-        string text = WorldFlagTable.Format(WorldFlags.AtHome | WorldFlags.HasFood);
+        string text = VillageFlags.Table.Format(WorldFlags.AtHome | VillageFlags.HasFood);
 
         Assert.Equal("AtHome|HasFood", text);
-        Assert.Equal("None", WorldFlagTable.Format(WorldFlags.None));
+        Assert.Equal("None", VillageFlags.Table.Format(WorldFlags.None));
     }
 
     /// <summary>docs/01 §1 의 이탈 판정. 인지 스캔의 핵심 연산이다.</summary>
     [Fact]
     public void WorldFlags_DeviationCheckIsSingleBitOperation()
     {
-        WorldFlags cur = WorldFlags.AtWorkplace | WorldFlags.HasTool;
-        WorldFlags required = WorldFlags.AtWorkplace | WorldFlags.HasTool;
-        WorldFlags forbidden = WorldFlags.IsSleeping;
+        WorldFlags cur = WorldFlags.AtWorkplace | VillageFlags.HasTool;
+        WorldFlags required = WorldFlags.AtWorkplace | VillageFlags.HasTool;
+        WorldFlags forbidden = VillageFlags.IsSleeping;
 
         Assert.False(IsDeviated(cur, required, forbidden));
-        Assert.True(IsDeviated(cur & ~WorldFlags.HasTool, required, forbidden));
-        Assert.True(IsDeviated(cur | WorldFlags.IsSleeping, required, forbidden));
+        Assert.True(IsDeviated(cur & ~VillageFlags.HasTool, required, forbidden));
+        Assert.True(IsDeviated(cur | VillageFlags.IsSleeping, required, forbidden));
     }
 
     private static bool IsDeviated(WorldFlags cur, WorldFlags required, WorldFlags forbidden)

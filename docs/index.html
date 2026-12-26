@@ -1454,7 +1454,7 @@ Npc.Host        조립 · 대시보드 · 메트릭             ← 전부</code
     (RequiredFlags &amp; ~current) != <span class="num">0</span> || (ForbiddenFlags &amp; current) != <span class="num">0</span>;</code></pre>
   <div class="why"><b>스텝을 순회하지 않는다.</b> 플랜 하나에 대해 <code>ulong</code> 연산 네 번이면 끝난다.
     스텝별로 확인했다면 스텝 10개 × NPC 150마리 = 틱당 1,500회 순회가 됐을 것이다.
-    <code>WorldFlags</code> enum 자체는 <b>손으로 쓰지 않는다</b> — <code>masterdata/world_flags.json</code>에서 빌드 때 생성된다(5.4 참조).</div>
+    <code>WorldFlags</code> enum 자체는 <b>손으로 쓰지 않는다</b> — 코어 플래그 25개를 <code>masterdata/world_flags.json</code>에서 빌드 때 생성한다(5.4 참조).</div>
 </div>
 
 <div class="tw"><table>
@@ -1479,7 +1479,8 @@ Npc.Host        조립 · 대시보드 · 메트릭             ← 전부</code
   <code>MasterDataSet.cs</code>(1,055줄)와 <code>Validation/MasterDataValidator.cs</code>(755줄)다.
 </p>
 <p>
-  이 프로젝트의 핵심 성질 하나: <b><code>masterdata/world_flags.json</code>이 빌드 때 C# enum으로 변환된다.</b>
+  이 프로젝트의 핵심 성질 하나: <b>엔진이 이름으로 읽는 코어 플래그 25개는 <code>masterdata/world_flags.json</code>에서 빌드 때 C# enum이 된다.</b>
+  나머지 플래그는 세계가 정의하며, 기동할 때 그 폴더의 파일에서 읽은 이름표(<code>WorldFlagTable</code>)로만 다룬다.
   손으로 쓴 enum을 두지 않는 이유는 명확하다 — JSON과 enum이 어긋나는 순간 플랜 검증이 <i>조용히</i> 틀린 답을 낸다.
 </p>
 <div class="codewrap"><button class="copy" type="button">복사</button><pre class="dia"><code>masterdata/world_flags.json
@@ -1834,9 +1835,9 @@ src/Npc.Core/obj/generated/WorldFlags.g.cs      ← 커밋하지 않는다. 재�
 <ol class="trace">
   <li><code>masterdata/world_flags.json</code>에 <code>{"id":"AtHome","bit":0}</code>이 있다</li>
   <li>빌드 시 <code>src/Npc.Core/Generators/WorldFlagsGenerator.cs</code>(MSBuild 인라인 태스크)가 읽는다</li>
-  <li><code>src/Npc.Core/obj/generated/WorldFlags.g.cs</code>에 <code>AtHome = 1UL &lt;&lt; 0</code>이 생성된다</li>
+  <li><code>src/Npc.Core/obj/generated/WorldFlags.g.cs</code>에 <code>AtHome = 1UL &lt;&lt; 0</code>이 생성된다. 코어가 아닌 플래그는 enum에 없고 기동할 때 이름표로 읽는다</li>
   <li><code>CompiledPlan.NeedsReplan</code> · <code>CoherenceValidator</code> · <code>EventApplier</code>가 그 enum을 쓴다</li>
-  <li><b>확인법:</b> <code>dotnet build</code> 후 그 <code>.g.cs</code>를 직접 열어 보라. JSON과 1:1로 대응한다</li>
+  <li><b>확인법:</b> <code>dotnet build</code> 후 그 <code>.g.cs</code>를 직접 열어 보라. 코어 25개의 bit가 JSON과 같다</li>
 </ol>
 
 <h3>6.4 "이 규칙이 진짜인가" — 규칙과 테스트의 대응</h3>

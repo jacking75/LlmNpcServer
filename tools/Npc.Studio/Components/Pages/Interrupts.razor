@@ -24,7 +24,7 @@
             {
                 <div class="fact">
                     <h3>@rule.Priority · @rule.Id</h3>
-                    <div class="fact-row"><span>언제<FieldInfo File="interrupts.json" Path="/when" /></span><span>@InterruptExplain.When(rule)</span></div>
+                    <div class="fact-row"><span>언제<FieldInfo File="interrupts.json" Path="/when" /></span><span>@_when.GetValueOrDefault(rule.Id, string.Empty)</span></div>
                     <div class="fact-row"><span>무엇을<FieldInfo File="interrupts.json" Path="/then" /></span><span>@_then.GetValueOrDefault(rule.Id, string.Empty)</span></div>
                     <div class="fact-row"><span>그 뒤<FieldInfo File="interrupts.json" Path="/replan/urgency" /></span><span>재계획 긴급도 @rule.Urgency</span></div>
                     <div class="fact-row"><span>걸리는 직업</span><span>@_matched.GetValueOrDefault(rule.Id, string.Empty)</span></div>
@@ -95,6 +95,7 @@
     private static readonly (string Label, string Url)[] Crumbs = [("시작", "/"), ("돌발 반응", "")];
 
     private ImmutableArray<InterruptRule> _rules;
+    private Dictionary<string, string> _when = [];
     private Dictionary<string, string> _then = [];
     private Dictionary<string, string> _matched = [];
     private string _archetype = string.Empty;
@@ -113,6 +114,7 @@
             () => Workspace.WithData<object?>((data, _) =>
             {
                 _rules = InterruptExplain.Ordered(data);
+                _when = _rules.ToDictionary(r => r.Id, r => InterruptExplain.When(data.Flags, r), StringComparer.Ordinal);
                 _then = _rules.ToDictionary(r => r.Id, r => InterruptExplain.Then(data, r), StringComparer.Ordinal);
                 _matched = _rules.ToDictionary(r => r.Id, r => MatchedText(data, r), StringComparer.Ordinal);
 

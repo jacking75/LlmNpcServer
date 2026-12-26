@@ -155,7 +155,7 @@ internal static class NpcTraceEndpoint
             PlanAgeTicks: Math.Max(0, now.Value - store.PlanAssignedTick[npc]),
             PendingPlanId: Volatile.Read(ref store.PendingPlanId[npc]),
             PendingUrgency: store.PendingUrgency[npc],
-            Flags: WorldFlagTable.Format(store.Flags[npc]).Split(
+            Flags: data.Flags.Format(store.Flags[npc]).Split(
                 '|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             Inventory: InventoryOf(store, data, npc),
             Steps: StepsOf(plan, data, step),

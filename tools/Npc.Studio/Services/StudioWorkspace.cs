@@ -1096,7 +1096,7 @@ public sealed class StudioWorkspace(StudioOptions options)
 
         LoopVerdict loop = fallback is null
             ? new LoopVerdict(false, "하루 일과를 찾지 못했다.")
-            : PlanExplain.LoopOf(fallback, trace.IsEmpty ? data.InitialFlags(fallback.Bucket) : trace[^1].After);
+            : PlanExplain.LoopOf(data, fallback, trace.IsEmpty ? data.InitialFlags(fallback.Bucket) : trace[^1].After);
 
         return new StudioArchetypeView(
             facts,
@@ -1970,7 +1970,7 @@ public sealed class StudioWorkspace(StudioOptions options)
                 ImmutableArray<StepTrace> trace = PlanExplain.Trace(data, plan, plan.Bucket, def.Code);
                 WorldFlags final = trace.IsEmpty ? data.InitialFlags(plan.Bucket) : trace[^1].After;
 
-                return new StudioFallbackPreview(plan, trace, PlanExplain.LoopOf(plan, final), string.Empty);
+                return new StudioFallbackPreview(plan, trace, PlanExplain.LoopOf(data, plan, final), string.Empty);
             }
             catch (Exception ex) when (ex is InvalidDataException or JsonException or ArgumentException)
             {
@@ -2016,7 +2016,7 @@ public sealed class StudioWorkspace(StudioOptions options)
                 ImmutableArray<StepTrace> trace = PlanExplain.Trace(data, plan, plan.Bucket, source.Code);
                 WorldFlags final = trace.IsEmpty ? data.InitialFlags(plan.Bucket) : trace[^1].After;
 
-                return new StudioFallbackPreview(plan, trace, PlanExplain.LoopOf(plan, final), string.Empty);
+                return new StudioFallbackPreview(plan, trace, PlanExplain.LoopOf(data, plan, final), string.Empty);
             }
             catch (Exception ex) when (ex is InvalidDataException or JsonException or ArgumentException
                 or InvalidOperationException)

@@ -73,11 +73,11 @@ public sealed class InstanceParamsTests
     public void FactionCodes_AreStructural()
     {
         string with = StructuralHash.Compute(
-            s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
+            s_data.Flags, s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
             s_data.Buckets, s_data.Dialogues, s_data.Factions);
 
         string without = StructuralHash.Compute(
-            s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
+            s_data.Flags, s_data.Actions, s_data.Items, s_data.Zones, s_data.Pois, s_data.Archetypes,
             s_data.Buckets, s_data.Dialogues);
 
         Assert.NotEqual(with, without);

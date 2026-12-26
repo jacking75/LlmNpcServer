@@ -256,7 +256,7 @@ public sealed class StudioPlaces(StudioWorkspace workspace)
             poi.Code.Value,
             Lexicon.Of(poi.OpenFrom),
             Lexicon.Of(poi.OpenTo),
-            WorldFlagTable.Format(poi.Grants),
+            data.Flags.Format(poi.Grants),
             [
                 .. data.Archetypes.Archetypes
                     .Where(a => poi.AllowedArchetypeMask != 0 && poi.Allows(a.Code))

@@ -262,7 +262,7 @@ public static class ArchetypeCard
         Md.Row(sb, "전투 가능", def.CombatCapable ? "예" : "아니오", "`combat_capable`");
         Md.Row(sb, "주력 레시피", Recipes(facts), "`items.json` recipes");
         Md.Row(sb, "기본 목표", Md.Codes(def.DefaultGoals), "`default_goals` · 서픽스에 실린다");
-        Md.Row(sb, "초기 소지품", Inventory(facts), "`initial_inventory` · `grants`");
+        Md.Row(sb, "초기 소지품", Inventory(data, facts), "`initial_inventory` · `grants`");
         Md.Row(sb, "폴백 플랜", Md.Code(def.FallbackPlanId), "`fallback_plans.json` · V7");
 
         sb.AppendLine();
@@ -341,7 +341,7 @@ public static class ArchetypeCard
     }
 
     /// <summary>초기 소지품과 <b>그것이 세우는 시작 플래그</b>. 플랜 1스텝의 전제조건이 여기서 나온다.</summary>
-    private static string Inventory(ArchetypeFacts facts)
+    private static string Inventory(MasterDataSet data, ArchetypeFacts facts)
     {
         if (facts.Inventory.IsEmpty)
         {
@@ -355,7 +355,7 @@ public static class ArchetypeCard
             parts.Add($"{Lexicon.Item(item)} {Md.N(count)}");
         }
 
-        return $"{string.Join(" · ", parts)} → 시작 플래그 `{WorldFlagTable.Format(facts.StartFlags)}`";
+        return $"{string.Join(" · ", parts)} → 시작 플래그 `{data.Flags.Format(facts.StartFlags)}`";
     }
 
     private static void Actions(StringBuilder sb, MasterDataSet data, ArchetypeFacts facts)
@@ -434,7 +434,7 @@ public static class ArchetypeCard
                 sb,
                 Md.N(rule.Priority),
                 Md.Code(rule.Id),
-                Md.Cell(InterruptExplain.When(rule)),
+                Md.Cell(InterruptExplain.When(data.Flags, rule)),
                 Md.Cell(InterruptExplain.Then(data, rule)));
         }
 

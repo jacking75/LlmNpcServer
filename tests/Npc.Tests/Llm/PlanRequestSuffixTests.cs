@@ -26,7 +26,7 @@ public sealed class PlanRequestSuffixTests
         // docs/12 §3 의 "아키타입 플랜 요청 (캐시 대상)".
         var request = new PlanRequest(
             Blacksmith(TimeOfDay.Evening, RegionState.War, Climate.Cold),
-            WorldFlags.AtWorkplace | WorldFlags.HasTool | WorldFlags.IsHungry
+            WorldFlags.AtWorkplace | VillageFlags.HasTool | VillageFlags.IsHungry
                 | WorldFlags.RegionUnderAttack | WorldFlags.WeatherHarsh);
 
         JsonElement json = RequestObjectOf(PlanRequestSuffix.Build(request, s_data));
@@ -62,8 +62,8 @@ public sealed class PlanRequestSuffixTests
 
         var request = new PlanRequest(
             Blacksmith(TimeOfDay.Evening, RegionState.War, Climate.Cold),
-            WorldFlags.AtWorkplace | WorldFlags.IsHungry | WorldFlags.IsExhausted
-                | WorldFlags.RegionUnderAttack | WorldFlags.ResourceDepleted,
+            WorldFlags.AtWorkplace | VillageFlags.IsHungry | WorldFlags.IsExhausted
+                | WorldFlags.RegionUnderAttack | VillageFlags.ResourceDepleted,
             PlanQuality.Individual,
             snapshot);
 
@@ -159,7 +159,7 @@ public sealed class PlanRequestSuffixTests
     {
         var request = new PlanRequest(
             Blacksmith(TimeOfDay.Evening, RegionState.War, Climate.Cold),
-            WorldFlags.AtWorkplace | WorldFlags.HasTool);
+            WorldFlags.AtWorkplace | VillageFlags.HasTool);
 
         string first = PlanRequestSuffix.Build(request, s_data);
 

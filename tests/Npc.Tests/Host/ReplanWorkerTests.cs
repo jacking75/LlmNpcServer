@@ -269,7 +269,7 @@ public sealed class ReplanWorkerTests
 
         // 상황이 6비트 바뀌었다.
         rig.Store.Flags[2] = WorldFlags.InWilderness | WorldFlags.IsNight | WorldFlags.InCombat
-            | WorldFlags.ThreatNearby | WorldFlags.IsInjured | WorldFlags.HasTool;
+            | WorldFlags.ThreatNearby | WorldFlags.IsInjured | VillageFlags.HasTool;
 
         // 낡았으므로 폐기한다. <b>여기서 바로 다시 집지 않는다</b> — 워커는 힙을 만지지 않으므로
         // 되돌리기만 하고 끝난다 (ReplanHandoff). 그래서 이번 회차는 일감이 없다.

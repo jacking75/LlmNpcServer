@@ -89,7 +89,7 @@ public static class PlanExplain
         Md.Row(sb, "반복", plan.Loop ? "loop — 마지막 뒤 첫 스텝으로" : "1회 — 휴식으로 끝나야 한다");
         Md.Row(sb, "스텝 실패 시", Md.Code(plan.OnFail.ToString()));
         Md.Row(sb, "출처", Md.Code(plan.Origin.ToString()));
-        Md.Row(sb, "시작 플래그", Md.Code(WorldFlagTable.Format(data.InitialFlags(plan.Bucket))));
+        Md.Row(sb, "시작 플래그", Md.Code(data.Flags.Format(data.InitialFlags(plan.Bucket))));
         sb.AppendLine();
 
         sb.Append(Steps(data, plan, plan.Bucket, plan.Bucket.A));
@@ -127,10 +127,10 @@ public static class PlanExplain
                 Md.Cell(step.Target),
                 Md.Cell(step.Requirement),
                 Md.Cell(step.Ok ? "✓" : "✗ `" + step.Code + "` — " + step.Reason),
-                Md.Code(WorldFlagTable.Format(step.After)));
+                Md.Code(data.Flags.Format(step.After)));
         }
 
-        Loop(sb, plan, FinalState(data, plan, bucket, trace));
+        Loop(sb, data, plan, FinalState(data, plan, bucket, trace));
 
         return sb.ToString();
     }
@@ -167,7 +167,7 @@ public static class PlanExplain
             string code = Verdict(data, archetype, step, flags, state, repeats);
             WorldFlags before = state;
 
-            state = Apply(data, step, flags, state);
+            state = Apply(data, archetype, step, flags, state);
 
             // 이유는 적용 뒤 상태로 만든다 — 표가 그렇게 써 왔고, 바꾸면 카드 바이트가 달라진다.
             result.Add(new StepTrace(
@@ -175,7 +175,7 @@ public static class PlanExplain
                 step.Action,
                 data.ActionName(step.Action),
                 Target(data, step),
-                Requirement(flags),
+                Requirement(data, flags),
                 code,
                 code.Length == 0 ? string.Empty : Reason(data, archetype, step, flags, state, code),
                 before,
@@ -187,10 +187,12 @@ public static class PlanExplain
     }
 
     /// <summary>고리 판정만 (T06). 화면이 "두 바퀴째부터 재계획" 을 미리 보여 준다.</summary>
+    /// <param name="data">마스터데이터.</param>
     /// <param name="plan">플랜.</param>
     /// <param name="finalState">마지막 스텝 뒤 상태.</param>
-    public static LoopVerdict LoopOf(CompiledPlan plan, WorldFlags finalState)
+    public static LoopVerdict LoopOf(MasterDataSet data, CompiledPlan plan, WorldFlags finalState)
     {
+        ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(plan);
 
         if (plan.Steps.IsEmpty)
@@ -218,10 +220,10 @@ public static class PlanExplain
         }
 
         string why = missing != WorldFlags.None
-            ? $"`{WorldFlagTable.Format(missing)}` 가 없다"
+            ? $"`{data.Flags.Format(missing)}` 가 없다"
             : violated != WorldFlags.None
-                ? $"`{WorldFlagTable.Format(violated)}` 가 남아 있다"
-                : $"`{WorldFlagTable.Format(first.RequiresAny)}` 중 하나도 없다";
+                ? $"`{data.Flags.Format(violated)}` 가 남아 있다"
+                : $"`{data.Flags.Format(first.RequiresAny)}` 중 하나도 없다";
 
         return new LoopVerdict(false, "고리가 닫히지 않는다 — 두 바퀴째 첫 스텝에서 " + why + ".");
     }
@@ -298,13 +300,15 @@ public static class PlanExplain
     /// </list>
     /// </summary>
     private static WorldFlags Apply(
-        MasterDataSet data, CompiledStep step, StepFlags flags, WorldFlags state)
+        MasterDataSet data, ArchetypeId archetype, CompiledStep step, StepFlags flags, WorldFlags state)
     {
         WorldFlags grants = flags.Grants;
+        WorldFlags clears = flags.Clears;
 
         if (data.CompletesOnArrival(step.Action))
         {
-            grants |= CoherenceValidator.GrantsOf(step.Poi);
+            grants |= CoherenceValidator.GrantsOf(step.Poi, archetype, data);
+            clears |= data.WorldPlaceFlags;
         }
 
         if (step.Item != default && data.ProducesItem(step.Action))
@@ -312,7 +316,7 @@ public static class PlanExplain
             grants |= data.ItemGrants(step.Item);
         }
 
-        return (state & ~flags.Clears) | grants;
+        return (state & ~clears) | grants;
     }
 
     /// <summary>
@@ -366,7 +370,7 @@ public static class PlanExplain
                 return $"이 아키타입에 {Lexicon.Of(step.Poi)} 가 없다";
 
             case "V3.FORBIDDEN_FLAG":
-                return $"`{WorldFlagTable.Format(flags.Forbids & state)}` 가 서 있는 동안 금지다";
+                return $"`{data.Flags.Format(flags.Forbids & state)}` 가 서 있는 동안 금지다";
 
             case "V3.DEGENERATE":
                 return $"`{data.ActionName(step.Action)}` 가 "
@@ -378,28 +382,28 @@ public static class PlanExplain
                 _ = archetype;
 
                 return missing != WorldFlags.None
-                    ? $"`{WorldFlagTable.Format(missing)}` 를 세우는 앞 스텝이 없다"
-                    : $"`{WorldFlagTable.Format(flags.RequiresAny)}` 중 하나도 서 있지 않다";
+                    ? $"`{data.Flags.Format(missing)}` 를 세우는 앞 스텝이 없다"
+                    : $"`{data.Flags.Format(flags.RequiresAny)}` 중 하나도 서 있지 않다";
         }
     }
 
-    private static string Requirement(StepFlags flags)
+    private static string Requirement(MasterDataSet data, StepFlags flags)
     {
         var parts = new List<string>(3);
 
         if (flags.Requires != WorldFlags.None)
         {
-            parts.Add("전부 `" + WorldFlagTable.Format(flags.Requires) + "`");
+            parts.Add("전부 `" + data.Flags.Format(flags.Requires) + "`");
         }
 
         if (flags.RequiresAny != WorldFlags.None)
         {
-            parts.Add("하나 `" + WorldFlagTable.Format(flags.RequiresAny) + "`");
+            parts.Add("하나 `" + data.Flags.Format(flags.RequiresAny) + "`");
         }
 
         if (flags.Forbids != WorldFlags.None)
         {
-            parts.Add("금지 `" + WorldFlagTable.Format(flags.Forbids) + "`");
+            parts.Add("금지 `" + data.Flags.Format(flags.Forbids) + "`");
         }
 
         return parts.Count == 0 ? "없음" : string.Join(" · ", parts);
@@ -448,7 +452,7 @@ public static class PlanExplain
     /// <c>loop: true</c> 면 마지막 상태가 첫 스텝의 전제를 만족해야 한다.
     /// <b>안 그러면 두 바퀴째부터 매번 재계획이 걸린다</b> — 하루가 도는 것처럼 보여도 비용이 샌다.
     /// </summary>
-    private static void Loop(StringBuilder sb, CompiledPlan plan, WorldFlags finalState)
+    private static void Loop(StringBuilder sb, MasterDataSet data, CompiledPlan plan, WorldFlags finalState)
     {
         if (plan.Steps.IsEmpty)
         {
@@ -469,10 +473,10 @@ public static class PlanExplain
         StepFlags first = plan.FlagsOf(0);
         WorldFlags missing = first.Requires & ~finalState;
         WorldFlags violated = first.Forbids & finalState;
-        bool closed = LoopOf(plan, finalState).Closed;
+        bool closed = LoopOf(data, plan, finalState).Closed;
 
         sb.Append(Md.Mark(closed)).Append(" 고리가 닫힌다 — 마지막 상태 `")
-          .Append(WorldFlagTable.Format(finalState)).Append("` 로 1번 스텝을 다시 시작");
+          .Append(data.Flags.Format(finalState)).Append("` 로 1번 스텝을 다시 시작");
 
         if (closed)
         {
@@ -484,15 +488,15 @@ public static class PlanExplain
 
         if (missing != WorldFlags.None)
         {
-            sb.Append('`').Append(WorldFlagTable.Format(missing)).Append("` 가 없다.");
+            sb.Append('`').Append(data.Flags.Format(missing)).Append("` 가 없다.");
         }
         else if (violated != WorldFlags.None)
         {
-            sb.Append('`').Append(WorldFlagTable.Format(violated)).Append("` 가 남아 있다.");
+            sb.Append('`').Append(data.Flags.Format(violated)).Append("` 가 남아 있다.");
         }
         else
         {
-            sb.Append('`').Append(WorldFlagTable.Format(first.RequiresAny)).Append("` 중 하나도 없다.");
+            sb.Append('`').Append(data.Flags.Format(first.RequiresAny)).Append("` 중 하나도 없다.");
         }
 
         sb.AppendLine();

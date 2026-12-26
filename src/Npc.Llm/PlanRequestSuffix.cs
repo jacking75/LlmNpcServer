@@ -178,7 +178,7 @@ public static class PlanRequestSuffix
             ["time_of_day"] = request.Bucket.T.ToString(),
             ["region_state"] = request.Bucket.R.ToString(),
             ["climate"] = request.Bucket.C.ToString(),
-            ["flags"] = FlagArray(request.Flags),
+            ["flags"] = FlagArray(data.Flags, request.Flags),
         };
 
         // 성향·목표는 플랜의 "성격"을 정한다. 유효성을 정하는 것은 아니므로 마지막에 뺀다.
@@ -332,15 +332,15 @@ public static class PlanRequestSuffix
     }
 
     /// <summary>참인 플래그만. bit 오름차순이라 같은 상태면 같은 문자열이 나온다.</summary>
-    private static JsonArray FlagArray(WorldFlags flags)
+    private static JsonArray FlagArray(WorldFlagTable table, WorldFlags flags)
     {
         var array = new JsonArray();
 
-        for (int i = 0; i < WorldFlagTable.Values.Length; i++)
+        for (int i = 0; i < table.Values.Length; i++)
         {
-            if ((flags & WorldFlagTable.Values[i]) != 0)
+            if ((flags & table.Values[i]) != 0)
             {
-                array.Add(WorldFlagTable.Names[i]);
+                array.Add(table.Names[i]);
             }
         }
 

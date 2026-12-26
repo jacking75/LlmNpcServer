@@ -15,11 +15,6 @@ namespace Npc.Runtime;
 /// </summary>
 public sealed class EventApplier
 {
-    /// <summary>POI 에 있을 때 서는 장소 플래그 전체. 이동하면 이 비트를 통째로 지운다.</summary>
-    public const WorldFlags LocationFlags =
-        WorldFlags.AtHome | WorldFlags.AtWorkplace | WorldFlags.AtMarket | WorldFlags.AtTavern
-        | WorldFlags.AtTemple | WorldFlags.AtGate | WorldFlags.AtField | WorldFlags.InWilderness;
-
     /// <summary>시간대 플래그. 상호 배타다 (world_flags.json 의 exclusive_groups).</summary>
     public const WorldFlags TimeFlags =
         WorldFlags.IsDawn | WorldFlags.IsDay | WorldFlags.IsEvening | WorldFlags.IsNight;
@@ -47,6 +42,9 @@ public sealed class EventApplier
     private readonly GameClock _clock;
     private readonly CorrelationTable _correlations;
     private readonly LodUpdater _lod;
+
+    /// <summary>이동하면 통째로 내리는 비트. 세계마다 다르므로 기동 시 표에서 한 번 읽는다 (V2-114).</summary>
+    private readonly WorldFlags _locationFlags;
 
     private long _expectedSequence = -1;
 
@@ -76,6 +74,7 @@ public sealed class EventApplier
         _clock = clock;
         _correlations = correlations;
         _lod = lod ?? new LodUpdater(store);
+        _locationFlags = data.Pois.LocationFlags;
     }
 
     /// <summary>LOD 등급 갱신기. 대시보드가 승격·강등 수를 읽는다.</summary>
@@ -375,7 +374,7 @@ public sealed class EventApplier
         _store.Pos[npc] = def.Pos;
 
         // 장소 플래그는 POI 가 정한다. 코드가 아는 것은 "장소 플래그 집합" 뿐이다.
-        _store.Flags[npc] = (_store.Flags[npc] & ~LocationFlags) | def.Grants;
+        _store.Flags[npc] = (_store.Flags[npc] & ~_locationFlags) | def.Grants;
     }
 
     private void CompleteStep(int npc, CorrelationId correlation)

@@ -81,18 +81,19 @@ public static class DoctorCommand
         if (Directory.Exists(directory))
         {
             string? flagsError = null;
+            int worldFlags = 0;
             try
             {
-                flagsError = CoreVocabulary.WorldFlagsMismatch(Path.Combine(directory, "world_flags.json"));
+                worldFlags = CoreVocabulary.LoadWorldFlags(directory).Count - CoreVocabulary.Flags.Length;
             }
-            catch (Exception error) when (error is IOException or JsonException or ArgumentException)
+            catch (Exception error) when (error is IOException or InvalidDataException or ArgumentException)
             {
                 flagsError = error.Message;
             }
             checks.Add(flagsError is null
-                ? new Check("world_flags", "ok", "빌드된 enum과 이름·bit가 같다")
+                ? new Check("world_flags", "ok", $"코어 플래그가 엔진과 같다. 세계 정의 플래그 {worldFlags}개")
                 : new Check("world_flags", "fail", flagsError,
-                    "저장소 masterdata/world_flags.json을 갱신하고 다시 빌드한다."));
+                    "코어 플래그의 이름과 bit를 엔진 값으로 되돌린다 (npc explain core)."));
 
             using var validation = new StringWriter();
             int code = ValidateCommand.Run(["--masterdata", directory], validation);

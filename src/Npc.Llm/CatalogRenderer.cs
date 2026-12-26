@@ -27,7 +27,7 @@ public static class CatalogRenderer
 
         var sb = new StringBuilder(64 * 1024);
 
-        RenderFlags(sb);
+        RenderFlags(sb, data.Flags);
         RenderActions(sb, data);
         RenderRecipes(sb, data);
 
@@ -37,11 +37,11 @@ public static class CatalogRenderer
     /// <summary>
     /// 월드 플래그 목록. bit 오름차순.
     ///
-    /// <c>world_flags.json</c> 의 <c>desc</c> 는 싣지 않는다 — 생성된 <see cref="WorldFlagTable"/> 이
+    /// <c>world_flags.json</c> 의 <c>desc</c> 는 싣지 않는다 — <see cref="WorldFlagTable"/> 이
     /// 이름만 들고 있고, 이름 자체가 영문 서술형이라 의미가 드러난다.
     /// 통과율 개선(T2-21)에서 <c>V3.PRECONDITION_UNMET</c> 이 상위로 오면 그때 설명을 붙인다.
     /// </summary>
-    private static void RenderFlags(StringBuilder sb)
+    private static void RenderFlags(StringBuilder sb, WorldFlagTable table)
     {
         sb.Append("# WORLD FLAGS\n\n");
         sb.Append("A flag is either set or not set. Before a step runs, every flag in its\n");
@@ -49,16 +49,16 @@ public static class CatalogRenderer
         sb.Append("no flag in `forbids` may hold. After the step succeeds the flags in `grants`\n");
         sb.Append("become set and the flags in `clears` become unset. The request lists only the\n");
         sb.Append("flags that are set right now; everything else is unset.\n\n");
-        sb.Append("The ").Append(WorldFlagTable.Count).Append(" flags are:\n\n");
+        sb.Append("The ").Append(table.Count).Append(" flags are:\n\n");
 
-        for (int i = 0; i < WorldFlagTable.Names.Length; i++)
+        for (int i = 0; i < table.Names.Length; i++)
         {
             if (i > 0)
             {
                 sb.Append(", ");
             }
 
-            sb.Append(WorldFlagTable.Names[i]);
+            sb.Append(table.Names[i]);
         }
 
         sb.Append(".\n\n");
@@ -81,11 +81,11 @@ public static class CatalogRenderer
         foreach (ActionDef action in actions)
         {
             sb.Append("| ").Append(action.Id)
-              .Append(" | ").Append(FlagList(action.Requires))
-              .Append(" | ").Append(FlagList(action.RequiresAny))
-              .Append(" | ").Append(FlagList(action.Forbids))
-              .Append(" | ").Append(FlagList(action.Grants))
-              .Append(" | ").Append(FlagList(action.Clears))
+              .Append(" | ").Append(FlagList(data.Flags, action.Requires))
+              .Append(" | ").Append(FlagList(data.Flags, action.RequiresAny))
+              .Append(" | ").Append(FlagList(data.Flags, action.Forbids))
+              .Append(" | ").Append(FlagList(data.Flags, action.Grants))
+              .Append(" | ").Append(FlagList(data.Flags, action.Clears))
               .Append(" |\n");
         }
 
@@ -93,10 +93,47 @@ public static class CatalogRenderer
         sb.Append("`MoveTo` is the only way to satisfy a location flag: it clears every location\n");
         sb.Append("flag and the arrival sets the one that matches its `poi` argument.\n\n");
 
+        RenderPlaceFlags(sb, data);
+
         foreach (ActionDef action in actions)
         {
             RenderAction(sb, action);
         }
+    }
+
+    /// <summary>
+    /// 장소가 세우는 세계 정의 플래그 (V2-114). <b>그런 상태가 없는 세계에서는 한 글자도 내지 않는다</b> —
+    /// 예제 마을의 프리픽스 SHA 가 그대로여야 구워 둔 플랜이 산다.
+    /// </summary>
+    private static void RenderPlaceFlags(StringBuilder sb, MasterDataSet data)
+    {
+        if (data.WorldPlaceFlags == WorldFlags.None)
+        {
+            return;
+        }
+
+        sb.Append("This world also has flags that only a place sets. Arriving sets them, leaving clears them:\n\n");
+
+        for (int i = 0; i < data.Flags.Count; i++)
+        {
+            WorldFlags flag = data.Flags.Values[i];
+
+            if ((data.WorldPlaceFlags & flag) == 0)
+            {
+                continue;
+            }
+
+            // 등장 순서가 아니라 이름순이다. 장소를 뒤에 더해도 앞 줄이 흔들리지 않는다.
+            IEnumerable<string> places = data.Pois.Pois
+                .Where(poi => (poi.Grants & flag) != 0)
+                .Select(poi => poi.Subtype)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal);
+
+            sb.Append("- `").Append(data.Flags.Names[i]).Append("`: ").AppendJoin(", ", places).Append('\n');
+        }
+
+        sb.Append('\n');
     }
 
     private static void RenderAction(StringBuilder sb, ActionDef action)
@@ -206,7 +243,7 @@ public static class CatalogRenderer
     }
 
     /// <summary>비트마스크를 표 칸에 넣을 이름 목록으로. 비어 있으면 대시.</summary>
-    private static string FlagList(WorldFlags flags)
+    private static string FlagList(WorldFlagTable table, WorldFlags flags)
     {
         if (flags == WorldFlags.None)
         {
@@ -215,9 +252,9 @@ public static class CatalogRenderer
 
         var sb = new StringBuilder(64);
 
-        for (int i = 0; i < WorldFlagTable.Values.Length; i++)
+        for (int i = 0; i < table.Values.Length; i++)
         {
-            if ((flags & WorldFlagTable.Values[i]) == 0)
+            if ((flags & table.Values[i]) == 0)
             {
                 continue;
             }
@@ -227,7 +264,7 @@ public static class CatalogRenderer
                 sb.Append(", ");
             }
 
-            sb.Append(WorldFlagTable.Names[i]);
+            sb.Append(table.Names[i]);
         }
 
         return sb.ToString();

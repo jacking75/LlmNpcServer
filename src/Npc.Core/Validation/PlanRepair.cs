@@ -116,7 +116,7 @@ public static class PlanRepair
                 document, $"스텝이 이미 {document.Steps.Length}개다 (상한 {PlanDocument.MaxSteps}). 포기한다.");
         }
 
-        if (!TryReadFlags(failure.Detail, out WorldFlags missing)
+        if (!TryReadFlags(failure.Detail, vocabulary.Flags, out WorldFlags missing)
             || !TryPickSymbol(missing, vocabulary, archetype, out PoiSymbol symbol))
         {
             return RepairResult.No(
@@ -143,7 +143,7 @@ public static class PlanRepair
             string.Create(
                 CultureInfo.InvariantCulture,
                 $"스텝 {at} 앞에 MoveTo {PoiSymbols.ToText(symbol)} 를 넣었다 "
-                + $"({WorldFlagTable.Format(missing)} 이 필요했다)."));
+                + $"({vocabulary.Flags.Format(missing)} 이 필요했다)."));
     }
 
     /// <summary>
@@ -164,7 +164,7 @@ public static class PlanRepair
                 document, $"스텝이 이미 {document.Steps.Length}개다 (상한 {PlanDocument.MaxSteps}). 포기한다.");
         }
 
-        if (!TryReadFlags(failure.Detail, out WorldFlags missing)
+        if (!TryReadFlags(failure.Detail, vocabulary.Flags, out WorldFlags missing)
             || !TryPickSymbol(missing, vocabulary, archetype, out PoiSymbol symbol))
         {
             return RepairResult.No(document, "장소 플래그로 설명되는 실패가 아니다.");
@@ -254,7 +254,7 @@ public static class PlanRepair
         for (int i = 1; i < PoiSymbols.Names.Length; i++)
         {
             var candidate = (PoiSymbol)i;
-            WorldFlags grants = CoherenceValidator.GrantsOf(candidate);
+            WorldFlags grants = CoherenceValidator.GrantsOf(candidate, archetype, vocabulary);
 
             if (grants == WorldFlags.None || (missing & grants) == 0)
             {
@@ -281,9 +281,12 @@ public static class PlanRepair
     /// <c>WorldFlagTable.Format</c> 하나가 만들므로</b> 파싱도 그 역으로 한 곳이면 된다.
     /// </summary>
     /// <param name="detail">실패 설명.</param>
+    /// <param name="table">그 설명을 만든 세계의 플래그 표.</param>
     /// <param name="flags">읽은 플래그. 하나도 없으면 <c>None</c>.</param>
-    public static bool TryReadFlags(string detail, out WorldFlags flags)
+    public static bool TryReadFlags(string detail, WorldFlagTable table, out WorldFlags flags)
     {
+        ArgumentNullException.ThrowIfNull(table);
+
         flags = WorldFlags.None;
 
         if (string.IsNullOrEmpty(detail))
@@ -291,12 +294,23 @@ public static class PlanRepair
             return false;
         }
 
-        for (int i = 0; i < WorldFlagTable.Names.Length; i++)
+        // 낱말 단위로 끊어 본다. 세계가 정의한 이름은 코어 이름을 품을 수 있어(AtMarketStall ⊃ AtMarket)
+        // 부분 문자열로 찾으면 엉뚱한 장소로 가는 MoveTo 를 끼워 넣는다.
+        int start = 0;
+
+        for (int i = 0; i <= detail.Length; i++)
         {
-            if (detail.Contains(WorldFlagTable.Names[i], StringComparison.Ordinal))
+            if (i < detail.Length && (char.IsAsciiLetterOrDigit(detail[i]) || detail[i] == '_'))
             {
-                flags |= WorldFlagTable.Values[i];
+                continue;
             }
+
+            if (i > start && table.TryParse(detail[start..i], out WorldFlags flag))
+            {
+                flags |= flag;
+            }
+
+            start = i + 1;
         }
 
         return flags != WorldFlags.None;

@@ -8,10 +8,10 @@ namespace Npc.Tests.MasterData;
 public sealed class ArchetypeTableTests
 {
     private static readonly ItemTable s_items =
-        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"));
+        ItemTable.Load(Path.Combine(TestPaths.MasterData, "items.json"), VillageFlags.Table);
 
     private static readonly ActionCatalog s_actions =
-        ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items);
+        ActionCatalog.Load(Path.Combine(TestPaths.MasterData, "actions.json"), s_items, VillageFlags.Table);
 
     private static readonly ArchetypeTable s_table =
         ArchetypeTable.Load(Path.Combine(TestPaths.MasterData, "archetypes.json"), s_actions, s_items);

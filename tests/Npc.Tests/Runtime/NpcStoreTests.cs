@@ -87,10 +87,10 @@ public sealed class NpcStoreTests
 
         Assert.Equal(a.StateHash(), b.StateHash());
 
-        a.Flags[7] = WorldFlags.AtHome | WorldFlags.HasFood;
+        a.Flags[7] = WorldFlags.AtHome | VillageFlags.HasFood;
         Assert.NotEqual(a.StateHash(), b.StateHash());
 
-        b.Flags[7] = WorldFlags.AtHome | WorldFlags.HasFood;
+        b.Flags[7] = WorldFlags.AtHome | VillageFlags.HasFood;
         Assert.Equal(a.StateHash(), b.StateHash());
 
         a.InventoryOf(3)[40] = 1;
