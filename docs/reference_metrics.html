@@ -706,7 +706,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
       <div class="table-wrap"><table>
         <thead><tr><th>항목</th><th>상태</th><th>내용</th></tr></thead>
         <tbody>
-          <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge ok">구현됨</span></td><td>v1 실행 파일과 번갈아 12쌍. 틱 p99 중앙값 1.448ms → 1.391ms(비 0.961)로 회귀 10% 이내다. 오버런이 난 회차는 양쪽 다 12회 중 9회, 틱 할당은 양쪽 다 0. 아래에 조건과 SDK 비용이 있다. 전량 매트릭스는 재지 않았다</td></tr>
+          <tr><td>P01 · 5,000 NPC 호환 부하</td><td><span class="badge ok">구현됨</span></td><td>v1 실행 파일과 번갈아 36쌍(<code>c611628</code>). 틱 p99 중앙값 0.701ms → 0.695ms(비 0.991)로 회귀 10% 이내다. 예열이 지난 틱만 보면 0.344 → 0.265ms 다. 오버런이 난 회차는 v1 4회·v2 6회이고 틱마다 본 회차에서는 전부 첫 틱이었다. 틱 할당은 양쪽 다 0. 아래에 조건과 SDK 비용이 있다. 전량 매트릭스는 재지 않았다</td></tr>
           <tr><td>P02 · 단계적 규모</td><td><span class="badge warn">부분</span></td><td>프로세스 하나에서 주민 1만과 5만을 72초(게임 하루)씩 한 번 돌렸다. 2천 명을 스폰하고 나머지를 거칠게 셈한 5만, 전원을 스폰한 5만 모두 원장 규칙이 서고 유실이 없었다. 아래에 분포와 밀도가 있다. <strong>5만 명이 지속되는지는 모른다</strong> — 이어 돌린 회차가 없다. 1천·5천은 다른 조건으로 쟀다(V2-506, 아래). LLM 을 켠 회차는 재지 않았다</td></tr>
           <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">부분</span></td><td>난수로 흔든 회차와 게임 6일 회차에서 재고·인구·통화의 합이 맞고 음수가 없다(<code>WorldLedgerTests</code> · <code>WorldSupplyTests</code> · <code>WorldFidelityTests</code>). <strong>한 시간·하루를 이어 돌린 회차와 메모리 추이는 잰 적이 없다</strong></td></tr>
           <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge ok">구현됨</span></td><td>가짜 모델로만 봤다. 킬스위치 차단·예산 소진·호출 실패·엉터리 답에서 게임 3일을 끝까지 돌고, 주민 100명의 소지품이 모델을 아예 안 쓴 회차와 같다. 기한보다 늦은 답은 버리고 틱은 기다리지 않는다. 차단과 예산 소진에서는 모델을 한 번도 부르지 않는다(<code>WorldProposalTests</code>). <strong>진짜 모델의 품질·지연·비용은 잰 적이 없다</strong></td></tr>
@@ -718,15 +718,26 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
       </table></div>
 
       <h3>P01 의 조건</h3>
-      <p>빌드 <code>c83bdd1</code> 을 v1 실행 파일(<code>afe27c1</code>)과 같은 기계(i7-13700H)·같은 인자(<code>baseline.json</code> 의 <code>tick5000</code>)로 번갈아 돌렸다. 순서는 회차마다 뒤집었다. 원자료는 <code>docs/measurements/v2/tick5000.csv</code> 다. 다른 빌드와 테스트가 같이 도는 기계라 <strong>절대값이 아니라 비만 읽는다.</strong></p>
+      <p>v1 실행 파일(<code>afe27c1</code>)과 v2 빌드를 같은 기계(i7-13700H)·같은 인자(<code>baseline.json</code> 의 <code>tick5000</code>)로 번갈아 돌렸다. 순서는 회차마다 뒤집었다. 원자료는 <code>docs/measurements/v2/tick5000.csv</code> 다. 다른 빌드와 테스트가 같이 도는 기계라 <strong>절대값이 아니라 비만 읽는다</strong> — 같은 v1 실행 파일의 중앙값이 그날 0.70ms 에서 1.86ms 까지 움직였다.</p>
       <div class="table-wrap"><table>
-        <thead><tr><th>조건</th><th>쌍</th><th>v1 p99</th><th>v2 p99</th><th>비</th><th>오버런이 난 회차 v1 / v2</th></tr></thead>
+        <thead><tr><th>v2 빌드</th><th>조건</th><th>쌍</th><th>v1 p99</th><th>v2 p99</th><th>비 (95% 구간)</th><th>오버런이 난 회차 v1 / v2</th></tr></thead>
         <tbody>
-          <tr><td><code>pinned</code> — 둘 다 높은 우선순위, 성능 코어 고정</td><td>12</td><td>1.448ms</td><td>1.391ms</td><td>0.961</td><td>9 / 9</td></tr>
-          <tr><td><code>shared</code> — 아무 조치 없음</td><td>10</td><td>1.863ms</td><td>1.815ms</td><td>0.974</td><td>9 / 8</td></tr>
+          <tr><td><code>c83bdd1</code></td><td><code>pinned</code> — 둘 다 높은 우선순위, 성능 코어 고정</td><td>12</td><td>1.448ms</td><td>1.391ms</td><td>0.961 (0.83~1.06)</td><td>9 / 9</td></tr>
+          <tr><td><code>c83bdd1</code></td><td><code>shared</code> — 아무 조치 없음</td><td>10</td><td>1.863ms</td><td>1.815ms</td><td>0.974 (0.67~1.30)</td><td>9 / 8</td></tr>
+          <tr><td><code>556ea91</code></td><td><code>pinned</code></td><td>24</td><td>0.993ms</td><td>0.950ms</td><td>0.957 (0.79~1.20)</td><td>11 / 8</td></tr>
+          <tr><td><code>556ea91</code></td><td><code>shared</code></td><td>12</td><td>1.022ms</td><td>1.033ms</td><td>1.010 (0.84~1.24)</td><td>7 / 5</td></tr>
+          <tr><td><code>c611628</code></td><td><code>pinned</code></td><td>36</td><td>0.701ms</td><td>0.695ms</td><td>0.991 (0.88~1.13)</td><td>4 / 6</td></tr>
+          <tr><td><code>556ea91</code></td><td><code>pinned-ticks</code> · 게임 10일 · 마지막 4,096틱</td><td>12</td><td>0.435ms</td><td>0.398ms</td><td>0.915 (0.83~1.00)</td><td>4 / 3</td></tr>
+          <tr><td><code>c611628</code></td><td><code>pinned</code> · 게임 10일 · 마지막 4,096틱</td><td>12</td><td>0.344ms</td><td>0.265ms</td><td>0.770 (0.67~1.18)</td><td>1 / 1</td></tr>
         </tbody>
       </table></div>
-      <p>p99 는 회차별 값의 중앙값이다. 오버런은 v1 부터 있던 것이다. 500 NPC 로 따로 본 6회에서 5ms 를 넘긴 틱은 매번 첫 틱 하나였고, 그 값(10~21ms)이 예산 20ms 의 언저리라 기계가 바쁘면 넘는다.</p>
+      <ul>
+        <li>p99 는 회차별 값의 중앙값이고, 95% 구간은 쌍을 다시 뽑아(부트스트랩) 구한 비의 범위다.</li>
+        <li><strong>하루짜리 회차의 p99 는 예열이 정한다.</strong> 1,440틱의 p99 는 가장 느린 14틱의 경계다. 틱마다 시간을 남긴 12쌍에서 그 14틱의 85%(v1)와 88%(v2)가 처음 300틱에 있었고, 첫 틱에서는 JIT 가 9ms 쯤을 썼다. 300틱 뒤만 보면 p99 가 0.397 → 0.380ms 다. 회차별 요약은 <code>docs/measurements/v2/tick5000_warmup.csv</code> 다.</li>
+        <li><strong>몇 회차로는 10% 를 가르지 못한다.</strong> 같은 빌드가 회차마다 두 배 넘게 다르다. <code>c611628</code> 은 처음 8쌍의 비가 1.184 로 나와 36쌍까지 늘려 쟀다 — 앞의 12쌍은 1.155, 뒤의 24쌍은 0.962 다. 한쪽을 몰아서 두 번씩 잰 값은 v1 1.0~1.1ms, v2 1.6~2.1ms 로 회귀처럼 읽혔으나, 같은 인자로 번갈아 12쌍을 재니 1.172 → 1.028ms 였다(<code>earlier-args</code>). 36쌍의 구간도 1.10 을 품으므로 예열이 지난 회차를 같이 읽는다.</li>
+        <li>오버런은 v1 부터 있던 것이다. 틱마다 시간을 남긴 48회(하루 24회, 10일 24회)에서 20ms 를 넘긴 틱은 17개였고 <strong>전부 첫 틱이었다.</strong> 계획서의 “예산 초과 0” 은 이 인자에서 v1 도 v2 도 지키지 못한다.</li>
+        <li><code>pinned-ticks</code> 줄은 틱마다 시간을 남기도록 계측만 더한 사본(<code>+ticks</code>)이다. v1 과 v2 에 같은 것을 더했다. 제품에는 없다.</li>
+      </ul>
 
       <h3>실패가 이어질 때 게임서버가 받는 명령 (V2-912)</h3>
       <p>게임 하루 동안 시장을 닫으면 상인은 갈 수 없는 시장으로 가는 플랜을 되풀이한다. 전에는 그것이 거의 매 틱 돌아 실패할 명령이 게임서버에 몰렸다. 지금은 그 사이에 한 일 없이 두 번째로 실패할 때부터 간격을 늘린다. 주민 500명, 시드 42, LLM 없음, 게임 하루이고 게임서버 자리에는 대역이 섰다. 원자료는 <code>docs/measurements/v2/retry_pace.csv</code> 다.</p>
