@@ -14,6 +14,8 @@ internal static class WorldRoutes
     public const string Economy = "/world/economy";
     public const string Series = "/world/series";
     public const string Ledger = "/world/ledger";
+    public const string History = "/world/history";
+    public const string Decisions = "/world/decisions";
     public const string Resident = "/world/residents/{npc}";
 
     /// <summary>라우트를 연다.</summary>
@@ -29,6 +31,10 @@ internal static class WorldRoutes
         app.MapGet(Series, (CancellationToken ct) => Answer(world, world.Series, ct));
         app.MapGet(Ledger, (long? after, int? limit, int? npc, string? kind, CancellationToken ct) =>
             Answer(world, () => world.Ledger(after ?? 0, limit ?? 100, npc, kind), ct));
+        app.MapGet(History, (long? after, int? limit, string? kind, CancellationToken ct) =>
+            Answer(world, () => world.History(after ?? 0, limit ?? 100, kind), ct));
+        app.MapGet(Decisions, (long? after, int? limit, int? npc, CancellationToken ct) =>
+            Answer(world, () => world.Decisions(after ?? 0, limit ?? 100, npc), ct));
         app.MapGet(Resident, async (int npc, CancellationToken ct) =>
             world.IndexOf(npc) is var resident and >= 0
                 ? await Answer(world, () => world.Resident(resident), ct)

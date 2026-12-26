@@ -44,6 +44,7 @@ internal static class WorldReport
                 refusals = world.Refusals(),
                 groups = world.Groups(),
                 social = world.Social(),
+                history = world.History(Math.Max(0, world.State.HistoryCount - StandaloneWorld.MaxPage), StandaloneWorld.MaxPage, null),
                 timing = new { s.CostP50Ms, s.CostP99Ms, s.CostMaxMs, s.CostBytesPerTick },
             },
             s_json));

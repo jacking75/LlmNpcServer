@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Npc.Host;
 using Npc.Host.World;
 using Npc.MasterData;
@@ -29,6 +30,9 @@ public sealed class SupplyFixture : IAsyncLifetime
 
     internal TownDays NeverReopened { get; private set; } = null!;
 
+    /// <summary><see cref="Reopened"/> 와 같은 회차에서 관계만 껐다.</summary>
+    internal TownDays Strangers { get; private set; } = null!;
+
     public async Task InitializeAsync()
     {
         const string Close = """{"at_tick": 14400, "world": "CloseRoute", "target": "farm_road" """;
@@ -36,23 +40,27 @@ public sealed class SupplyFixture : IAsyncLifetime
         Usual = await RunAsync(null);
         Reopened = await RunAsync(string.Create(CultureInfo.InvariantCulture, $$"""{{Close}}, "until_tick": {{Reopens}}}"""));
         NeverReopened = await RunAsync(Close + "}");
+        Strangers = await RunAsync(string.Create(CultureInfo.InvariantCulture, $$"""{{Close}}, "until_tick": {{Reopens}}}"""), social: false);
         Assert.Equal(Closes, 2 * Usual.DayTicks);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private static async Task<TownDays> RunAsync(string? scenario)
+    private static async Task<TownDays> RunAsync(string? scenario, bool social = true)
     {
-        string path = Path.GetTempFileName();
+        string path = Path.GetTempFileName(), sim = Path.GetTempFileName();
 
         try
         {
+            JsonObject rules = JsonNode.Parse(File.ReadAllText(Town.SimPath))!.AsObject();
+            rules["features"]!["social"] = social;
+            File.WriteAllText(sim, rules.ToJsonString());
             File.WriteAllText(path, scenario ?? string.Empty);
             string[] args =
             [
                 "--loopback", "--no-llm", "--max-speed", "--no-dashboard", "--npcs", "100", "--time-scale", "120", "--days", "6",
                 "--masterdata", Town.MasterDataPath, "--planstore", Path.Combine(Town.Root, "planstore"),
-                "--world", Town.SimPath, "--scenario", path,
+                "--world", sim, "--scenario", path,
             ];
             Assert.True(HostOptions.TryParse(args, out HostOptions options, out string? error), error);
             Assert.True(options.TryResolvePaths(out options, out error), error);
@@ -65,18 +73,39 @@ public sealed class SupplyFixture : IAsyncLifetime
             Assert.Equal(0, host.Snapshot().TimeoutsSynthesized);
             Assert.Equal(0, host.Metrics.Snapshot().Link.EventGaps);
 
-            return new TownDays(host.World.Definition.DayTicks, host.World.Series(), host.World.Trips(), host.World.Refusals());
+            return new TownDays(
+                host.World.Definition.DayTicks, host.World.Series(), host.World.Trips(), host.World.Refusals(),
+                host.World.Social(), host.World.History(0, StandaloneWorld.MaxPage, null).Entries, Decisions(host.World));
         }
         finally
         {
             File.Delete(path);
+            File.Delete(sim);
         }
+    }
+
+    private static List<DecisionView> Decisions(StandaloneWorld world)
+    {
+        var all = new List<DecisionView>();
+        DecisionPage page;
+        long after = 0;
+
+        do
+        {
+            page = world.Decisions(after, StandaloneWorld.MaxPage, null);
+            all.AddRange(page.Decisions);
+            after = page.Next;
+        }
+        while (after < page.Last);
+
+        return all;
     }
 }
 
 /// <summary>한 회차의 날마다의 수치.</summary>
 internal sealed record TownDays(
-    long DayTicks, SeriesView Series, IReadOnlyList<TripView> Trips, IReadOnlyList<RefusalView> Refusals)
+    long DayTicks, SeriesView Series, IReadOnlyList<TripView> Trips, IReadOnlyList<RefusalView> Refusals,
+    SocialView Social, IReadOnlyList<HistoryView> History, IReadOnlyList<DecisionView> Decisions)
 {
     private IEnumerable<SeriesPoint> Of(int day) => Series.Points.Where(p => (p.Tick - 1) / DayTicks == day);
 
@@ -154,6 +183,62 @@ public sealed class WorldSupplyTests(SupplyFixture runs) : IClassFixture<SupplyF
         Assert.True(runs.NeverReopened.Price(Day, "bread") > usualPrice * 1.5);
         Assert.True(runs.NeverReopened.TripsTo(Day, "villager", s_fields) > usualTrips * 1.2);
         Assert.True(runs.NeverReopened.Eaten(Day, "bread") < usualEaten / 2);
+    }
+
+    /// <summary>
+    /// V2-502 — 값이 같으면 시장보다 아는 장사꾼에게 산다. 대조 — 관계만 끈 같은 회차에는 그런 결정이 하나도 없고,
+    /// 첫 그런 결정이 나오기 전까지 두 회차의 결정은 똑같다. 갈라진 까닭이 관계뿐이라는 뜻이다. 둘 다 LLM 없이 돌았다.
+    /// </summary>
+    [Fact]
+    public void Friendship_DecidesWhoToBuyFrom()
+    {
+        static bool Friendly(DecisionView d) => d.Because == "Friend";
+        static (long, int, string?, string?, string) Choice(DecisionView d) => (d.Tick, d.Npc, d.Got, d.From, d.Outcome);
+
+        DecisionView[] friendly = [.. runs.Reopened.Decisions.Where(Friendly)];
+        Assert.NotEmpty(friendly);
+        Assert.All(friendly, d => Assert.True(
+            d.Affinities[d.Candidates.ToList().FindIndex(c => c.Seller == d.From && c.Good == d.Got)] > 0));
+
+        Assert.DoesNotContain(runs.Strangers.Decisions, Friendly);
+        Assert.Equal(0, runs.Strangers.Social.Relations);
+        Assert.InRange(runs.Reopened.Social.Fullest, 1, runs.Reopened.Social.MaxRelations);
+
+        long parted = friendly[0].Tick;
+        Assert.Equal(
+            runs.Strangers.Decisions.Where(d => d.Tick < parted).Select(Choice),
+            runs.Reopened.Decisions.Where(d => d.Tick < parted).Select(Choice));
+    }
+
+    /// <summary>
+    /// V2-502 — 결정 보고서가 까닭을 댄다. 길이 막힌 뒤의 빵 거절과 갈아타기는 막힌 길까지 거슬러 올라가고,
+    /// 막히기 전의 것과 막히지 않은 회차의 것은 그 길을 대지 않는다.
+    /// </summary>
+    [Fact]
+    public void Decisions_NameTheClosedRoad()
+    {
+        static bool Blames(DecisionView d) => d.Upstream.Any(u => u.What == "route:farm_road");
+        long closes = runs.Reopened.DayTicks * 2, reopens = runs.Reopened.DayTicks * 4;
+
+        DecisionView[] during = [.. runs.Reopened.Decisions.Where(d => d.Tick > closes && d.Tick <= reopens && d.Wanted == "bread")];
+        Assert.Contains(during, d => d.Outcome == "Refused");
+        Assert.Contains(during, d => d.Because == "Substitute");
+        Assert.All(during.Where(d => d.Because != "Usual"), d => Assert.True(Blames(d)));
+        Assert.DoesNotContain(runs.Reopened.Decisions, d => (d.Tick < closes || d.Tick > reopens + 1) && Blames(d));
+        Assert.DoesNotContain(runs.Usual.Decisions, Blames);
+    }
+
+    /// <summary>V2-503 — 역사에 원인과 결과가 순서대로 남는다. 막히지 않은 회차의 역사에는 그 길이 없다.</summary>
+    [Fact]
+    public void History_TellsTheClosureInOrder()
+    {
+        long Id(string kind, string what) => runs.Reopened.History.First(h => h.Kind == kind && h.What == what).Id;
+
+        long closed = Id("Stopped", "route:farm_road"), dear = Id("PriceHigh", "market/bread");
+        long opened = Id("Resumed", "route:farm_road"), normal = Id("PriceNormal", "market/bread");
+        Assert.True(closed < dear && dear < opened && opened < normal);
+        Assert.DoesNotContain(runs.Usual.History, h => h.What == "route:farm_road");
+        Assert.DoesNotContain(runs.NeverReopened.History, h => h.Kind == "Resumed");
     }
 
     /// <summary>

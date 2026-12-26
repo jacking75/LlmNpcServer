@@ -209,7 +209,7 @@ public sealed partial class WorldEngine
         return sum;
     }
 
-    /// <summary>Args: [재화, 수량, 계정, 사는 쪽인가, 값, 후보 수, (재화, 파는 계정, 값, 수량, 점수, 까닭)…]</summary>
+    /// <summary>Args: [재화, 수량, 계정, 사는 쪽인가, 값, 후보 수, (재화, 파는 계정, 값, 수량, 점수, 까닭)…, 목표, 급함, 호감…]</summary>
     private void Reserve(
         int resident, uint correlation, Candidate chosen, int declared, bool buying, List<Candidate> candidates,
         int buyer, int seller, long tick)
@@ -223,7 +223,7 @@ public sealed partial class WorldEngine
             Subject = buying && seller < _state.Residents.Length ? seller : -1,
             Place = _presence.PlaceOf(resident).Value,
             Correlation = correlation,
-            Args = Report(chosen.Good, chosen.Amount, declared, buying, chosen.Price, candidates),
+            Args = Report(resident, tick, chosen.Good, chosen.Amount, declared, buying, chosen.Price, candidates),
             Holds =
             [
                 new Posting(buyer, WorldDefinition.Currency, chosen.Amount * chosen.Price),
@@ -250,7 +250,7 @@ public sealed partial class WorldEngine
             Place = _presence.PlaceOf(resident).Value,
             Correlation = correlation,
             Reason = (byte)why,
-            Args = Report(good, amount, declared, buying, 0, candidates),
+            Args = Report(resident, tick, good, amount, declared, buying, 0, candidates),
             Outbox = friend >= 0 ? [] : [Failure(resident, correlation, ReasonOf(why))],
         });
 
@@ -260,15 +260,23 @@ public sealed partial class WorldEngine
         }
     }
 
-    private static ImmutableArray<int> Report(
-        int good, int amount, int declared, bool buying, int price, List<Candidate> candidates)
+    /// <summary>견준 후보 뒤에 고른 사람의 형편을 붙인다. 나중에 되짚어 셈하면 그때의 사실이 아니라 추정이 된다.</summary>
+    private ImmutableArray<int> Report(
+        int resident, long tick, int good, int amount, int declared, bool buying, int price, List<Candidate> candidates)
     {
-        var args = ImmutableArray.CreateBuilder<int>(6 + (candidates.Count * 6));
+        var args = ImmutableArray.CreateBuilder<int>(8 + (candidates.Count * 7));
         args.AddRange(good, amount, declared, buying ? 1 : 0, price, candidates.Count);
 
         foreach (Candidate c in candidates)
         {
             args.AddRange(c.Good, c.Seller, c.Price, c.Amount, c.Cost, (int)c.Why);
+        }
+
+        args.AddRange((int)_state.GoalOf(resident), _state.Urgency(resident, tick));
+
+        foreach (Candidate c in candidates)
+        {
+            args.Add(c.Seller < _state.Residents.Length ? _state.Affinity(resident, c.Seller) : 0);
         }
 
         return args.MoveToImmutable();

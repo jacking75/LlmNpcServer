@@ -122,6 +122,11 @@ internal sealed partial class StandaloneWorld
 
         _trades += record.Kind == RecordKind.TradeSettled ? 1 : 0;
 
+        if (record.Kind == RecordKind.Shock && (ShockKind)record.Args[0] != ShockKind.Focus)
+        {
+            KeepShock(new ShockFact(record.Seq, record.Tick, (ShockKind)record.Args[0], record.Args[1], record.Args[2] != 0));
+        }
+
         if (record.Kind is RecordKind.Helped or RecordKind.Talked)
         {
             SortedDictionary<int, int> days = record.Kind == RecordKind.Helped ? _helps : _talks;
@@ -143,7 +148,11 @@ internal sealed partial class StandaloneWorld
         _trips[key] = _trips.GetValueOrDefault(key) + 1;
     }
 
-    private void StartSeries() => (_producedBefore, _consumedBefore) = Flows();
+    private void StartSeries()
+    {
+        (_producedBefore, _consumedBefore) = Flows();
+        SeedShocks();
+    }
 
     private (long[] Produced, long[] Consumed) Flows() => (
         [.. Enumerable.Range(0, State.GoodCount).Select(g => State.Totals(g).Produced)],

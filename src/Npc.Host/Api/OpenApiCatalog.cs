@@ -136,6 +136,33 @@ internal static class OpenApiCatalog
             Protected: true),
 
         new ApiRoute(
+            WorldRoutes.History,
+            "list_world_history",
+            "세계의 역사",
+            "품절·값의 고비·충격·도움·친해짐·하루의 마감. 저널에 있는 사실만 있고 cause 가 그 기록이다. "
+            + "hash 는 버린 줄까지 이은 값이라 두 세계의 역사가 같은지 견줄 수 있다.",
+            typeof(HistoryPage),
+            [
+                new ApiParameter("after", "integer", "이 번호 뒤부터. 앞 응답의 next 를 넣는다"),
+                new ApiParameter("limit", "integer", "한 쪽 크기. 1~500, 기본 100"),
+                new ApiParameter("kind", "string", "사실의 종류. 예: Stockout"),
+            ],
+            Protected: true),
+
+        new ApiRoute(
+            WorldRoutes.Decisions,
+            "list_world_decisions",
+            "주민이 무엇을 왜 샀는가",
+            "견준 후보와 호감, 그때의 목표와 급함, 고른 까닭, 공급 사슬에서 그때 멈춰 있던 곳.",
+            typeof(DecisionPage),
+            [
+                new ApiParameter("after", "integer", "이 순번 뒤부터. 앞 응답의 next 를 넣는다"),
+                new ApiParameter("limit", "integer", "한 쪽 크기. 1~500, 기본 100"),
+                new ApiParameter("npc", "integer", "NPC id"),
+            ],
+            Protected: true),
+
+        new ApiRoute(
             WorldRoutes.Resident,
             "get_world_resident",
             "주민 한 사람의 목표·소지품·관계·기억",

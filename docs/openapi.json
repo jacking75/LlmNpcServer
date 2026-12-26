@@ -32,6 +32,15 @@
           "state": { "type": "string" }
         }
       },
+      "DecisionPage": {
+        "type": "object",
+        "properties": {
+          "oldest": { "type": "integer" },
+          "last": { "type": "integer" },
+          "next": { "type": "integer" },
+          "decisions": { "$ref": "#/components/schemas/IReadOnlyList`1" }
+        }
+      },
       "EconomyView": {
         "type": "object",
         "properties": {
@@ -41,6 +50,16 @@
           "accounts": { "$ref": "#/components/schemas/IReadOnlyList`1" },
           "sources": { "$ref": "#/components/schemas/IReadOnlyList`1" },
           "routes": { "$ref": "#/components/schemas/IReadOnlyList`1" }
+        }
+      },
+      "HistoryPage": {
+        "type": "object",
+        "properties": {
+          "oldest": { "type": "integer" },
+          "count": { "type": "integer" },
+          "hash": { "type": "string" },
+          "next": { "type": "integer" },
+          "entries": { "$ref": "#/components/schemas/IReadOnlyList`1" }
         }
       },
       "HostSnapshot": {
@@ -465,6 +484,90 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/LedgerPage" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/history": {
+      "get": {
+        "operationId": "list_world_history",
+        "summary": "세계의 역사",
+        "description": "품절·값의 고비·충격·도움·친해짐·하루의 마감. 저널에 있는 사실만 있고 cause 가 그 기록이다. hash 는 버린 줄까지 이은 값이라 두 세계의 역사가 같은지 견줄 수 있다.",
+        "security": [{ "adminToken": [] }],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "이 번호 뒤부터. 앞 응답의 next 를 넣는다",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "한 쪽 크기. 1~500, 기본 100",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "사실의 종류. 예: Stockout",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HistoryPage" }
+              }
+            }
+          },
+          "401": { "description": "관리 토큰이 없거나 틀렸다" }
+        }
+      }
+    },
+    "/world/decisions": {
+      "get": {
+        "operationId": "list_world_decisions",
+        "summary": "주민이 무엇을 왜 샀는가",
+        "description": "견준 후보와 호감, 그때의 목표와 급함, 고른 까닭, 공급 사슬에서 그때 멈춰 있던 곳.",
+        "security": [{ "adminToken": [] }],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "이 순번 뒤부터. 앞 응답의 next 를 넣는다",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "한 쪽 크기. 1~500, 기본 100",
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "npc",
+            "in": "query",
+            "required": false,
+            "description": "NPC id",
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DecisionPage" }
               }
             }
           },
