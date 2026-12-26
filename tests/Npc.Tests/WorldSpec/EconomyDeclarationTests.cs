@@ -61,6 +61,11 @@ public sealed partial class EconomyDeclarationTests
             economy.Set("markets/0/goods/0/maxStepPercent", "20");
             economy.Set("traders/0/outputPerDay", "2");
             economy.Set("decisions", """{ "rationBelow": 1, "rationUrgency": 40, "panicPercent": 300, "relationWeight": 1 }""");
+            economy.Set("traders/1/outputPerDay", "0");
+            economy.Set("traders/2/outputPerDay", "2");
+            economy.Set(
+                "fidelity",
+                """{ "focusZones": ["village"], "localHops": 0, "remoteHops": 0, "remoteStepMinutes": 120, "aggregateStepMinutes": 30 }""");
         });
 
         JsonNode schema = JsonNode.Parse(WorldSpecReader.RenderSchema())!.At("properties/economy");
@@ -72,6 +77,10 @@ public sealed partial class EconomyDeclarationTests
         WorldDefinition definition = Read(world.Compile());
         Assert.Equal(48, definition.DayTicks / definition.PeriodTicks);
         Assert.Equal(new DecisionDef(1, 40, 300, 1), definition.Decisions);
+        Assert.Equal(
+            (1, 0, 0, definition.PeriodTicks * 4, definition.PeriodTicks),
+            (definition.Fidelity!.Focus.Length, definition.Fidelity.LocalHops, definition.Fidelity.RemoteHops,
+                definition.Fidelity.RemoteStepTicks, definition.Fidelity.AggregateStepTicks));
         Assert.Contains(definition.Markets, m => (m.MinPrice, m.MaxPrice, m.MaxStepPercent, m.BuyPercent) == (2, 20, 20, 70));
 
         static void Collect(JsonNode node, string at, HashSet<string> into)
@@ -94,7 +103,11 @@ public sealed partial class EconomyDeclarationTests
     public void DefaultsInTheSchema_AreTheEngines()
     {
         using var world = new WorldFixture(WorldPresets.Economy);
-        world.Edit(root => root["economy"]!.AsObject().Remove("households"));
+        world.Edit(root =>
+        {
+            root["economy"]!.AsObject().Remove("households");
+            root.Set("economy/fidelity", """{ "focusZones": ["village"] }""");
+        });
         WorldDefinition definition = Read(world.Compile());
         JsonNode schema = JsonNode.Parse(WorldSpecReader.RenderSchema())!.At("properties/economy");
 
@@ -106,6 +119,10 @@ public sealed partial class EconomyDeclarationTests
         Says("/decisions/rationUrgency", definition.Decisions.RationUrgency);
         Says("/decisions/panicPercent", definition.Decisions.PanicPercent);
         Says("/decisions/relationWeight", definition.Decisions.RelationWeight);
+        Says("/fidelity/localHops", definition.Fidelity!.LocalHops);
+        Says("/fidelity/remoteHops", definition.Fidelity.RemoteHops);
+        Says("/fidelity/remoteStepMinutes", definition.Fidelity.RemoteStepTicks / minute);
+        Says("/fidelity/aggregateStepMinutes", definition.Fidelity.AggregateStepTicks / minute);
         Says("/markets/buyPercent", definition.Markets[0].BuyPercent);
         Says("/markets/goods/maxStepPercent", definition.Markets[0].MaxStepPercent);
 
@@ -185,7 +202,11 @@ public sealed partial class EconomyDeclarationTests
         { "W414", "economy/transfers/0/to", "", "/economy/transfers/0" },
         { "W414", "recipes/+", """{ "id": "mash_bread", "inputs": { "bread": 1 }, "outputs": { "hoe": 1 }, "gameMinutes": 5 }""", "/recipes/1/inputs/bread" },
 
+        { "W412", "economy/fidelity", """{ "focusZones": ["village"], "localHops": 3 }""", "/economy/fidelity" },
+        { "W414", "economy/fidelity", """{ "focusZones": ["village"], "localHops": 2, "remoteHops": 1 }""", "/economy/fidelity/remoteHops" },
+
         // 이름
+        { "W206", "economy/fidelity", """{ "focusZones": ["vilage"] }""", "/economy/fidelity/focusZones/0" },
         { "W201", "economy/sources/0/places/0", "\"wheat_feild\"", "/economy/sources/0/places/0" },
         { "W202", "economy/currency", "\"gold\"", "/economy/currency" },
         { "W203", "economy/recipes/0", "\"bake_bred\"", "/economy/recipes/0" },
@@ -261,11 +282,13 @@ public sealed partial class EconomyDeclarationTests
     [InlineData(Npc.WorldSpec.Locking.LockSection.Items, "wheat", "rye")]
     [InlineData(Npc.WorldSpec.Locking.LockSection.Items, "coin", "silver")]
     [InlineData(Npc.WorldSpec.Locking.LockSection.Professions, "laborer", "porter")]
+    [InlineData(Npc.WorldSpec.Locking.LockSection.Regions, "village", "hamlet")]
     [InlineData(Npc.WorldSpec.Locking.LockSection.Places, "market", "plaza")]
     [InlineData(Npc.WorldSpec.Locking.LockSection.Places, "wheat_field", "north_field")]
     public void Rename_FollowsIntoTheEconomy(Npc.WorldSpec.Locking.LockSection section, string from, string to)
     {
         using var world = new WorldFixture(WorldPresets.Economy);
+        world.Edit(root => root.Set("economy/fidelity", """{ "focusZones": ["village"] }"""));
         CompiledWorld before = world.Compile();
         Npc.WorldSpec.Locking.RenameResult renamed =
             Npc.WorldSpec.Locking.WorldRename.Apply(File.ReadAllBytes(world.SpecPath), before.Lock, section, from, to);

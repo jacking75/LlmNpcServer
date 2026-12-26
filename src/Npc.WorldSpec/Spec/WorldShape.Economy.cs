@@ -31,7 +31,14 @@ internal static partial class WorldShape
             new("rationBelow", Amount("재고가 이보다 적으면 급하지 않은 사람에게 팔지 않는다. 기본 0.")),
             new("rationUrgency", new NumberShape("급하다고 보는 배고픔(0~100). 기본 50.", 0, 100)),
             new("panicPercent", new NumberShape("값이 기준가의 이 퍼센트를 넘으면 굶지 않는 사람은 사지 않는다. 기본 1000.", 1, 100_000)),
-            new("relationWeight", new NumberShape("사이가 좋은 장사꾼에게 얹는 점수. 기본 5.", 0, 1_000)))));
+            new("relationWeight", new NumberShape("사이가 좋은 장사꾼에게 얹는 점수. 기본 5.", 0, 1_000)))),
+        new("fidelity", new ObjectShape(
+            "주민이 많은 세계에서 관심 구역 가까이만 한 사람씩 돌리고 먼 곳은 셈만 한다. 적지 않으면 전원을 한 사람씩 돌린다.",
+            new("focusZones", new ListShape("관심 구역. 여기서 몇 구역 떨어졌는지로 나눈다.", new TextShape("구역의 이름."), Min: 1), Required: true),
+            new("localHops", new NumberShape("이만큼 떨어진 구역까지 한 사람씩 돌린다. 기본 1.", 0, 1_000)),
+            new("remoteHops", new NumberShape("이만큼 떨어진 구역까지 한 사람씩 셈한다. 그 밖은 구역을 통째로 셈한다. 기본 2.", 0, 1_000)),
+            new("remoteStepMinutes", new NumberShape("한 사람씩 셈하는 간격(게임 분). 기본 240.", 1, 14_400)),
+            new("aggregateStepMinutes", new NumberShape("구역을 통째로 셈하는 간격(게임 분). 기본 60.", 1, 14_400)))));
 
     private static ObjectShape Account() => new(
         "재고와 돈을 갖는 곳 하나.",

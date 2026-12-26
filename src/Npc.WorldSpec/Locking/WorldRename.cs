@@ -20,7 +20,7 @@ public static class WorldRename
     private static readonly ImmutableDictionary<LockSection, References> s_references =
         new Dictionary<LockSection, References>
         {
-            [LockSection.Regions] = new(["regions/*/id", "regions/*/adjacent/*"], []),
+            [LockSection.Regions] = new(["regions/*/id", "regions/*/adjacent/*", "economy/fidelity/focusZones/*"], []),
             [LockSection.Places] = new(
             [
                 "regions/*/places/*/id", "professions/*/home", "professions/*/workplace",

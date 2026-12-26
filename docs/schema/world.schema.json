@@ -1209,6 +1209,52 @@
           },
           "additionalProperties": false,
           "description": "사고팔 때의 판단."
+        },
+        "fidelity": {
+          "type": "object",
+          "properties": {
+            "_comment": {
+              "description": "메모. 읽지 않는다."
+            },
+            "focusZones": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "구역의 이름."
+              },
+              "minItems": 1,
+              "description": "관심 구역. 여기서 몇 구역 떨어졌는지로 나눈다."
+            },
+            "localHops": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "이만큼 떨어진 구역까지 한 사람씩 돌린다. 기본 1."
+            },
+            "remoteHops": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "이만큼 떨어진 구역까지 한 사람씩 셈한다. 그 밖은 구역을 통째로 셈한다. 기본 2."
+            },
+            "remoteStepMinutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 14400,
+              "description": "한 사람씩 셈하는 간격(게임 분). 기본 240."
+            },
+            "aggregateStepMinutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 14400,
+              "description": "구역을 통째로 셈하는 간격(게임 분). 기본 60."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "focusZones"
+          ],
+          "description": "주민이 많은 세계에서 관심 구역 가까이만 한 사람씩 돌리고 먼 곳은 셈만 한다. 적지 않으면 전원을 한 사람씩 돌린다."
         }
       },
       "additionalProperties": false,

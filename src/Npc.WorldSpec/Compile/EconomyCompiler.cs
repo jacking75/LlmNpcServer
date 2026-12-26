@@ -100,6 +100,7 @@ internal sealed class EconomyCompiler
         CheckTraders();
         CheckRoutes();
         CheckTransfers();
+        CheckFidelity();
 
         for (int s = 0; s < _economy.Substitutes.Length; s++)
         {
@@ -492,6 +493,49 @@ internal sealed class EconomyCompiler
     private static JsonArray Names(IEnumerable<string> names) => new([.. names.Select(n => (JsonNode?)n)]);
 
     // ---------------------------------------------------------------- 헬퍼
+
+    private void CheckFidelity()
+    {
+        if (_economy.Fidelity is not { } fidelity)
+        {
+            return;
+        }
+
+        for (int z = 0; z < fidelity.FocusZones.Length; z++)
+        {
+            if (!_doc.Regions.Any(r => r.Id == fidelity.FocusZones[z]))
+            {
+                Unknown("W206", $"/economy/fidelity/focusZones/{z}", "구역", fidelity.FocusZones[z], _doc.Regions.Select(r => r.Id));
+            }
+        }
+
+        // 하나만 적으면 엔진의 기본값과 엇갈릴 수 있다. 기본값은 엔진에만 있어 여기서 견주지 못한다.
+        if (fidelity.LocalHops.HasValue != fidelity.RemoteHops.HasValue)
+        {
+            Error("W412", "/economy/fidelity", "`localHops` 와 `remoteHops` 가운데 하나만 적었다.",
+                "둘 다 적거나 둘 다 지운다. 한 사람씩 돌리는 구역의 바깥이 한 사람씩 셈하는 구역이라 둘은 짝이다.");
+        }
+
+        if (fidelity.RemoteHops < fidelity.LocalHops)
+        {
+            Error("W414", "/economy/fidelity/remoteHops", $"`remoteHops` {fidelity.RemoteHops} 가 `localHops` {fidelity.LocalHops} 보다 가깝다.",
+                "`remoteHops` 를 `localHops` 와 같거나 크게 적는다. 같으면 한 사람씩 셈하는 구역이 없다.");
+        }
+
+        var supplied = _economy.Sources.Select(s => s.Item).ToHashSet(StringComparer.Ordinal);
+
+        for (int t = 0; t < _economy.Traders.Length; t++)
+        {
+            TraderSpec trader = _economy.Traders[t];
+
+            if (trader.OutputPerDay is null && trader.Sells.Any(supplied.Contains))
+            {
+                _bag.Warn("W414", $"/economy/traders/{t}", $"'{trader.Profession}' 은 먼 구역에서 아무것도 거두지 않는다.",
+                    "`outputPerDay` 에 한 사람이 하루에 거두는 수를 적는다. 먼 구역은 하루 계획을 돌리지 않아 그 수를 알 길이 없다.",
+                    _source.LineOf($"/economy/traders/{t}"));
+            }
+        }
+    }
 
     private IEnumerable<(PlaceSpec Place, string Pointer)> PlacesOf(ImmutableArray<string> names, string pointer)
     {

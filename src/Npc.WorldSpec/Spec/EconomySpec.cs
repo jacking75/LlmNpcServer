@@ -32,6 +32,22 @@ public sealed record EconomySpec
     public HouseholdSpec? Households { get; init; }
 
     public TradeDecisionSpec? Decisions { get; init; }
+
+    public FidelitySpec? Fidelity { get; init; }
+}
+
+/// <summary>세계를 얼마나 잘게 돌릴지. 적지 않으면 전원을 한 사람씩 돌린다.</summary>
+public sealed record FidelitySpec
+{
+    public ImmutableArray<string> FocusZones { get; init; } = [];
+
+    public int? LocalHops { get; init; }
+
+    public int? RemoteHops { get; init; }
+
+    public int? RemoteStepMinutes { get; init; }
+
+    public int? AggregateStepMinutes { get; init; }
 }
 
 /// <summary>재고와 돈을 갖는 곳.</summary>
