@@ -1,0 +1,6 @@
+{"_comment": "normal-day 의 대조군. 기대는 한 글자도 다르지 않고 시장만 닫는다. 기대가 깨져야 통과다."}
+{"control": "negative"}
+{"time_scale": 600}
+{"at_tick": 0, "sim": "ClosePlace", "place": "market"}
+{"expect": "NpcAt", "place": "market"}
+{"expect_not": "Event", "event": "NpcActionFailed", "code": "Unreachable", "place": "market"}

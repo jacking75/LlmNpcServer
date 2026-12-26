@@ -1,0 +1,298 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using Npc.WorldSpec.Diagnostics;
+using Npc.WorldSpec.Scenarios;
+
+namespace Npc.WorldSpec.Runs;
+
+/// <summary>격리 회차 하나의 조건.</summary>
+public sealed record RunRequest
+{
+    /// <summary>무엇을 돌리는가.</summary>
+    public required RunTarget Target { get; init; }
+
+    /// <summary>회차 폴더. 없으면 만든다.</summary>
+    public required string Output { get; init; }
+
+    /// <summary>무엇으로 돌리는가.</summary>
+    public required ServerLocation Server { get; init; }
+
+    /// <summary>시나리오. 없으면 사건 없는 하루다.</summary>
+    public ScenarioFile? Scenario { get; init; }
+
+    /// <summary>난수 시드. 없으면 세계의 것, 그것도 없으면 42.</summary>
+    public int? Seed { get; init; }
+
+    /// <summary>NPC 수. 없으면 세계의 것, 그것도 없으면 100.</summary>
+    public int? Npcs { get; init; }
+
+    /// <summary>배속. 없으면 시나리오가 기준으로 삼은 것, 세계의 것, 600 순이다.</summary>
+    public int? TimeScale { get; init; }
+
+    /// <summary>게임 일수.</summary>
+    public int Days { get; init; } = 1;
+
+    /// <summary>서버 출력 한 줄마다 부른다.</summary>
+    public Action<string>? OnLine { get; init; }
+}
+
+/// <summary>
+/// 세계를 <b>격리해서</b> 한 번 돌리고 회차 폴더를 남긴다.
+///
+/// <para>
+/// 원본에는 읽기만 한다. 플랜 스토어는 사본을 주고, 상태 스냅샷·설정 파일·작업 폴더는 임시 폴더로
+/// 돌리고, 기록과 요약은 회차 폴더에만 쓴다. 사용자의 환경변수(<c>NPC_*</c>)와 설정 파일도 듣지 않는다 — 들으면 같은 명령이
+/// 기계마다 다른 결과를 낸다. <b>LLM 은 부르지 않는다</b> — 미리 보기의 비용은 0 이다.
+/// </para>
+/// </summary>
+public static class WorldRunner
+{
+    /// <summary>돌리고 회차 폴더를 읽어 돌려준다.</summary>
+    /// <exception cref="WorldSpecException">회차가 끝까지 돌지 않았거나 회차 폴더에 쓸 수 없다.</exception>
+    public static async Task<RunRecord> RunAsync(RunRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        string output = Path.GetFullPath(request.Output);
+        PrepareOutput(output);
+
+        string sandbox = Directory.CreateTempSubdirectory("npc-run-").FullName;
+
+        try
+        {
+            string? scenario = null;
+
+            if (request.Scenario is { } file)
+            {
+                scenario = Path.Combine(output, RunFiles.Scenario);
+                await File.WriteAllTextAsync(scenario, file.Text, new UTF8Encoding(false), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            int timeScale = request.TimeScale ?? request.Scenario?.Script.TimeScale ?? request.Target.TimeScale ?? 600;
+            string log = Path.Combine(output, RunFiles.Log);
+
+            ServerResult result = await ServerProcess.RunAsync(
+                new ServerRun
+                {
+                    Server = request.Server,
+                    Arguments = ArgumentsFor(request, output, sandbox, scenario, timeScale),
+                    WorkingDirectory = sandbox,
+                    LogPath = log,
+                    IsolateEnvironment = true,
+                    OnLine = request.OnLine,
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            string summary = Path.Combine(output, RunFiles.Summary);
+
+            if (result.ExitCode != 0 || !File.Exists(summary))
+            {
+                throw Fail(
+                    "W650",
+                    $"서버가 종료 코드 {result.ExitCode} 로 끝났다{(result.Cancelled ? " (취소)" : string.Empty)}. "
+                    + $"출력: {log}\n{string.Join('\n', result.Tail)}");
+            }
+
+            ManifestOf(request, output, summary, timeScale, result.ExitCode)
+                .Write(Path.Combine(output, RunFiles.Manifest));
+
+            return RunRecord.Open(output);
+        }
+        finally
+        {
+            Directory.Delete(sandbox, recursive: true);
+        }
+    }
+
+    /// <summary>기록을 다시 흘려 같은 명령이 나오는지 본다. 회차 폴더는 고치지 않는다.</summary>
+    /// <returns>서버가 쓴 요약의 <c>replay</c> 절.</returns>
+    public static async Task<ReplayResult> ReplayAsync(
+        RunRecord run, ServerLocation server, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+
+        string sandbox = Directory.CreateTempSubdirectory("npc-replay-").FullName;
+
+        try
+        {
+            RunManifest manifest = run.Manifest;
+            string scenario = Path.Combine(run.Folder, RunFiles.Scenario);
+            string summary = Path.Combine(sandbox, RunFiles.Summary);
+
+            var arguments = ImmutableArray.CreateBuilder<string>();
+            arguments.AddRange("--link", "replay", "--trace", Path.Combine(run.Folder, RunFiles.Link));
+            AddCommon(
+                arguments, sandbox, summary,
+                Path.GetFullPath(Path.Combine(run.Folder, manifest.Masterdata)),
+                manifest.Planstore is null ? null : Path.GetFullPath(Path.Combine(run.Folder, manifest.Planstore)),
+                manifest.Seed, manifest.Npcs, manifest.TimeScale, manifest.StartHour, manifest.Days);
+
+            if (File.Exists(scenario))
+            {
+                arguments.AddRange("--scenario", scenario);
+            }
+
+            ServerResult result = await ServerProcess.RunAsync(
+                new ServerRun
+                {
+                    Server = server,
+                    Arguments = arguments.ToImmutable(),
+                    WorkingDirectory = sandbox,
+                    IsolateEnvironment = true,
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            if (result.ExitCode != 0 || !File.Exists(summary))
+            {
+                throw Fail(
+                    "W650",
+                    $"재생이 종료 코드 {result.ExitCode} 로 끝났다.\n{string.Join('\n', result.Tail)}");
+            }
+
+            using JsonDocument document = JsonDocument.Parse(
+                await File.ReadAllBytesAsync(summary, cancellationToken).ConfigureAwait(false));
+
+            return ReplayResult.From(document.RootElement.GetProperty("replay"));
+        }
+        finally
+        {
+            Directory.Delete(sandbox, recursive: true);
+        }
+    }
+
+    private static ImmutableArray<string> ArgumentsFor(
+        RunRequest request, string output, string sandbox, string? scenario, int timeScale)
+    {
+        RunTarget target = request.Target;
+        var arguments = ImmutableArray.CreateBuilder<string>();
+
+        arguments.AddRange(
+            "--link", "record", "--trace", Path.Combine(output, RunFiles.Link),
+            "--decisions", Path.Combine(output, RunFiles.Decisions));
+
+        AddCommon(
+            arguments, sandbox, Path.Combine(output, RunFiles.Summary), target.Masterdata, target.Planstore,
+            request.Seed ?? target.Seed ?? 42, request.Npcs ?? target.Npcs ?? 100, timeScale,
+            target.StartHour ?? 6, request.Days);
+
+        if (scenario is not null)
+        {
+            arguments.AddRange("--scenario", scenario);
+        }
+
+        return arguments.ToImmutable();
+    }
+
+    private static void AddCommon(
+        ImmutableArray<string>.Builder arguments, string sandbox, string summary, string masterdata, string? planstore,
+        int seed, int npcs, int timeScale, int startHour, int days)
+    {
+        // 설정 파일을 명시하지 않으면 실행 파일 옆의 것을 읽는다. 빈 설정을 준다.
+        string config = Path.Combine(sandbox, "settings.json");
+        File.WriteAllText(config, "{}");
+
+        // 서버는 기동할 때 프리픽스 전문을 플랜 스토어에 남긴다. 원본 대신 사본을 준다.
+        // 스토어가 없다고 옵션을 빼면 작업 폴더 위로 올라가며 남의 스토어를 찾으므로 빈 것이라도 준다.
+        string plans = Path.Combine(sandbox, "planstore");
+        Directory.CreateDirectory(Path.Combine(plans, "plans"));
+
+        if (planstore is not null)
+        {
+            CopyFolder(planstore, plans);
+        }
+
+        arguments.AddRange(
+            "--config", config,
+            "--report", summary,
+            "--masterdata", masterdata,
+            "--planstore", plans,
+            "--snapshot-dir", Path.Combine(sandbox, "state"),
+            "--snapshot-interval-s", "0",
+            "--restore", "none",
+            "--no-dashboard",
+            "--max-speed",
+            "--tier", "none",
+            "--seed", Number(seed),
+            "--npcs", Number(npcs),
+            "--time-scale", Number(timeScale),
+            "--start-hour", Number(startHour),
+            "--days", Number(days));
+    }
+
+    private static void CopyFolder(string from, string to)
+    {
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(to, Path.GetRelativePath(from, file));
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+    }
+
+    private static RunManifest ManifestOf(
+        RunRequest request, string output, string summaryPath, int timeScale, int exitCode)
+    {
+        using JsonDocument summary = JsonDocument.Parse(File.ReadAllBytes(summaryPath));
+        JsonElement conditions = summary.RootElement.GetProperty("conditions");
+        JsonElement counts = summary.RootElement.GetProperty("counts");
+        string contentHash = conditions.GetProperty("contentHash").GetString()!;
+
+        return new RunManifest
+        {
+            World = request.Target.Name,
+            WorldHash = request.Target.SourceSha256 ?? contentHash,
+            ContentHash = contentHash,
+            StructuralHash = conditions.GetProperty("structuralHash").GetString()!,
+            PrefixSha256 = conditions.GetProperty("prefixSha256").GetString()!,
+            RosterHash = conditions.GetProperty("rosterHash").GetString()!,
+            Masterdata = Relative(output, request.Target.Masterdata),
+            Planstore = request.Target.Planstore is { } planstore ? Relative(output, planstore) : null,
+            ServerVersion = summary.RootElement.GetProperty("version").GetString()!,
+            Seed = conditions.GetProperty("seed").GetInt32(),
+            Npcs = conditions.GetProperty("npcs").GetInt32(),
+            TimeScale = timeScale,
+            StartHour = conditions.GetProperty("startHour").GetInt32(),
+            Days = request.Days,
+            Ticks = counts.GetProperty("ticks").GetInt64(),
+            Tier = conditions.GetProperty("tier").GetString()!,
+            LlmCalls = counts.GetProperty("llmCalls").GetInt64(),
+            Scenario = request.Scenario is { } scenario ? new RunScenario(scenario.Id, scenario.Sha256) : null,
+            ExitCode = exitCode,
+            ResultHash = RunRecord.HashOf(Path.Combine(output, RunFiles.Link)),
+        };
+    }
+
+    private static void PrepareOutput(string output)
+    {
+        if (Directory.Exists(output)
+            && Directory.EnumerateFileSystemEntries(output)
+                .FirstOrDefault(e => !RunFiles.All.Contains(Path.GetFileName(e), StringComparer.Ordinal)) is { } other)
+        {
+            throw Fail("W653", $"회차 폴더가 아닌 곳에 쓰지 않는다: {output} 에 {Path.GetFileName(other)} 이 있다.");
+        }
+
+        Directory.CreateDirectory(output);
+
+        // 지난 회차의 파일이 남아 있으면 이번에 못 쓴 것을 쓴 것으로 읽는다.
+        foreach (string name in RunFiles.All)
+        {
+            File.Delete(Path.Combine(output, name));
+        }
+    }
+
+    private static string Relative(string from, string to) => Path.GetRelativePath(from, to).Replace('\\', '/');
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static WorldSpecException Fail(string code, string message)
+    {
+        var bag = new DiagnosticBag();
+        bag.Error(code, string.Empty, message);
+
+        return new WorldSpecException(bag.Items);
+    }
+}

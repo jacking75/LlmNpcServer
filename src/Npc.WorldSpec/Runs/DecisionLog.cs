@@ -1,0 +1,155 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using Npc.Core;
+
+namespace Npc.WorldSpec.Runs;
+
+/// <summary>결정 한 건. 필드의 뜻은 <c>docs/v2/DESIGN.md</c> §7 의 표다.</summary>
+public sealed record DecisionRow(
+    long Id,
+    long Parent,
+    long Tick,
+    int Npc,
+    DecisionKind Kind,
+    DecisionCause Cause,
+    long Sequence,
+    uint Correlation,
+    int Plan,
+    string? Goal,
+    string? Origin,
+    int? PlanVersion,
+    string? Bucket,
+    int Step,
+    string? Action,
+    string? Event,
+    string? Rule,
+    string? Reason,
+    string? Policy,
+    ImmutableArray<string> Flags);
+
+/// <summary>결정 기록(<c>decisions.jsonl</c>)을 읽는다. 재계획 워커의 줄은 번호 체계가 달라 뺀다.</summary>
+/// <param name="Rows">번호 오름차순.</param>
+/// <param name="Lost">링이 넘쳐 잃은 건수.</param>
+/// <param name="Complete">마지막 줄까지 쓰였는가. 아니면 뒤가 잘린 기록이다.</param>
+public sealed record DecisionLog(ImmutableArray<DecisionRow> Rows, long Lost, bool Complete)
+{
+    /// <summary>이 기록만으로 "없었다" 고 말할 수 있는가.</summary>
+    public bool Whole => Complete && Lost == 0;
+
+    /// <summary>파일을 읽는다.</summary>
+    public static DecisionLog Read(string path)
+    {
+        var rows = ImmutableArray.CreateBuilder<DecisionRow>();
+        long lost = 0;
+        bool complete = false;
+        int line = 0;
+
+        foreach (string text in File.ReadLines(path))
+        {
+            line++;
+
+            if (text.Length == 0)
+            {
+                continue;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(text);
+                JsonElement root = document.RootElement;
+
+                if (root.TryGetProperty("id", out _))
+                {
+                    rows.Add(Parse(root));
+                }
+                else if (root.TryGetProperty("end", out _))
+                {
+                    lost = root.GetProperty("lost").GetInt64();
+                    complete = true;
+                }
+            }
+            catch (Exception e) when (e is JsonException or KeyNotFoundException or ArgumentException)
+            {
+                throw new InvalidDataException($"결정 기록 {line}번째 줄을 읽지 못했다: {e.Message}", e);
+            }
+        }
+
+        return new DecisionLog(rows.ToImmutable(), lost, complete);
+    }
+
+    /// <summary>번호로 찾는다. 잃었거나 없으면 null.</summary>
+    public DecisionRow? Find(long id)
+    {
+        int low = 0;
+        int high = Rows.Length - 1;
+
+        while (low <= high)
+        {
+            int middle = (low + high) >>> 1;
+            long at = Rows[middle].Id;
+
+            if (at == id)
+            {
+                return Rows[middle];
+            }
+
+            if (at < id)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 이 결정에서 부모를 따라 올라간 줄기. 첫 칸이 이 결정이고 마지막 칸이 뿌리다.
+    /// 부모를 잃었으면 거기서 끊긴다.
+    /// </summary>
+    public ImmutableArray<DecisionRow> ChainOf(DecisionRow decision)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+
+        var chain = ImmutableArray.CreateBuilder<DecisionRow>();
+
+        for (DecisionRow? row = decision; row is not null; row = row.Parent == 0 ? null : Find(row.Parent))
+        {
+            chain.Add(row);
+        }
+
+        return chain.ToImmutable();
+    }
+
+    private static DecisionRow Parse(JsonElement root)
+    {
+        return new DecisionRow(
+            root.GetProperty("id").GetInt64(),
+            Long("parent"),
+            root.GetProperty("tick").GetInt64(),
+            root.GetProperty("npc").GetInt32(),
+            Enum.Parse<DecisionKind>(root.GetProperty("kind").GetString()!),
+            Enum.Parse<DecisionCause>(root.GetProperty("cause").GetString()!),
+            Long("sequence"),
+            (uint)Long("correlation"),
+            root.GetProperty("plan").GetInt32(),
+            Text("goal"),
+            Text("origin"),
+            root.TryGetProperty("planVersion", out JsonElement version) ? version.GetInt32() : null,
+            Text("bucket"),
+            (int)Long("step"),
+            Text("action"),
+            Text("event"),
+            Text("rule"),
+            Text("reason"),
+            Text("policy"),
+            [.. root.GetProperty("flags").EnumerateArray().Select(f => f.GetString()!)]);
+
+        long Long(string name) => root.TryGetProperty(name, out JsonElement value) ? value.GetInt64() : 0;
+
+        string? Text(string name) => root.TryGetProperty(name, out JsonElement value) ? value.GetString() : null;
+    }
+}

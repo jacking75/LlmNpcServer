@@ -706,7 +706,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>P02 · 단계적 규모</td><td><span class="badge warn">예정</span></td><td>1천 → 5천 → 1만 → 5만. active·remote·dormant 분포와 이벤트 밀도를 같이 적는다</td></tr>
           <tr><td>P03 · 독립 세계 불변식</td><td><span class="badge warn">예정</span></td><td>시간·재고·인구·통화의 합과 메모리</td></tr>
           <tr><td>P04 · LLM 없이 완주·예산 상한</td><td><span class="badge warn">예정</span></td><td>가짜 모델로 차단·지연·초과를 만든다</td></tr>
-          <tr><td>P05 · 재생 해시</td><td><span class="badge warn">예정</span></td><td>기록 입력과 결정이 같으면 해시가 같고, 바꾸면 달라진다</td></tr>
+          <tr><td>P05 · 재생 해시</td><td><span class="badge ok">구현됨</span></td><td>같은 시드로 돌린 두 회차의 <code>resultHash</code>(<code>link.jsonl</code> 의 SHA-256)가 같고, 조건을 바꾸면 달라진다. <code>npc world replay</code> 는 기록을 다시 흘려 명령이 같은지 보고, 다르면 처음 갈라진 명령을 짚는다. 여기까지는 NPC 런타임이고 독립 세계와 사회의 기록은 아직이다</td></tr>
           <tr><td>P06 · 공급 중단의 인과</td><td><span class="badge warn">예정</span></td><td>공급 중단과 복구가 재고·가격·행동에 미치는 방향</td></tr>
           <tr><td>P08 · 소유권 이전</td><td><span class="badge warn">예정</span></td><td>중복·순서 역전·중단·재시도</td></tr>
           <tr><td>U01~U10 · 사용성</td><td><span class="badge warn">예정</span></td><td>표본이 작아 방향만 본다</td></tr>

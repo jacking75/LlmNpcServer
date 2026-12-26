@@ -1,0 +1,8 @@
+{"_comment": "들에서 시장으로 가는 길이 끊긴다. 시장은 열려 있고 다른 곳에서 오는 길도 그대로다."}
+{"_comment": "틱은 배속 600 기준이다. 그때 1틱 = 게임 60초이고 하루가 1,440틱이다."}
+{"_comment": "기대: 들에 나간 사람이 시장으로 가다 막히고 실패 정책을 따른다."}
+{"time_scale": 600}
+{"at_tick": 30, "sim": "BlockRoute", "from": "field", "to": "market"}
+{"expect": "Event", "event": "NpcActionFailed", "code": "Unreachable", "place": "market", "from_tick": 30}
+{"expect": "Decision", "decision": "FailPolicy", "from_tick": 30}
+{"expect": "NpcAt", "place": "field", "from_tick": 0}

@@ -1,0 +1,6 @@
+{"_comment": "route-blocked 의 대조군. 길을 막지 않는다. 기대가 깨져야 통과다."}
+{"control": "negative"}
+{"time_scale": 600}
+{"expect": "Event", "event": "NpcActionFailed", "code": "Unreachable", "place": "market", "from_tick": 30}
+{"expect": "Decision", "decision": "FailPolicy", "from_tick": 30}
+{"expect": "NpcAt", "place": "field", "from_tick": 0}

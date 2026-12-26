@@ -1,5 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Npc.Contracts;
+using Npc.Gateway;
 using Npc.Host.Metrics;
 
 namespace Npc.Host;
@@ -26,7 +28,8 @@ internal static class RunReport
         string RosterHash,
         long SimCommandsDropped,
         string? Issue,
-        DecisionRecorder? Decisions);
+        DecisionRecorder? Decisions,
+        ReplayGameServerLink? Replay);
 
     /// <summary>파일로 쓴다. 폴더가 없으면 만든다.</summary>
     public static void Write(string path, Inputs inputs)
@@ -106,11 +109,68 @@ internal static class RunReport
             json.WriteEndObject();
         }
 
+        if (inputs.Replay is { } replay)
+        {
+            WriteReplay(json, replay);
+        }
+
         json.WriteStartObject("verdict");
         json.WriteBoolean("ok", inputs.Issue is null);
         json.WriteString("issue", inputs.Issue);
         json.WriteEndObject();
 
+        json.WriteEndObject();
+    }
+
+    /// <summary>
+    /// 재생이 기록과 같은 명령을 냈는가. <b>다르면 처음 갈라진 자리를 적는다</b> — 뒤는 전부 그 여파라
+    /// 몇 건이 다른지는 원인을 찾는 데 도움이 되지 않는다.
+    /// </summary>
+    private static void WriteReplay(Utf8JsonWriter json, ReplayGameServerLink replay)
+    {
+        IReadOnlyList<NpcCommand> recorded = replay.RecordedCommands;
+        List<NpcCommand> emitted = replay.Commands;
+        int common = Math.Min(recorded.Count, emitted.Count);
+        int index = 0;
+
+        while (index < common && recorded[index] == emitted[index])
+        {
+            index++;
+        }
+
+        bool match = index == recorded.Count && index == emitted.Count;
+
+        json.WriteStartObject("replay");
+        json.WriteNumber("recorded", recorded.Count);
+        json.WriteNumber("emitted", emitted.Count);
+        json.WriteBoolean("match", match);
+
+        if (!match)
+        {
+            json.WriteStartObject("firstMismatch");
+            json.WriteNumber("index", index);
+            WriteCommand(json, "recorded", index < recorded.Count ? recorded[index] : null);
+            WriteCommand(json, "emitted", index < emitted.Count ? emitted[index] : null);
+            json.WriteEndObject();
+        }
+
+        json.WriteEndObject();
+    }
+
+    private static void WriteCommand(Utf8JsonWriter json, string name, NpcCommand? command)
+    {
+        if (command is not { } value)
+        {
+            json.WriteNull(name);
+            return;
+        }
+
+        json.WriteStartObject(name);
+        json.WriteNumber("tick", value.IssuedAt.Value);
+        json.WriteNumber("npc", value.Npc.Value);
+        json.WriteString("command", value.Kind.ToString());
+        json.WriteNumber("correlation", value.Correlation.Value);
+        json.WriteNumber("poi", value.TargetPoi.Value);
         json.WriteEndObject();
     }
 }

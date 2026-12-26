@@ -1,0 +1,102 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Npc.WorldSpec.Diagnostics;
+
+namespace Npc.WorldSpec.Runs;
+
+/// <summary>회차가 쓴 시나리오.</summary>
+/// <param name="Id">이름. 파일 이름에서 확장자를 뺀 것이다.</param>
+/// <param name="Sha256">내용의 SHA-256.</param>
+public sealed record RunScenario(string Id, string Sha256);
+
+/// <summary>
+/// 회차의 조건과 결과 해시 (<c>run.json</c>). 형식은 <c>docs/v2/DESIGN.md</c> §4.
+/// <b>시각을 적지 않는다</b> — 같은 조건의 두 회차가 같은 파일이어야 한다.
+/// </summary>
+public sealed record RunManifest
+{
+    /// <summary>파일 형식 이름.</summary>
+    public const string CurrentSchema = "npc.world.run/1";
+
+    /// <summary>파일 형식 이름.</summary>
+    public string Schema { get; init; } = CurrentSchema;
+
+    /// <summary>세계 이름.</summary>
+    public required string World { get; init; }
+
+    /// <summary>세계 선언의 SHA-256. v1 마스터데이터를 바로 돌렸으면 콘텐츠 해시다.</summary>
+    public required string WorldHash { get; init; }
+
+    /// <summary>컴파일된 마스터데이터의 해시.</summary>
+    public required string ContentHash { get; init; }
+
+    /// <summary>구조 해시.</summary>
+    public required string StructuralHash { get; init; }
+
+    /// <summary>프롬프트 프리픽스의 해시.</summary>
+    public required string PrefixSha256 { get; init; }
+
+    /// <summary>로스터 해시.</summary>
+    public required string RosterHash { get; init; }
+
+    /// <summary>마스터데이터 폴더. 이 파일이 있는 폴더 기준이다.</summary>
+    public required string Masterdata { get; init; }
+
+    /// <summary>플랜 스토어 폴더. 없으면 폴백만 쓴 회차다.</summary>
+    public string? Planstore { get; init; }
+
+    /// <summary>회차를 돌린 서버의 판. 판이 다르면 같은 조건이라도 결과가 다를 수 있다.</summary>
+    public required string ServerVersion { get; init; }
+
+    /// <summary>난수 시드.</summary>
+    public required int Seed { get; init; }
+
+    /// <summary>NPC 수.</summary>
+    public required int Npcs { get; init; }
+
+    /// <summary>시간 배속.</summary>
+    public required int TimeScale { get; init; }
+
+    /// <summary>시작 게임 시각.</summary>
+    public required int StartHour { get; init; }
+
+    /// <summary>게임 일수.</summary>
+    public required int Days { get; init; }
+
+    /// <summary>돌아간 틱 수.</summary>
+    public required long Ticks { get; init; }
+
+    /// <summary>LLM 티어. <c>none</c> 이면 호출이 없다.</summary>
+    public required string Tier { get; init; }
+
+    /// <summary>LLM 호출 수.</summary>
+    public required long LlmCalls { get; init; }
+
+    /// <summary>시나리오. 없으면 null.</summary>
+    public RunScenario? Scenario { get; init; }
+
+    /// <summary>서버의 종료 코드.</summary>
+    public required int ExitCode { get; init; }
+
+    /// <summary><c>link.jsonl</c> 의 SHA-256. 같은 조건이면 같다.</summary>
+    public required string ResultHash { get; init; }
+
+    /// <summary>읽는다.</summary>
+    public static RunManifest Read(string path)
+    {
+        RunManifest manifest = JsonSerializer.Deserialize<RunManifest>(File.ReadAllBytes(path), s_json)
+            ?? throw new InvalidDataException($"{path}: 비어 있다.");
+
+        return manifest.Schema == CurrentSchema
+            ? manifest
+            : throw new InvalidDataException($"{path}: 모르는 형식 '{manifest.Schema}'. 읽는 것은 {CurrentSchema} 다.");
+    }
+
+    /// <summary>쓴다.</summary>
+    public void Write(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, s_json) + "\n");
+
+    private static readonly JsonSerializerOptions s_json = new(WorldEnvelope.Json)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+    };
+}

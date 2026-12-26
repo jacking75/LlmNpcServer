@@ -1593,7 +1593,7 @@ internal sealed class NpcHost : IAsyncDisposable
         {
             RunReport.Write(reportPath, new RunReport.Inputs(
                 _options, s, m, _data.ContentHash, _data.StructuralHash, PrefixSha256, RosterHash,
-                _driver?.CommandsDropped ?? 0, issue, Decisions));
+                _driver?.CommandsDropped ?? 0, issue, Decisions, _link as ReplayGameServerLink));
         }
     }
 

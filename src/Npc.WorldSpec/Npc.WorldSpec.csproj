@@ -30,4 +30,10 @@
     <EmbeddedResource Include="..\..\masterdata\prompt\**" LogicalName="Npc.WorldSpec.base.prompt/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- 내장 시나리오. 장소를 종류로만 적어 어느 세계에서나 돈다. 뒤에 -negative 가 붙은 것은 대조군이다. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\scenarios\normal-day*.jsonl;..\..\scenarios\market-closed*.jsonl;..\..\scenarios\route-blocked*.jsonl"
+                      LogicalName="Npc.WorldSpec.scenarios.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

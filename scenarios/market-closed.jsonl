@@ -1,0 +1,8 @@
+{"_comment": "시장이 하루가 시작된 지 30분 만에 닫힌다. NPC 서버에는 알리지 않는다 — 시장으로 가라는 명령이 실패하는 것으로만 드러난다."}
+{"_comment": "틱은 배속 600 기준이다. 그때 1틱 = 게임 60초이고 하루가 1,440틱이다."}
+{"_comment": "기대: 시장으로 가던 이동이 실패하고, NPC 가 실패 정책을 따르고, 걷던 사람이 다 도착한 뒤로는 아무도 시장에 없다."}
+{"time_scale": 600}
+{"at_tick": 30, "sim": "ClosePlace", "place": "market"}
+{"expect": "Event", "event": "NpcActionFailed", "code": "Unreachable", "place": "market", "from_tick": 30}
+{"expect": "Decision", "decision": "FailPolicy", "from_tick": 30}
+{"expect_not": "NpcAt", "place": "market", "from_tick": 120}

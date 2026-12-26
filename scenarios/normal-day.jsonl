@@ -1,0 +1,6 @@
+{"_comment": "평범한 하루. 아무 조건도 걸지 않은 기준 회차다. 다른 시나리오와 견줄 때 왼쪽에 놓는다."}
+{"_comment": "틱은 배속 600 기준이다. 그때 1틱 = 게임 60초이고 하루가 1,440틱이다."}
+{"_comment": "기대: 누군가 시장에 도착하고, 시장으로 가다 막힌 사람이 없다."}
+{"time_scale": 600}
+{"expect": "NpcAt", "place": "market"}
+{"expect_not": "Event", "event": "NpcActionFailed", "code": "Unreachable", "place": "market"}

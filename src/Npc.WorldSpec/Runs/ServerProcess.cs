@@ -23,6 +23,11 @@ public sealed record ServerRun
     public Action<string>? OnLine { get; init; }
 
     /// <summary>
+    /// 사용자의 <c>NPC_*</c> 환경변수를 물려주지 않는가. 격리 회차는 명령줄에 적힌 조건만 듣는다.
+    /// </summary>
+    public bool IsolateEnvironment { get; init; }
+
+    /// <summary>
     /// 취소한 뒤 스스로 끝나기를 기다리는 시간. 터미널의 Ctrl+C 는 자식에게도 가므로
     /// 서버가 드레인할 틈을 준다. 신호가 가지 않는 곳에서 취소하면 이 시간 뒤에 종료시킨다.
     /// </summary>
@@ -69,6 +74,14 @@ public static class ServerProcess
         foreach (string argument in run.Arguments)
         {
             start.ArgumentList.Add(argument);
+        }
+
+        if (run.IsolateEnvironment)
+        {
+            foreach (string name in start.Environment.Keys.Where(k => k.StartsWith("NPC_", StringComparison.OrdinalIgnoreCase)).ToArray())
+            {
+                start.Environment.Remove(name);
+            }
         }
 
         if (run.LogPath is { } logPath && Path.GetDirectoryName(Path.GetFullPath(logPath)) is { } logFolder)
