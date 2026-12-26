@@ -363,6 +363,25 @@ public sealed partial class SimWorld
         starved = null;
         int count = step.Count > 0 ? step.Count : 1;
 
+        if (FixedTransfer(action) is { } transfer)
+        {
+            int code = transfer.Item.Value;
+
+            // 보관함에서 온다고 보는 것은 깎지 않는다. 아래와 같은 규칙이다.
+            if (transfer.Amount < 0 && selfSupplied.Contains(code))
+            {
+                if (inventory[code] + transfer.Amount < 0)
+                {
+                    starved = _data.Items[transfer.Item].Id;
+                    return false;
+                }
+
+                inventory[code] += transfer.Amount;
+            }
+
+            return true;
+        }
+
         if (action.Param("recipe") is not null
             && step.Item.Value != 0
             && _data.Items.TryGetRecipe(_data.Items[step.Item].Id, out RecipeDef recipe))
@@ -470,6 +489,38 @@ public sealed partial class SimWorld
         return remaining < count;
     }
 
+    /// <summary>
+    /// 정의가 아이템과 수량을 박아 둔 액션이 옮기는 것. 세계가 정의한 액션이 이렇게 쓴다 — 스텝의 인자가 아니라
+    /// 명령에 적혀 있어서, 파라미터만 보면 아무것도 주고받지 않는 것으로 읽힌다. 그런 액션이 아니면 null.
+    /// </summary>
+    private static (ItemId Item, int Amount)? FixedTransfer(ActionDef action)
+    {
+        foreach (EmitDef emit in action.Emits)
+        {
+            ItemId item = default;
+            int? amount = null;
+
+            foreach (EmitMapping field in emit.Map)
+            {
+                if (field is { Field: CommandField.Item, Source: EmitSource.LiteralSymbol })
+                {
+                    item = new ItemId((ushort)field.Number);
+                }
+                else if (field is { Field: CommandField.Amount, Source: EmitSource.LiteralNumber })
+                {
+                    amount = field.Number;
+                }
+            }
+
+            if (item.Value != 0 && amount is { } moved)
+            {
+                return (item, moved);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>이 플랜이 스스로 대는 아이템의 code 집합 — 채집물과 제작 산출물.</summary>
     private HashSet<int> SelfSuppliedItems(CompiledPlan plan)
     {
@@ -478,6 +529,12 @@ public sealed partial class SimWorld
         foreach (CompiledStep step in plan.Steps)
         {
             ActionDef action = _data.Actions[step.Action];
+
+            if (FixedTransfer(action) is { Amount: > 0 } gained)
+            {
+                items.Add(gained.Item.Value);
+                continue;
+            }
 
             if (step.Item.Value == 0)
             {
@@ -507,6 +564,12 @@ public sealed partial class SimWorld
     private void Produce(ActionDef action, in CompiledStep step, Span<int> inventory)
     {
         int count = step.Count > 0 ? step.Count : 1;
+
+        if (FixedTransfer(action) is { } transfer)
+        {
+            inventory[transfer.Item.Value] += Math.Max(transfer.Amount, 0);
+            return;
+        }
 
         if (action.Param("recipe") is not null
             && step.Item.Value != 0
