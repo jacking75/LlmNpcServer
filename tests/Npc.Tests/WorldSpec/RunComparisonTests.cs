@@ -148,6 +148,39 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
         AssertShape("compare.json", "world", "compare", fixture.Normal.Folder, fixture.Closed.Folder, "--json");
     }
 
+    /// <summary>
+    /// 게임서버에 붙여 돌린 기록은 들여서 읽고, 그 결과는 가정이 아니다. 다른 세계의 기록은 들이지 않는다 —
+    /// 번호에 틀린 이름이 붙는다.
+    /// </summary>
+    [Fact]
+    public void Adopt_ReadsAGameServerRecordAsFact()
+    {
+        string copy = fixture.CopyOf(fixture.Normal, "from-game");
+        File.Delete(Path.Combine(copy, RunFiles.Manifest));
+        string path = Path.Combine(copy, RunFiles.Summary);
+        JsonNode summary = JsonNode.Parse(File.ReadAllText(path))!;
+        summary["conditions"]!["gameServer"] = true;
+        File.WriteAllText(path, summary.ToJsonString());
+
+        RunRecord run = WorldRunner.Adopt(copy, fixture.Target);
+        DecisionRow moved = run.Decisions!.Rows.First(
+            d => d.Kind == DecisionKind.PlanSwap && DecisionExplainer.Explain(run, run.Names.Of(d.Npc), DecisionExplainer.IdOf(d.Id)).Result is not null);
+
+        Assert.Equal(
+            Certainty.Confirmed,
+            DecisionExplainer.Explain(run, run.Names.Of(moved.Npc), DecisionExplainer.IdOf(moved.Id)).Result!.Certainty);
+        Assert.Equal("gameServer", Assert.Single(RunComparison.Of(fixture.Normal, run).Conditions, c => c.Name != "scenario").Name);
+
+        File.Delete(Path.Combine(copy, RunFiles.Manifest));
+        summary["conditions"]!["contentHash"] = new string('0', 64);
+        File.WriteAllText(path, summary.ToJsonString());
+
+        Assert.Equal(
+            "W651",
+            Assert.Single(Assert.Throws<WorldSpecException>(() => WorldRunner.Adopt(copy, fixture.Target)).Diagnostics).Code);
+        Assert.False(File.Exists(Path.Combine(copy, RunFiles.Manifest)));
+    }
+
     private static void AssertShape(string golden, params string[] args)
     {
         (int code, string output, string error) = DiagnosticCatalogTests.Run(args);

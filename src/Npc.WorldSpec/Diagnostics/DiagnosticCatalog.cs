@@ -300,6 +300,7 @@ public static class DiagnosticCatalog
         Add("W651",
             "회차 폴더를 읽지 못했다",
             "`npc world preview` 나 `npc world test` 가 만든 폴더(`run.json` 이 있는 곳)를 가리킨다. "
+            + "게임서버에 붙여 돌린 기록이면 먼저 `npc world import-run` 으로 들인다. "
             + "세계를 고쳤으면 그 회차는 옛 세계의 것이다. 다시 돌린다.");
 
         Add("W653",

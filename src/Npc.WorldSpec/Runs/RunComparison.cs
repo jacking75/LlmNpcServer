@@ -149,6 +149,7 @@ public sealed record RunComparison(
         Add("days", Text(left.Days), Text(right.Days));
         Add("prefixSha256", left.PrefixSha256, right.PrefixSha256);
         Add("tier", left.Tier, right.Tier);
+        Add("gameServer", left.GameServer ? "true" : "false", right.GameServer ? "true" : "false");
 
         if (left.Scenario?.Sha256 != right.Scenario?.Sha256)
         {

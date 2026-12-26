@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npc.MasterData;
 using Npc.WorldSpec;
@@ -101,6 +102,7 @@ internal sealed record RunOptions(
             ["ticks"] = manifest.Ticks,
             ["llmCalls"] = manifest.LlmCalls,
             ["resultHash"] = manifest.ResultHash,
+            ["resultCertainty"] = JsonSerializer.SerializeToNode(manifest.ResultCertainty),
         };
     }
 

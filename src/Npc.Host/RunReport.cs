@@ -60,6 +60,7 @@ internal static class RunReport
         json.WriteString("prefixSha256", inputs.PrefixSha256);
         json.WriteString("rosterHash", inputs.RosterHash);
         json.WriteString("link", options.Link.ToString().ToLowerInvariant());
+        json.WriteBoolean("gameServer", options.UsesGameServer || options.Link == LinkKind.Tcp);
         json.WriteString("tier", host.Tier);
         json.WriteString("scenario", options.Scenario is { } scenario ? Path.GetFileName(scenario) : null);
         json.WriteNumber("seed", options.Seed);

@@ -14,7 +14,8 @@
     "timeScale": 600,
     "ticks": 1440,
     "llmCalls": 0,
-    "resultHash": "1ed7b11ee5a6876dbf476f54422e51408e67da274f5a1839983192ee6ef13fff"
+    "resultHash": "1ed7b11ee5a6876dbf476f54422e51408e67da274f5a1839983192ee6ef13fff",
+    "resultCertainty": "assumed"
   },
   "right": {
     "folder": "reports/market-closed",
@@ -28,7 +29,8 @@
     "timeScale": 600,
     "ticks": 1440,
     "llmCalls": 0,
-    "resultHash": "344e446aa337b7b8f7b88df86d2145661335f81c81d133458a092e4e7a785d39"
+    "resultHash": "344e446aa337b7b8f7b88df86d2145661335f81c81d133458a092e4e7a785d39",
+    "resultCertainty": "assumed"
   },
   "same": false,
   "comparable": true,

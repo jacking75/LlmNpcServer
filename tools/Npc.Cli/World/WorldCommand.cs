@@ -52,6 +52,8 @@ public static class WorldCommand
             CompareVerb.Run, MinArguments: 2),
         new("explain", "<회차 폴더|세계 폴더> --npc <이름> [--decision <번호>] [--against <회차>]",
             "그 NPC 가 왜 그렇게 했는지 기록으로 설명한다", ExplainVerb.Run, Options: ["--npc", "--decision", "--against"]),
+        new("import-run", "<기록 폴더> <세계 폴더>", "게임서버에 붙여 돌린 기록을 회차로 들인다. compare · explain 이 읽는다",
+            ImportRunVerb.Run, MinArguments: 2),
         new("export-link", "<폴더> [--host <주소>] [--port N] [--npcs N] [--zone a,b | --shard N] [--out <폴더>]",
             "게임서버에 넘길 번들과 NPC 서버 설정", LinkVerbs.Export,
             Options: LinkVerbs.ExportOptions, Flags: ["--dynamic-roster"]),

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Npc.MasterData;
 using Npc.WorldSpec.Diagnostics;
 using Npc.WorldSpec.Scenarios;
 
@@ -97,7 +98,7 @@ public static class WorldRunner
                     + $"출력: {log}\n{string.Join('\n', result.Tail)}");
             }
 
-            ManifestOf(request, output, summary, timeScale, result.ExitCode)
+            ManifestOf(request.Target, output, request.Scenario, result.ExitCode)
                 .Write(Path.Combine(output, RunFiles.Manifest));
 
             return RunRecord.Open(output);
@@ -106,6 +107,50 @@ public static class WorldRunner
         {
             Directory.Delete(sandbox, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// 따로 돌린 서버의 기록을 회차로 들인다. 게임서버에 붙여 돌린 것도 격리 회차와 똑같이 견주고 설명하게 된다.
+    /// 기록은 그대로 두고 <c>run.json</c> 만 더한다.
+    /// </summary>
+    /// <param name="folder"><c>link.jsonl</c> · <c>decisions.jsonl</c> · <c>summary.json</c> 이 있는 폴더.</param>
+    /// <param name="target">그 서버가 읽은 세계.</param>
+    /// <exception cref="WorldSpecException">기록이 모자라거나 다른 세계의 것이다.</exception>
+    public static RunRecord Adopt(string folder, RunTarget target)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentNullException.ThrowIfNull(target);
+
+        string output = Path.GetFullPath(folder);
+        string[] missing = [.. new[] { RunFiles.Link, RunFiles.Decisions, RunFiles.Summary }
+            .Where(name => !File.Exists(Path.Combine(output, name)))];
+
+        if (missing.Length > 0)
+        {
+            throw Fail(
+                "W651",
+                $"{output} 에 {string.Join(" · ", missing)} 이 없다. 서버를 `--link record --trace <폴더>/{RunFiles.Link} "
+                + $"--decisions <폴더>/{RunFiles.Decisions} --report <폴더>/{RunFiles.Summary}` 로 돌린다.");
+        }
+
+        string path = Path.Combine(output, RunFiles.Manifest);
+
+        if (!File.Exists(path))
+        {
+            // 시나리오는 대역만 겪는다. 게임서버의 기록에는 없다.
+            RunManifest manifest = ManifestOf(target, output, scenario: null, exitCode: 0);
+
+            if (manifest.ContentHash != MasterDataLoader.Load(target.Masterdata).ContentHash)
+            {
+                throw Fail(
+                    "W651",
+                    $"이 기록은 다른 콘텐츠({manifest.ContentHash[..8]})로 돌린 것이다. 돌릴 때의 세계를 준다: {target.Folder}");
+            }
+
+            manifest.Write(path);
+        }
+
+        return RunRecord.Open(output);
     }
 
     /// <summary>기록을 다시 흘려 같은 명령이 나오는지 본다. 회차 폴더는 고치지 않는다.</summary>
@@ -240,35 +285,35 @@ public static class WorldRunner
         }
     }
 
-    private static RunManifest ManifestOf(
-        RunRequest request, string output, string summaryPath, int timeScale, int exitCode)
+    private static RunManifest ManifestOf(RunTarget target, string output, ScenarioFile? scenario, int exitCode)
     {
-        using JsonDocument summary = JsonDocument.Parse(File.ReadAllBytes(summaryPath));
+        using JsonDocument summary = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(output, RunFiles.Summary)));
         JsonElement conditions = summary.RootElement.GetProperty("conditions");
         JsonElement counts = summary.RootElement.GetProperty("counts");
         string contentHash = conditions.GetProperty("contentHash").GetString()!;
 
         return new RunManifest
         {
-            World = request.Target.Name,
-            WorldHash = request.Target.SourceSha256 ?? contentHash,
+            World = target.Name,
+            WorldHash = target.SourceSha256 ?? contentHash,
             ContentHash = contentHash,
             StructuralHash = conditions.GetProperty("structuralHash").GetString()!,
             PrefixSha256 = conditions.GetProperty("prefixSha256").GetString()!,
             RosterHash = conditions.GetProperty("rosterHash").GetString()!,
-            Masterdata = Relative(output, request.Target.Masterdata),
-            Planstore = request.Target.Planstore is { } planstore ? Relative(output, planstore) : null,
-            SimulationSha256 = request.Target.Simulation is { } simulation ? RunRecord.HashOf(simulation) : null,
+            Masterdata = Relative(output, target.Masterdata),
+            Planstore = target.Planstore is { } planstore ? Relative(output, planstore) : null,
+            SimulationSha256 = target.Simulation is { } simulation ? RunRecord.HashOf(simulation) : null,
             ServerVersion = summary.RootElement.GetProperty("version").GetString()!,
             Seed = conditions.GetProperty("seed").GetInt32(),
             Npcs = conditions.GetProperty("npcs").GetInt32(),
-            TimeScale = timeScale,
+            TimeScale = conditions.GetProperty("timeScale").GetInt32(),
             StartHour = conditions.GetProperty("startHour").GetInt32(),
-            Days = request.Days,
+            Days = conditions.GetProperty("days").GetInt32(),
             Ticks = counts.GetProperty("ticks").GetInt64(),
             Tier = conditions.GetProperty("tier").GetString()!,
             LlmCalls = counts.GetProperty("llmCalls").GetInt64(),
-            Scenario = request.Scenario is { } scenario ? new RunScenario(scenario.Id, scenario.Sha256) : null,
+            Scenario = scenario is null ? null : new RunScenario(scenario.Id, scenario.Sha256),
+            GameServer = conditions.TryGetProperty("gameServer", out JsonElement game) && game.GetBoolean(),
             ExitCode = exitCode,
             ResultHash = RunRecord.HashOf(Path.Combine(output, RunFiles.Link)),
         };

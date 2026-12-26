@@ -78,6 +78,19 @@ public sealed record RunManifest
     /// <summary>시나리오. 없으면 null.</summary>
     public RunScenario? Scenario { get; init; }
 
+    /// <summary>
+    /// 게임서버에 붙여 돌렸는가. 아니면 이동·행동의 결과는 대역이 정한 것이다. 없는 필드는 false 로 읽는다.
+    /// </summary>
+    public bool GameServer { get; init; }
+
+    /// <summary>
+    /// 이 회차의 이동·행동 결과를 얼마나 믿을 수 있는가. 게임이나 독립 세계가 정했으면 그것이 사실이고,
+    /// 대역이 정했으면 실제 게임이 다르게 답할 수 있으므로 가정이다.
+    /// </summary>
+    [JsonIgnore]
+    public Certainty ResultCertainty =>
+        GameServer || SimulationSha256 is not null ? Certainty.Confirmed : Certainty.Assumed;
+
     /// <summary>서버의 종료 코드.</summary>
     public required int ExitCode { get; init; }
 

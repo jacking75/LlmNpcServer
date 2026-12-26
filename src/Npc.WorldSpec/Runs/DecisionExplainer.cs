@@ -37,7 +37,10 @@ public sealed record ExplainedChoice(string Action, string? Target, string? Orig
 /// <param name="Event">종류.</param>
 /// <param name="Reason">실패 사유.</param>
 /// <param name="Tick">틱.</param>
-public sealed record ExplainedResult(string Event, string? Reason, long Tick);
+/// <param name="Certainty">
+/// 그렇게 답한 쪽이 실제 세계인가. 대역이 답했으면 <c>assumed</c> 다 — 실제 게임은 다르게 답할 수 있다.
+/// </param>
+public sealed record ExplainedResult(string Event, string? Reason, long Tick, Certainty Certainty);
 
 /// <summary>다른 회차와 이 NPC 가 갈라진 곳.</summary>
 /// <param name="Against">견준 회차의 이름.</param>
@@ -328,12 +331,14 @@ public static class DecisionExplainer
             if (row.Is(GameEventKind.NpcActionFailed))
             {
                 return new ExplainedResult(
-                    nameof(GameEventKind.NpcActionFailed), ((ActionFailReason)row.Code).ToString(), row.Tick);
+                    nameof(GameEventKind.NpcActionFailed), ((ActionFailReason)row.Code).ToString(), row.Tick,
+                    run.Manifest.ResultCertainty);
             }
 
             if (row.Is(GameEventKind.NpcArrived) || row.Is(GameEventKind.NpcActionCompleted))
             {
-                return new ExplainedResult(((GameEventKind)row.Kind).ToString(), null, row.Tick);
+                return new ExplainedResult(
+                    ((GameEventKind)row.Kind).ToString(), null, row.Tick, run.Manifest.ResultCertainty);
             }
         }
 

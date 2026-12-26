@@ -41,6 +41,18 @@ npc world conformance MyVillage                                   # npc-server �
 - 다른 기계에 두면 NPC 서버에 `--profile service` 를 더하고 양쪽 환경변수 `NPC_LINK_SECRET` 에 같은 값(hex 64자)을 넣는다.
   이 프로파일은 인증 없는 상대를 거절하고 TLS 로 붙는다. 게임서버에는 이 기계가 믿는 인증서가 있어야 한다.
 
+### 게임에서 돌린 하루를 되짚는다
+
+같은 설정에 기록 옵션 넷을 더해 돌리면, NPC 가 왜 그렇게 했는지 나중에 읽을 수 있다.
+
+```powershell
+npc-server --config MyVillage/.npc/link/npc.settings.json --link record --trace rec/link.jsonl --decisions rec/decisions.jsonl --report rec/summary.json
+npc world import-run rec MyVillage                                # 멈춘 뒤에. rec/run.json 만 더한다
+npc world explain rec --npc blacksmith_01
+```
+
+`explain` · `compare` 와 Studio 의 **견주기** 화면이 격리 회차와 똑같이 읽는다. 다른 점은 하나다 — 결과를 게임이 정했으므로 "가정" 이 아니라 사실이다.
+
 실행되는 예제와 다른 기계에 둘 때의 설정은 [samples/sidecar_csharp](../../samples/sidecar_csharp/README.md) 에 있다.
 
 ## 게임서버가 따로 있을 때 — Python · C++

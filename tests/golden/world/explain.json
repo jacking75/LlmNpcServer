@@ -49,7 +49,8 @@
   "result": {
     "event": "NpcActionCompleted",
     "reason": null,
-    "tick": 247
+    "tick": 247,
+    "certainty": "assumed"
   },
   "chain": [
     {

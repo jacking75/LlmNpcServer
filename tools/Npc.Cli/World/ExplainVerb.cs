@@ -83,6 +83,11 @@ internal static class ExplainVerb
         text.Append($"목표    {e.Goal ?? "없음"}\n");
         text.Append($"고른 것 {Text(e.Chosen)}\n");
         text.Append($"결과    {Text(e.Result)}\n");
+
+        if (e.Result is { Certainty: Certainty.Assumed })
+        {
+            text.Append("        게임서버 대신 대역이 정한 결과다 (가정 기반). 실제 게임은 다르게 답할 수 있다\n");
+        }
         text.Append($"상태    {string.Join(" · ", e.Facts.Where(f => f.Source == "state").Select(f => f.Fact))}\n");
 
         ExplainedCandidate[] blocked = [.. e.Candidates.Where(c => !c.Allowed)];
