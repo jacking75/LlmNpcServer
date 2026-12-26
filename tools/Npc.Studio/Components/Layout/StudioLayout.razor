@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject StudioSession Session
 @inject StudioWorkspace Workspace
+@inject StudioWorld World
+@inject StudioOptions Options
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 
@@ -18,8 +20,15 @@
         </div>
         <div class="top-actions">
             <GlobalSearch />
-            <span class="path" title="@Session.Catalog.Directory">@Session.Catalog.Directory</span>
-            @if (Session.Catalog.ReadOnly)
+            @if (World.Active)
+            {
+                <span class="path" title="@World.Folder">세계 · @Path.GetFileName(World.Folder)</span>
+            }
+            else
+            {
+                <span class="path" title="@Session.Catalog.Directory">@Session.Catalog.Directory</span>
+            }
+            @if (Options.ReadOnly)
             {
                 <span class="badge warn">읽기 전용</span>
             }
@@ -38,7 +47,10 @@
             <button class="secondary" @onclick="Validate">전체 검증</button>
             <button class="secondary" @onclick="Reload">새로고침</button>
             <button class="secondary" @onclick="ToggleHelp">도움말</button>
-            <a class="manual" href="/docs/npc_studio_manual.html" target="_blank">매뉴얼</a>
+            @if (_hasManual)
+            {
+                <a class="manual" href="/docs/npc_studio_manual.html" target="_blank">매뉴얼</a>
+            }
         </div>
     </header>
 
@@ -67,12 +79,29 @@
     <div class="workspace">
         <aside class="sidebar">
             <nav class="studio-nav">
-                @foreach ((string Url, string Label, string Hint) item in Navigation)
+                @foreach ((string Url, string Label, string Hint) item in Basic)
+                {
+                    <a class="nav-item @NavClass(item.Url)" href="@item.Url">
+                        <strong>@item.Label</strong><small>@Hint(item)</small>
+                    </a>
+                }
+                <p class="nav-group">정의</p>
+                @foreach ((string Url, string Label, string Hint) item in Definitions)
                 {
                     <a class="nav-item @NavClass(item.Url)" href="@item.Url">
                         <strong>@item.Label</strong><small>@item.Hint</small>
                     </a>
                 }
+                @* 처음 온 사람이 번호 체계와 원문을 먼저 만나지 않게 접어 둔다. *@
+                <details class="nav-group" open="@(Advanced.Any(item => NavClass(item.Url).Length > 0))">
+                    <summary>고급</summary>
+                    @foreach ((string Url, string Label, string Hint) item in Advanced)
+                    {
+                        <a class="nav-item @NavClass(item.Url)" href="@item.Url">
+                            <strong>@item.Label</strong><small>@item.Hint</small>
+                        </a>
+                    }
+                </details>
             </nav>
         </aside>
 
@@ -96,9 +125,17 @@
                 </section>
             }
 
-            @if (Session.Catalog.IsBlocked)
+            @if (Session.Catalog.IsBlocked && !World.Active)
             {
                 <BlockedPanel />
+            }
+            else if (Session.Catalog.IsBlocked && !WorksWithoutData)
+            {
+                <section class="empty-state">
+                    <div class="empty-icon">◇</div>
+                    <h1>세계가 아직 만들어지지 않았다</h1>
+                    <p>이 화면은 선언에서 만든 것을 읽는다. <a href="/">시작 화면</a>에서 만든다.</p>
+                </section>
             }
             else
             {
@@ -145,7 +182,7 @@
                 @if (Session.Catalog.IsBlocked)
                 {
                     @* 0건이 "문제 없음" 으로 읽히면 안 된다 — 못 본 것이다. *@
-                    <div class="all-good bad"><span>!</span><strong>검증하지 못했다</strong><p>로더가 이 폴더를 읽지 못해 규칙을 돌리지 못했다.</p></div>
+                    <div class="all-good bad"><span>!</span><strong>검증하지 못했다</strong><p>@(World.Active ? "세계를 아직 만들지 않았거나 선언이 틀렸다. 진단 화면을 본다." : "로더가 이 폴더를 읽지 못해 규칙을 돌리지 못했다.")</p></div>
                 }
                 else
                 {
@@ -164,6 +201,10 @@
                 <div class="guardrails">
                     <h3>편집 안전장치</h3>
                     <ul>
+                        @if (Workspace.Source.Generated)
+                        {
+                            <li><strong>고치는 것은 <code>world.json</code> 하나다.</strong> 나머지는 만든 것이라 읽기만 한다.</li>
+                        }
                         <li>생성물은 편집 목록에서 제외한다.</li>
                         <li>저장 전 전체 검증을 수행한다.</li>
                         <li>로더가 거절하면 원본을 유지한다.</li>
@@ -211,22 +252,47 @@
     private bool _helpOpen;
     private bool _inspectorOpen = true;
 
-    /// <summary>좌측 내비. 순서가 초보자 여정 순서다 — 알기 → 보기 → 예측 → 만들기.</summary>
-    private static readonly (string Url, string Label, string Hint)[] Navigation =
+    private bool _hasManual;
+
+    /// <summary>기본 화면 다섯. 처음 온 사람은 여기만으로 한 바퀴를 돈다.</summary>
+    private static readonly (string Url, string Label, string Hint)[] Basic =
     [
         ("/", "시작", "무엇을 할 수 있나"),
-        ("/archetypes", "직업", "NPC 의 종류"),
-        ("/npcs", "NPC", "생성된 개체 5,000명"),
-        ("/map", "마을 지도", "지역 전체"),
-        ("/places", "지역·장소", "사는 곳 · 일하는 곳"),
-        ("/interrupts", "돌발 반응", "위험할 때"),
-        ("/actions", "행동 카탈로그", "NPC 가 할 수 있는 것"),
-        ("/live", "라이브 관찰", "실행 중인 서버"),
-        ("/issues", "검증·진단", "문제와 주의"),
-        ("/files", "고급 · JSON", "원문 편집"),
+        ("/map", "지도", "지역 전체"),
+        ("/npcs", "NPC", string.Empty),
+        ("/live", "플레이", "돌리고 지켜본다"),
+        ("/issues", "진단", "문제와 주의"),
     ];
 
-    protected override void OnInitialized() => Session.Changed += OnChanged;
+    private (string Url, string Label, string Hint)[] Definitions => World.Active
+        ? [("/world", "세계 선언", "world.json 을 고친다"), .. s_definitions]
+        : s_definitions;
+
+    private static readonly (string Url, string Label, string Hint)[] s_definitions =
+    [
+        ("/archetypes", "직업", "NPC 의 종류"),
+        ("/places", "지역·장소", "사는 곳 · 일하는 곳"),
+    ];
+
+    private static readonly (string Url, string Label, string Hint)[] Advanced =
+    [
+        ("/interrupts", "돌발 반응", "위험할 때"),
+        ("/actions", "행동 카탈로그", "NPC 가 할 수 있는 것"),
+        ("/files", "JSON 원문", "폼이 없는 파일"),
+    ];
+
+    private string Hint((string Url, string Label, string Hint) item) =>
+        item.Url == "/npcs" ? $"{Session.Catalog.InstanceCount:N0}명" : item.Hint;
+
+    /// <summary>생성물이 없어도 열리는 화면인가. 세계를 만들고 고치는 자리는 열려 있어야 한다.</summary>
+    private bool WorksWithoutData =>
+        "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('#')[0] is "/" or "/world" or "/issues";
+
+    protected override void OnInitialized()
+    {
+        _hasManual = Options.DocsFolder() is not null;
+        Session.Changed += OnChanged;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

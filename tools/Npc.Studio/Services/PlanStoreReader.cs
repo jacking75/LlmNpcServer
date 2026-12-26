@@ -47,13 +47,13 @@ public sealed record BucketCell(BucketKey Bucket, BucketState State, string Goal
 /// 무엇을 하나" 의 참 답은 폴백이 아니라 이 파일들이다.
 /// </para>
 /// </summary>
-public sealed class PlanStoreReader(StudioOptions options, StudioWorkspace workspace)
+public sealed class PlanStoreReader(StudioWorkspace workspace)
 {
     /// <summary>플랜 스토어 경로. 없으면 화면이 탭을 숨긴다.</summary>
-    public string Directory => options.PlanStore;
+    public string Directory => workspace.Source.PlanStore;
 
     /// <summary>플랜 스토어가 있는가.</summary>
-    public bool Available => System.IO.Directory.Exists(options.PlanStore);
+    public bool Available => System.IO.Directory.Exists(workspace.Source.PlanStore);
 
     /// <summary>이 아키타입의 버킷 72칸. 파일이 없는 칸은 <see cref="BucketState.Missing"/> 다.</summary>
     /// <param name="archetypeId">직업 id.</param>
@@ -162,16 +162,16 @@ public sealed class PlanStoreReader(StudioOptions options, StudioWorkspace works
     /// </summary>
     private IEnumerable<(string Folder, BucketState State)> Layers()
     {
-        yield return (Path.Combine(options.PlanStore, "pinned"), BucketState.Pinned);
-        yield return (Path.Combine(options.PlanStore, "plans"), BucketState.Generated);
+        yield return (Path.Combine(workspace.Source.PlanStore, "pinned"), BucketState.Pinned);
+        yield return (Path.Combine(workspace.Source.PlanStore, "plans"), BucketState.Generated);
 
-        if (!System.IO.Directory.Exists(options.PlanStore))
+        if (!System.IO.Directory.Exists(workspace.Source.PlanStore))
         {
             yield break;
         }
 
         foreach (string sub in System.IO.Directory
-            .EnumerateDirectories(options.PlanStore)
+            .EnumerateDirectories(workspace.Source.PlanStore)
             .OrderBy(d => d, StringComparer.Ordinal))
         {
             string plans = Path.Combine(sub, "plans");
@@ -189,7 +189,7 @@ public sealed class PlanStoreReader(StudioOptions options, StudioWorkspace works
             }
         }
 
-        yield return (Path.Combine(options.PlanStore, "rejected"), BucketState.Rejected);
+        yield return (Path.Combine(workspace.Source.PlanStore, "rejected"), BucketState.Rejected);
     }
 
     private static PlanOrigin Origin(BucketState state) =>

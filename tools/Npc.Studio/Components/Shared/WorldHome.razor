@@ -1,0 +1,155 @@
+@* 세계 폴더의 형편과 다음에 할 일. 형편마다 할 일이 하나씩이다. *@
+@inject StudioSession Session
+@inject StudioWorld World
+@inject StudioOptions Options
+
+<section class="hero-card">
+    <div>
+        <small>WORLD</small>
+        @if (State.Manifest is { } manifest)
+        {
+            <h1>@manifest.WorldId</h1>
+            <p class="page-lead">
+                NPC @manifest.Npcs 명 · @manifest.InitialHour 시에 시작 · 배속 @manifest.TimeScale · 시드 @manifest.Seed.
+                @if (manifest.Plans.Pinned + manifest.Plans.Generated == 0)
+                {
+                    <text>미리 구운 계획이 없어서 직업마다 선언에 적은 <strong>하루 일과</strong>대로 돈다.</text>
+                }
+                else
+                {
+                    <text>미리 구운 계획은 고정 @manifest.Plans.Pinned · 생성 @manifest.Plans.Generated 건이고, 없는 상황은 하루 일과대로 돈다.</text>
+                }
+            </p>
+            <div class="button-row">
+                <a class="primary" href="/live">플레이</a>
+                <a class="manual" href="/world">선언 고치기</a>
+            </div>
+        }
+        else if (State.Phase == WorldPhase.Empty)
+        {
+            <h1>새 세계</h1>
+            <p class="page-lead"><code>@World.Folder</code> 에 아직 아무것도 없다. 예제에서 시작하거나 쓰던 v1 데이터를 가져온다.</p>
+        }
+        else
+        {
+            <h1>@(State.Phase == WorldPhase.Stale ? "선언이 바뀌었다" : "선언이 틀렸다")</h1>
+            <p class="page-lead">
+                @(State.Phase == WorldPhase.Stale
+                    ? "아래 화면들이 읽는 파일은 지금 선언에서 만든 것이 아니다. 다시 만들면 맞는다."
+                    : "만들 수 없는 선언이다. 아래 화면들은 마지막으로 만든 것을 보여 준다.")
+            </p>
+            <div class="button-row">
+                @if (State.Phase == WorldPhase.Stale)
+                {
+                    <button class="primary" @onclick="Build" disabled="@(_busy || Options.ReadOnly)">@(_busy ? "만드는 중…" : "만들기")</button>
+                }
+                <a class="manual" href="/world">선언 고치기</a>
+            </div>
+        }
+    </div>
+</section>
+
+@if (State.Phase == WorldPhase.Invalid)
+{
+    <section class="panel">
+        <div class="panel-head"><div><small>PROBLEM</small><h2>고칠 것 @State.Diagnostics.Length 건</h2></div></div>
+        <div style="padding:0 16px 16px"><WorldIssues Items="State.Diagnostics" /></div>
+    </section>
+}
+
+@if (State.Phase == WorldPhase.Empty)
+{
+    <section class="panel">
+        <div class="panel-head"><div><small>START</small><h2>어디서 시작할까</h2></div></div>
+        <div class="facts">
+            <div class="fact">
+                <h3>예제 세계에서 시작한다</h3>
+                <p>돌아가는 마을 하나를 통째로 받아서 고쳐 나간다.</p>
+                <div class="inline-row">
+                    <label>예제
+                        <select @bind="_preset">
+                            @foreach (string name in WorldPresets.Names)
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+                    </label>
+                    <label>세계 id <input @bind="_worldId" placeholder="비우면 폴더 이름" /></label>
+                    <button class="primary" @onclick="Create" disabled="@(_busy || Options.ReadOnly)">@(_busy ? "만드는 중…" : "만들기")</button>
+                </div>
+            </div>
+            <div class="fact">
+                <h3>v1 데이터를 가져온다</h3>
+                <p>쓰던 <code>masterdata</code> 폴더를 이 세계로 복사한다. 원본은 읽기만 한다. 번호와 미리 구운 계획이 그대로 따라온다.</p>
+                <div class="inline-row">
+                    <label>폴더 <input @bind="_masterdata" placeholder="C:\my-game\masterdata" /></label>
+                    <button class="secondary" @onclick="Import" disabled="@(_busy || Options.ReadOnly)">가져오기</button>
+                </div>
+            </div>
+        </div>
+        @if (!_problems.IsEmpty)
+        {
+            <div style="padding:0 16px 16px"><WorldIssues Items="_problems" /></div>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>만들거나 가져와서 화면을 다시 그려야 한다.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private string _preset = WorldPresets.Default;
+    private string _worldId = string.Empty;
+    private string _masterdata = string.Empty;
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private bool _busy;
+
+    private StudioWorldState State => World.State();
+
+    private Task Build() => Work(World.Build, "만들기", "만들었다.");
+
+    private Task Create() => Work(() => World.Create(_preset, _worldId), "만들기", "세계를 만들었다.");
+
+    private Task Import()
+    {
+        if (string.IsNullOrWhiteSpace(_masterdata))
+        {
+            Session.Notify("가져올 masterdata 폴더를 적는다.", true);
+            return Task.CompletedTask;
+        }
+
+        return Work(() => World.Import(_masterdata), "가져오기", "가져왔다.");
+    }
+
+    private async Task Work(Func<ImmutableArray<WorldDiagnostic>> action, string what, string done)
+    {
+        _busy = true;
+        StateHasChanged();
+        await Task.Yield();
+
+        await Session.TryAsync(
+            async () =>
+            {
+                _problems = await Task.Run(action);
+
+                await InvokeAsync(() =>
+                {
+                    World.Forget();
+                    Session.Reload();
+
+                    if (_problems.Any(p => p.Severity == DiagnosticSeverity.Error))
+                    {
+                        Session.Notify("선언에 문제가 있어 만들지 못했다.", true);
+                    }
+                    else
+                    {
+                        Session.Notify(done);
+                    }
+                });
+            },
+            what);
+
+        _busy = false;
+        await InvokeAsync(() => Changed.InvokeAsync());
+    }
+}

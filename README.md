@@ -47,7 +47,7 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 100 --time-sca
 
 ![100 NPC가 표시된 대시보드 지도](docs/img/dashboard_map.png)
 
-콘텐츠 편집 화면은 `dotnet run --project tools/Npc.Studio`로 연다. 전체 옵션은 [호스트 옵션 표](docs/host_options.md), 명령은 `dotnet run --project tools/Npc.Cli -- --help`에서 확인한다.
+콘텐츠 편집 화면은 `dotnet run --project tools/Npc.Studio`로 연다. 새 세계를 만들려면 `-- --world <폴더>`를 붙인다 — 시작 화면에서 마을을 만들고 고치고 돌려 본다. 전체 옵션은 [호스트 옵션 표](docs/host_options.md), 명령은 `dotnet run --project tools/Npc.Cli -- --help`에서 확인한다.
 
 ## 내 게임으로 옮기는 경로
 

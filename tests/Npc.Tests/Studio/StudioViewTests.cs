@@ -91,10 +91,9 @@ public sealed class StudioViewTests : IDisposable
             return;
         }
 
-        StudioWorkspace workspace = CreateWorkspace();
-        var reader = new PlanStoreReader(
-            new StudioOptions(_directory, "127.0.0.1", 25_056, ReadOnly: true) { PlanStore = planStore },
-            workspace);
+        var workspace = new StudioWorkspace(
+            new StudioOptions(_directory, "127.0.0.1", 25_056, ReadOnly: true) { PlanStore = planStore });
+        var reader = new PlanStoreReader(workspace);
 
         int compiled = 0;
 

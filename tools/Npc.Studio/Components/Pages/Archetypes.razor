@@ -20,7 +20,14 @@
                 <h1>직업 @(Session.Catalog.Archetypes.Length)개</h1>
                 <p class="page-lead">직업은 NPC 의 종류다. 정의 하나를 수백 명이 함께 쓴다 — 성격·행동·일터·하루 일과가 여기 모여 있다.</p>
             </div>
-            <a class="primary manual" href="/archetypes/new">+ 새 직업 만들기</a>
+            @if (Workspace.Source.Generated)
+            {
+                <a class="primary" href="/world">선언에서 더하기</a>
+            }
+            else
+            {
+                <a class="primary manual" href="/archetypes/new">+ 새 직업 만들기</a>
+            }
         </div>
 
         <div class="side-tools">
@@ -37,7 +44,7 @@
                 @foreach (StudioArchetype item in Session.Catalog.Archetypes.OrderByDescending(a => a.Population))
                 {
                     <div class="fact-row">
-                        <span><a href="@("/archetypes/" + item.Id)">@Lexicon.Archetype(item.Id)</a></span>
+                        <span><a href="@("/archetypes/" + item.Id)">@Session.ArchetypeName(item.Id)</a></span>
                         <span class="trait-track" style="width:200px">
                             <span class="trait-fill" style="width:@(Percent(item.Population))%;background:@Lexicon.ColorOf(Lexicon.Group(item.Id))"></span>
                         </span>
@@ -54,7 +61,7 @@
                 @foreach (StudioArchetype item in group)
                 {
                     <a class="entity-card" href="@("/archetypes/" + item.Id)">
-                        <strong>@Lexicon.Archetype(item.Id)</strong>
+                        <strong>@Session.ArchetypeName(item.Id)</strong>
                         <small>@item.Id · code @item.Code</small>
                         <p>@item.Description</p>
                         <span class="entity-meta">@item.Population 명 · 일터 @item.Workplace</span>
@@ -88,10 +95,15 @@ else
         </div>
     </section>
 
+    <SpecNotice Text="이 직업은 세계 선언이 정한다." Kind="직업" Id="@Id" />
+
     <nav class="content-tabs">
         <button class="@TabClass("overview")" @onclick='() => SetTab("overview")'>개요</button>
         <button class="@TabClass("forecast")" @onclick='() => SetTab("forecast")'>하루 미리보기</button>
-        <button class="@TabClass("edit")" @onclick='() => SetTab("edit")'>편집</button>
+        @if (!Workspace.Source.Generated)
+        {
+            <button class="@TabClass("edit")" @onclick='() => SetTab("edit")'>편집</button>
+        }
         <button class="@TabClass("fallback")" @onclick='() => SetTab("fallback")'>하루 일과</button>
         @if (Store.Available)
         {
@@ -220,7 +232,7 @@ else
         Session.Catalog.Archetypes.Where(a =>
             string.IsNullOrWhiteSpace(_search)
             || a.Id.Contains(_search, StringComparison.OrdinalIgnoreCase)
-            || Lexicon.Archetype(a.Id).Contains(_search, StringComparison.OrdinalIgnoreCase));
+            || Session.ArchetypeName(a.Id).Contains(_search, StringComparison.OrdinalIgnoreCase));
 
     private IEnumerable<IGrouping<Lexicon.ArchetypeGroup, StudioArchetype>> Grouped =>
         Filtered.GroupBy(a => Lexicon.Group(a.Id)).OrderBy(g => (int)g.Key);

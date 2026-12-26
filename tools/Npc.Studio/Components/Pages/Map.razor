@@ -1,7 +1,9 @@
 @page "/map"
+@implements IDisposable
 @inject StudioPlaces Places
+@inject LiveClient Client
 
-<PageTitle>마을 지도 · NPC Studio</PageTitle>
+<PageTitle>지도 · NPC Studio</PageTitle>
 
 <section class="panel">
     <div class="panel-head">
@@ -12,6 +14,10 @@
                 이 데이터가 마을 하나다. <strong>지역끼리 합칠 절대 좌표가 없어서</strong> 타일로 배치한다 —
                 타일 안의 좌표만 실제다. 타일을 누르면 그 지역으로 간다.
             </p>
+            @if (!_live.IsEmpty)
+            {
+                <p class="related"><span class="ok-mark">●</span> 돌고 있는 서버에서 읽은 지금 인원을 같이 보여 준다. 한 명씩 보려면 <a href="@(Client.Server + "/dashboard")" target="_blank">서버 대시보드</a>의 지도를 연다.</p>
+            }
         </div>
     </div>
 
@@ -28,6 +34,10 @@
                     }
                 </span>
                 <small>정원 @tile.Zone.Capacity · 근무 @tile.Zone.Workers 명</small>
+                @if (_live.TryGetValue(tile.Zone.Id, out (int Here, string Doing) now))
+                {
+                    <small class="ok-mark">지금 @now.Here 명 · 주로 @now.Doing</small>
+                }
             </a>
         }
     </div>
@@ -60,10 +70,60 @@
 
     private ImmutableArray<ZoneTile> _tiles;
 
+    /// <summary>지역별 지금 인원. 지역 수만큼만 들고 있는다 — NPC 가 많아도 화면이 무거워지지 않는다.</summary>
+    private ImmutableDictionary<string, (int Here, string Doing)> _live = ImmutableDictionary<string, (int, string)>.Empty;
+    private readonly CancellationTokenSource _stop = new();
+
     protected override void OnInitialized()
     {
         Layout?.SetHelp(Help);
         _tiles = Places.Tiles();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = Follow(_stop.Token);
+        }
+    }
+
+    private async Task Follow(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                LiveSnapshot snapshot = Client.Configured
+                    ? await Client.SnapshotAsync(token)
+                    : new LiveSnapshot(false, string.Empty, []);
+                ImmutableDictionary<string, (int, string)> live = snapshot.Npcs.GroupBy(n => n.Zone).ToImmutableDictionary(
+                    zone => zone.Key,
+                    zone => (zone.Count(), Lexicon.Action(zone.GroupBy(n => n.Action).MaxBy(a => a.Count())!.Key)));
+
+                if (!live.IsEmpty || !_live.IsEmpty)
+                {
+                    await InvokeAsync(() =>
+                    {
+                        _live = live;
+                        StateHasChanged();
+                    });
+                }
+
+                await Task.Delay(2000, token);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // 화면을 떠났다.
+        }
+    }
+
+    /// <summary>읽기를 멈춘다.</summary>
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
     }
 
     private RenderFragment Help => @<div>

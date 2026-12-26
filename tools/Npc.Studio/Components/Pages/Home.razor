@@ -1,21 +1,31 @@
 @page "/"
 @inject StudioSession Session
 @inject StudioWorkspace Workspace
+@inject StudioWorld World
 
 <PageTitle>NPC Studio</PageTitle>
 
-<section class="hero-card">
-    <div>
-        <small>NPC STUDIO</small>
-        <h1>이 마을의 NPC 를 읽고 · 예측하고 · 만든다</h1>
-        <p class="page-lead">
-            JSON 을 열지 않고도 직업이 어떤 존재인지 읽고, 하루를 어떻게 보내는지 보고, 새 직업을 만들 수 있다.
-            <strong>직업</strong>은 NPC 의 종류, <strong>NPC</strong>는 그 종류로 생성된 개체,
-            <strong>장소</strong>는 사는 곳·일하는 곳이다.
-        </p>
-    </div>
-</section>
+@if (World.Active)
+{
+    <WorldHome Changed="StateHasChanged" />
+}
+else
+{
+    <section class="hero-card">
+        <div>
+            <small>NPC STUDIO</small>
+            <h1>이 마을의 NPC 를 읽고 · 예측하고 · 만든다</h1>
+            <p class="page-lead">
+                JSON 을 열지 않고도 직업이 어떤 존재인지 읽고, 하루를 어떻게 보내는지 보고, 새 직업을 만들 수 있다.
+                <strong>직업</strong>은 NPC 의 종류, <strong>NPC</strong>는 그 종류로 생성된 개체,
+                <strong>장소</strong>는 사는 곳·일하는 곳이다.
+            </p>
+        </div>
+    </section>
+}
 
+@if (!Session.Catalog.IsBlocked)
+{
 <section class="panel">
     <div class="panel-head"><div><small>OVERVIEW</small><h2>마을 한눈에</h2></div></div>
     <div class="card-grid">
@@ -39,6 +49,21 @@
             <p>정의만으로 계산한 하루를 지도 위에서 재생한다. 위협이 오면 어떻게 하는지도 본다.</p>
             <span class="entity-meta">약 3분</span>
         </a>
+        @if (Workspace.Source.Generated)
+        {
+        <a class="entity-card" href="/live">
+            <strong>세계를 돌려 본다</strong>
+            <p>서버를 띄우고 지도에서 NPC 들이 움직이는 것을 본다. LLM 은 고를 때만 부른다.</p>
+            <span class="entity-meta">약 2분</span>
+        </a>
+        <a class="entity-card" href="/world">
+            <strong>직업이나 장소를 고친다</strong>
+            <p>선언 하나를 고치면 서버가 읽는 파일은 다시 만들어진다. 무엇이 달라지는지 저장하기 전에 본다.</p>
+            <span class="entity-meta">약 5분</span>
+        </a>
+        }
+        else
+        {
         <a class="entity-card" href="/archetypes/new">
             <strong>새 직업을 만든다</strong>
             <p>직군을 고르고 인구를 나누고 하루 일과를 짠다. 검증까지 한 번에 간다.</p>
@@ -49,6 +74,7 @@
             <p>순찰로를 지도에서 찍어 바꾼다. 명단을 다시 만들어도 남는다.</p>
             <span class="entity-meta">약 5분</span>
         </a>
+        }
     </div>
 </section>
 
@@ -67,6 +93,8 @@
             }
         </div>
 
+        @if (!Workspace.Source.Generated)
+        {
         <div class="fact" id="todo">
             <h3>해야 할 일</h3>
             @if (Session.Catalog.StaleArtifacts.IsEmpty && Session.ChangedFiles.IsEmpty)
@@ -124,6 +152,8 @@
             }
         </div>
 
+        }
+
         <div class="fact">
             <h3>처음이라면</h3>
             <p>이 다섯 낱말만 알면 된다.</p>
@@ -135,6 +165,7 @@
         </div>
     </div>
 </section>
+}
 
 @code {
     [CascadingParameter] public StudioLayout? Layout { get; set; }

@@ -1,0 +1,30 @@
+@* 세계 선언의 진단. `npc world validate` 가 내는 것과 같은 코드 · 위치 · 고치는 법이다. *@
+
+@if (!Items.IsDefaultOrEmpty)
+{
+    <div class="issue-list">
+        @foreach (WorldDiagnostic item in Items)
+        {
+            <article class="issue">
+                <strong>@(item.Severity == DiagnosticSeverity.Error ? "오류" : "경고") @item.Code</strong>
+                <p>@item.Message</p>
+                <div class="issue-actions">
+                    @if (item.Line > 0)
+                    {
+                        <a class="issue-go" href="@($"/world?line={item.Line}")">@item.Line 번째 줄로</a>
+                    }
+                    <span class="file-chip">@WorldFolder.SpecFile@(item.Pointer.Length > 0 ? " " + item.Pointer : string.Empty)</span>
+                </div>
+                @if (item.Hint.Length > 0)
+                {
+                    <small class="fix">고치려면: @item.Hint</small>
+                }
+            </article>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>보여 줄 진단.</summary>
+    [Parameter, EditorRequired] public ImmutableArray<WorldDiagnostic> Items { get; set; }
+}

@@ -41,7 +41,7 @@
                     <select @onchange="OnArchetype">
                         @foreach (StudioArchetype a in Session.Catalog.Archetypes)
                         {
-                            <option value="@a.Id" selected="@(a.Id == _archetype)">@Lexicon.Archetype(a.Id)</option>
+                            <option value="@a.Id" selected="@(a.Id == _archetype)">@Session.ArchetypeName(a.Id)</option>
                         }
                     </select>
                 </label>
@@ -164,7 +164,7 @@
         [
             .. data.Archetypes.Archetypes
                 .Where(a => ArchetypeCard.MatchingInterrupts(data, a).Any(r => r.Id == rule.Id))
-                .Select(a => Lexicon.Archetype(a.Id)),
+                .Select(a => Lexicon.ArchetypeName(data, a.Id)),
         ];
 
         return matched.IsEmpty

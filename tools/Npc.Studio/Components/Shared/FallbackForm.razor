@@ -231,7 +231,7 @@ else
     {
         if (Draft is null)
         {
-            Session.RegisterDirty(this, () => Dirty, $"{Lexicon.Archetype(Id)} 하루 일과");
+            Session.RegisterDirty(this, () => Dirty, $"{Session.ArchetypeName(Id)} 하루 일과");
 
             // H13 3 — 세대가 오르면 스스로 다시 읽는다 (ArchetypeForm 과 같은 이유).
             // 마법사가 넘겨 준 초안(Draft)일 때는 디스크가 원천이 아니므로 듣지 않는다.

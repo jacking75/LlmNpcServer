@@ -40,7 +40,7 @@
 <p>반복 실행할 때는 빌드와 실행을 나눈다. 옵션은 DLL 뒤에 그대로 붙는다.</p>
 <pre><code>dotnet build tools/Npc.Studio/Npc.Studio.csproj -c Release
 dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 25057</code></pre>
-<div class="note"><b>서버 본체와 별도 프로세스다.</b> 게임이 도는 <code>Npc.Host</code> 에 편집 UI 를 끼워 넣지 않는다. 실행 중인 서버는 <b>9장 라이브 관찰</b>에서 HTTP 로만 들여다본다.</div>
+<div class="note"><b>서버 본체와 별도 프로세스다.</b> 게임이 도는 <code>Npc.Host</code> 에 편집 UI 를 끼워 넣지 않는다. 서버는 언제나 따로 돌고, Studio 는 HTTP 로만 들여다본다.</div>
 
 <h3>1.2 알아야 할 말은 넷뿐이다</h3>
 <table>
@@ -54,16 +54,27 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 </table>
 <p>이 넷의 관계는 한 줄이다 — <b>직업</b>이 <b>NPC</b> 를 만들고, NPC 는 <b>지역</b> 안의 <b>장소</b>에서 산다.</p>
 
-<h3>1.3 화면 지도</h3>
+<h3>1.3 세계 폴더로 시작한다</h3>
+<p>새 세계를 만들려면 <code>--world</code> 로 폴더를 준다. 비어 있는 폴더면 시작 화면에서 <span class="ui">만들기</span> 를 누른다 — 60명이 사는 마을이 바로 돌 수 있게 만들어진다. 쓰던 <code>masterdata</code> 가 있으면 같은 화면에서 가져온다.</p>
+<pre><code>dotnet run -c Release --project tools/Npc.Studio -- --world MyVillage</code></pre>
+<ol class="walk">
+  <li><span class="ui">세계 선언</span> 에서 <code>world.json</code> 을 고친다. <b>고치는 파일은 이것 하나다.</b> 틀리면 코드·줄·고칠 방법이 나오고, 맞으면 <b>저장하기 전에</b> NPC 수·번호·게임서버 연결·미리 구운 계획 중 무엇이 달라지는지 보여 준다.</li>
+  <li><span class="ui">저장하고 만들기</span> 를 누르면 전부 검사한 뒤에만 쓰고, 만들기까지 실패 없이 끝나지 않으면 선언도 되돌린다. 읽은 뒤에 파일이 밖에서 바뀌었으면 거절한다.</li>
+  <li><span class="ui">지도</span> · <span class="ui">NPC</span> · <span class="ui">직업</span> 은 만든 결과를 보여 준다. 여기서는 읽기만 하고, <span class="ui">선언에서 고치기</span> 가 그 줄로 데려간다.</li>
+  <li><span class="ui">플레이</span> 에서 서버를 띄워 지켜본다. <a href="#play">9.2</a>.</li>
+</ol>
+<div class="note"><b>2장부터 8장의 폼 편집은 <code>--masterdata</code> 로 연 폴더의 것이다.</b> 세계 폴더에서는 같은 화면이 읽기 전용으로 열린다 — 만든 것을 고치면 다음에 만들 때 사라진다.</div>
+
+<h3>1.4 화면 지도</h3>
 <div class="grid">
-  <div class="card"><strong>왼쪽 · 메뉴</strong><p>초보자 여정 순서다. 시작 → 직업 → NPC → 지도 → 장소 → 돌발 반응 → 행동 → 라이브 → 검증 → 고급.</p></div>
+  <div class="card"><strong>왼쪽 · 메뉴</strong><p>위의 다섯이 기본 흐름이다 — 시작 → 지도 → NPC → 플레이 → 진단. 그 아래 <b>정의</b> 에 세계 선언·직업·지역이, 접혀 있는 <b>고급</b> 에 돌발 반응·행동 카탈로그·JSON 원문이 있다.</p></div>
   <div class="card"><strong>가운데 · 작업</strong><p>고른 것의 개요·예측·편집이 나온다. 주소창에 URL 이 남으므로 링크로 공유할 수 있다.</p></div>
   <div class="card"><strong>오른쪽 · 검증 결과</strong><p>언제나 여기 있다. <b>0 이면 이 마스터데이터로 서버가 뜬다.</b></p></div>
 </div>
 <p>위쪽 막대에는 <span class="ui">전역 검색</span>(직업·NPC·장소를 한국어나 ID 로), <span class="ui">전체 검증</span>, <span class="ui">새로고침</span>(외부 편집기의 변경까지 다시 읽는다), <span class="ui">도움말</span>(지금 화면에서 할 수 있는 일)이 있다.</p>
 <div class="note"><b>따라하기가 스스로 체크된다.</b> 시작 화면의 <span class="ui">따라하기 열기</span> 를 누르면 <b>첫 10분</b> 체크리스트가 뜬다. 화면에 들어가고 버튼을 누르면 줄이 ✓ 로 바뀐다. 진행은 이 브라우저 탭에만 남는다.</div>
 
-<h3>1.4 망가뜨려도 되나</h3>
+<h3>1.5 망가뜨려도 되나</h3>
 <p>된다. 두 가지 안전장치가 있다.</p>
 <ul>
   <li><b>연습장</b> — 시작 화면의 <span class="ui">연습장 만들기</span>. 원본을 통째로 복사하고 거기서 편집한다. <b>연습장에서 저장해도 원본은 바이트 하나 변하지 않는다.</b></li>
@@ -94,7 +105,7 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 <tr><td><b>하루 일과</b></td><td>LLM 이 없어도 도는 기본 계획이다. 스텝마다 ✓ / ✗ 판정이 붙는다 — ✗ 는 그 스텝의 전제조건이 안 맞는다는 뜻이다.</td></tr>
 </tbody>
 </table>
-<div class="note"><b>✗ 가 보이면 그것은 발견이다.</b> 정의가 검증은 통과하지만 실제로는 매번 실패하는 스텝일 수 있다. <span class="ui">검증·진단</span> 화면의 <b>건강 진단</b>이 같은 것을 목록으로 모아 준다.</div>
+<div class="note"><b>✗ 가 보이면 그것은 발견이다.</b> 정의가 검증은 통과하지만 실제로는 매번 실패하는 스텝일 수 있다. <span class="ui">진단</span> 화면의 <b>건강 진단</b>이 같은 것을 목록으로 모아 준다.</div>
 
 <h3>2.2 전문가 카드</h3>
 <p><span class="ui">전문가 카드</span> 탭은 <b>검수용</b>이다. 근거 파일과 검증 코드(<code>archetypes.json</code> · V5)가 같이 나오고, 값은 영어 id 그대로다. <code>npc card archetype blacksmith</code> 와 같은 내용이다 — 리뷰할 때 쓰고, 처음 읽을 때는 개요를 본다.</p>
@@ -130,7 +141,7 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
   <li>아래 <b>변경 요약</b>이 같은 말을 문장으로 적는다 — "용기 55 → 30. 위협 시 물러나기 대신 도망친다."</li>
 </ol>
 <div class="warn"><b>여기까지는 아무것도 저장되지 않았다.</b> 예측은 <b>화면의 초안</b>으로 계산한다. 저장은 <span class="ui">검증하고 저장</span> 을 눌러야 일어나고, 그때 전체 검증을 다시 돈다.</div>
-<p><b>기대 경로</b>란 "이 정의면 NPC 가 이렇게 움직일 것이다" 라는 <b>예측</b>이지 실행 기록이 아니다. 실제 서버에서 명령이 유실되거나 장소가 만원이면 달라진다 — 실제를 보려면 <a href="#advanced">라이브 관찰</a>을 쓴다.</p>
+<p><b>기대 경로</b>란 "이 정의면 NPC 가 이렇게 움직일 것이다" 라는 <b>예측</b>이지 실행 기록이 아니다. 실제 서버에서 명령이 유실되거나 장소가 만원이면 달라진다 — 실제를 보려면 <a href="#play">플레이</a>를 쓴다.</p>
 </section>
 
 <section id="npc">
@@ -289,18 +300,24 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 <h3 id="shortcut">9.1.1 어디서든 찾기</h3>
 <p><kbd>Ctrl</kbd>+<kbd>K</kbd>(macOS 는 <kbd>⌘</kbd>+<kbd>K</kbd>)가 위쪽 검색 칸으로 간다. <kbd>↑</kbd><kbd>↓</kbd> 로 고르고 <kbd>Enter</kbd> 로 이동, <kbd>Esc</kbd> 로 닫는다. 직업·지역·장소·행동·돌발 반응을 찾고, 숫자는 NPC 번호로 본다.</p>
 
-<h3>9.2 라이브 관찰</h3>
-<p><span class="ui">라이브 관찰</span> 은 <b>실행 중인 NPC 서버</b>를 같은 지도 위에 얹는다. 예측과 실제를 나란히 본다.</p>
+<h3 id="play">9.2 플레이</h3>
+<p><span class="ui">플레이</span> 는 <b>실행 중인 NPC 서버</b>를 지켜본다. 세계 폴더를 열었으면 여기서 서버를 띄우고 멈춘다 — <code>npc world run</code> 과 같은 서버다. 터미널에서 이미 띄운 서버도 그대로 보인다. 도는 동안 지도와 NPC 화면에도 <b>지금</b> 이 붙는다.</p>
+<ul>
+  <li><b>LLM 은 고를 때만 부른다.</b> 기본은 부르지 않고 미리 구운 계획과 하루 일과로만 돈다. 외부 모델을 고르면 어림 비용이 먼저 나오고, 도는 동안 호출 수·비용·상한에 걸려 낮춘 횟수가 보인다. 키는 환경변수에서만 읽는다.</li>
+  <li>Studio 를 닫으면 Studio 가 띄운 서버도 멈춘다. 터미널에서 띄운 서버는 건드리지 않는다.</li>
+</ul>
+<p>다른 곳에서 도는 서버를 보려면 주소를 준다.</p>
 <pre><code>dotnet run -c Release --project tools/Npc.Studio -- --server http://127.0.0.1:25055 --token &lt;대시보드 토큰&gt;</code></pre>
-<p>HTTP 질의만 한다 — Studio 는 서버 프로세스를 참조하지도, 조작하지도 않는다. 주소가 없으면 이 화면은 "서버 주소가 없다" 로 남는다.</p>
+<p>주소로 붙은 서버에는 HTTP 질의만 한다 — 멈추거나 바꾸지 않는다.</p>
 
 <h3>9.3 실행 옵션</h3>
 <table>
 <thead><tr><th>옵션</th><th>기본값</th><th>의미</th></tr></thead>
 <tbody>
-<tr><td><code>--masterdata</code></td><td><code>./masterdata</code></td><td>열 마스터데이터 폴더.</td></tr>
+<tr><td><code>--world</code></td><td>없음</td><td>세계 폴더. <code>world.json</code> 만 고치고 나머지는 만든 것을 읽는다. <code>--masterdata</code> · <code>--planstore</code> 와 같이 줄 수 없다.</td></tr>
+<tr><td><code>--masterdata</code></td><td><code>./masterdata</code></td><td>폼으로 직접 고칠 마스터데이터 폴더.</td></tr>
 <tr><td><code>--planstore</code></td><td><code>./planstore</code></td><td>미리 구운 계획. 없으면 <b>상황별</b> 탭을 숨긴다.</td></tr>
-<tr><td><code>--server</code></td><td>없음</td><td>실행 중인 NPC 서버 주소. 없으면 <b>라이브 관찰</b>을 쓰지 않는다.</td></tr>
+<tr><td><code>--server</code></td><td>없음</td><td>지켜볼 NPC 서버 주소. 세계 폴더를 열었으면 주지 않아도 그 세계의 서버를 찾는다.</td></tr>
 <tr><td><code>--token</code></td><td>없음</td><td>대시보드 토큰. 비면 헤더를 붙이지 않는다.</td></tr>
 <tr><td><code>--backup-root</code></td><td><code>%LOCALAPPDATA%\NpcStudio\backup</code></td><td>되돌리기 백업 위치.</td></tr>
 <tr><td><code>--bind</code></td><td><code>127.0.0.1</code></td><td>수신 주소. 기본값은 로컬에서만 접근된다.</td></tr>
@@ -322,10 +339,13 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 <tr><td>필드 ⓘ · 장소·행동 설명</td><td><code>npc explain archetype|action|poi|item|flag|interrupt &lt;id&gt;</code></td></tr>
 <tr><td>하루 미리보기</td><td><code>npc forecast archetype blacksmith [--bucket &lt;키&gt;] [--npc &lt;번호&gt;]</code></td></tr>
 <tr><td>24시간 띠만</td><td><code>npc timeline archetype blacksmith</code></td></tr>
-<tr><td>검증·진단 → 건강 진단</td><td><code>npc lint archetype blacksmith</code> · <code>npc lint archetype all</code></td></tr>
+<tr><td>진단 → 건강 진단</td><td><code>npc lint archetype blacksmith</code> · <code>npc lint archetype all</code></td></tr>
 <tr><td>오른쪽 검증 결과</td><td><code>npc validate</code></td></tr>
 <tr><td>파급 패널 → 다시 만들기</td><td><code>npc regen</code> · 낡았는지만 보려면 <code>npc regen --check</code></td></tr>
 <tr><td>연습장 → 원본과 비교</td><td><code>npc diff</code></td></tr>
+<tr><td>세계 선언 → 검사 · 달라지는 것</td><td><code>npc world validate &lt;폴더&gt;</code> · <code>npc world diff &lt;폴더&gt;</code></td></tr>
+<tr><td>세계 선언 → 저장하고 만들기</td><td><code>npc world build &lt;폴더&gt;</code></td></tr>
+<tr><td>플레이</td><td><code>npc world run &lt;폴더&gt;</code> · 상태만 보려면 <code>npc world inspect &lt;폴더&gt;</code></td></tr>
 <tr><td>상황별 격자</td><td><code>npc buckets --archetype acolyte</code> · 고정은 <code>npc pin &lt;버킷&gt;</code></td></tr>
 <tr><td>새 장소의 다음 번호</td><td><code>npc next-code pois</code></td></tr>
 <tr><td>새 직업(비대화)</td><td><code>npc scaffold archetype beekeeper --from shepherd --weight 0.004 --apply</code></td></tr>
@@ -346,17 +366,17 @@ dotnet .\tools\Npc.Studio\bin\Release\net10.0\Npc.Studio.dll --read-only --port 
 <tr><td>하루 미리보기의 인형이 안 움직인다.</td><td>브라우저 탭이 <b>뒤에 있으면</b> 브라우저가 애니메이션을 멈춘다. 탭을 앞으로 가져오거나 24시간 띠를 눌러 시각을 직접 옮긴다.</td></tr>
 <tr><td>재생성 버튼이 비활성이다.</td><td>저장소 밖 폴더이거나 연습장이다. 원본 디렉터리에서 누르거나 터미널에서 <code>npc regen</code>.</td></tr>
 <tr><td>상황별 탭이 없다.</td><td><code>--planstore</code> 경로에 <code>pinned/</code>·<code>plans/</code> 가 있는지 확인한다.</td></tr>
-<tr><td>라이브 관찰이 비어 있다.</td><td><code>--server</code> 를 줬는가. 서버가 대시보드 토큰을 요구하면 <code>--token</code> 도 필요하다.</td></tr>
+<tr><td>플레이 화면이 비어 있다.</td><td>세계 폴더를 열었으면 <b>플레이</b> 를 누른다. 아니면 <code>--server</code> 를 줬는가. 서버가 대시보드 토큰을 요구하면 <code>--token</code> 도 필요하다.</td></tr>
 <tr><td>수정한 파일 전체가 diff 로 보인다.</td><td>Studio 는 원문 서식을 보존한다. 외부 편집기의 줄 끝 설정이 파일과 같은지 확인한다.</td></tr>
 <tr><td>매뉴얼 링크가 404 다.</td><td>저장소의 기본 <code>masterdata/</code> 를 열었는지 확인한다. 외부 폴더에서는 <code>docs/</code> 를 자동으로 찾지 못한다.</td></tr>
 <tr><td><b>화면이 통째로 "읽을 수 없다" 로 바뀐다.</b></td><td>사유가 넷 중 하나다. 화면이 어느 것인지 말하고 그에 맞는 탈출구를 준다 — <b>파생물 없음/낡음</b>이면 다시 만들기(또는 터미널 명령), <b>JSON 문법 오류</b>·<b>로더 거절</b>이면 원문 편집이나 백업 복원이다. 어느 경우든 <span class="ui">방금 저장 되돌리기</span> 와 연습장 조작(적용·돌아가기·버리기)이 같은 화면에 있다.</td></tr>
 <tr><td>위쪽에 <b>거리표가 낡았다</b> 배너가 떠 있다.</td><td>읽고 고치는 것은 그대로 된다. 다만 <b>소요 시간 예측을 믿을 수 없다</b> — 거리가 전부 0 이다. 파급 패널의 <span class="ui">다시 만들기</span> 를 누르면 사라진다.</td></tr>
 <tr><td>재생성이 끝나지 않는다 / 출력이 없다.</td><td>첫 실행은 빌드 때문에 수십 초 걸린다. 출력은 패널 아래에 흐르고 <span class="ui">취소</span> 로 멈출 수 있다(상한 10분). <code>dotnet 을 찾지 못했다</code> 면 PATH 문제다 — 알려 주는 명령을 터미널에서 직접 돌린다.</td></tr>
 <tr><td><b>이 계획을 컴파일하지 못했다</b> (상황별 격자).</td><td>마스터데이터가 바뀐 뒤의 낡은 플랜 파일이다. 격자에서 <code>!</code> 로 표시된 칸은 <b>파일은 있는데 읽지 못한</b> 것이고, 빈 칸(없음)과 다르다. 프리베이크를 다시 돌린다.</td></tr>
-<tr><td>라이브 관찰에서 <b>서버가 거절했다(401)</b>.</td><td><code>--token</code> 값이 서버의 대시보드 토큰과 같은지 본다. <code>--server</code> 에 <code>http://</code> 가 빠지면 아예 "주소가 잘못됐다" 로 나온다.</td></tr>
+<tr><td>플레이 화면에서 <b>서버가 거절했다(401)</b>.</td><td><code>--token</code> 값이 서버의 대시보드 토큰과 같은지 본다. <code>--server</code> 에 <code>http://</code> 가 빠지면 아예 "주소가 잘못됐다" 로 나온다.</td></tr>
 <tr><td>연습장 <b>원본에 적용</b>이 실패한다.</td><td>둘 중 하나다 — (1) 연습장을 만든 뒤 <b>원본이 바뀌었다</b>(확인 모달이 그 파일을 적는다), (2) 원본 기준으로 검증이 떨어진다. 장소를 더한 경우는 거리표를 이유로 막지 않는다 — 적용한 뒤 다시 만든다.</td></tr>
 <tr><td><b>백업에서 복원</b>이 거절된다.</td><td>복원한 상태도 검증을 돈다 — 그 사이에 다른 파일이 바뀌어 짝이 맞지 않는 것이다. 더 최근 백업부터 차례로 시도하거나, 짝이 되는 파일을 같이 되돌린다(항목 하나가 이미 묶음이다).</td></tr>
-<tr><td><b>하루를 그릴 수 없다</b> 가 나온다.</td><td>그 직업의 하루 일과를 찾지 못했다(V7). 검증·진단 화면의 링크를 따라가면 그 직업의 하루 일과 탭으로 간다.</td></tr>
+<tr><td><b>하루를 그릴 수 없다</b> 가 나온다.</td><td>그 직업의 하루 일과를 찾지 못했다(V7). 진단 화면의 링크를 따라가면 그 직업의 하루 일과 탭으로 간다.</td></tr>
 <tr><td>재배분 안이 <b>전부 ✗</b> 다.</td><td>그만큼 뗄 재원이 없다. 인구를 줄이거나 닮은 직업을 바꾼다 — 같은 계열 안은 그 계열의 총량이 모자라면 만들어지지 않는다.</td></tr>
 <tr><td>저장 버튼이 눌리지 않는다.</td><td>셋 중 하나다 — (1) <b>읽기 전용</b>으로 떴다(위쪽 배지), (2) 바꾼 것이 없다, (3) 초안이 컴파일되지 않는다(그 이유가 폼 위에 나온다).</td></tr>
 <tr><td><b>밖에서 파일이 바뀌었다</b> 배너 / 저장이 거절된다.</td><td>다른 탭 · VS Code · 생성기가 같은 파일을 고쳤다. 위쪽 <span class="ui">새로고침</span> 으로 다시 읽으면 편집 화면이 새 값을 보여 준다.</td></tr>

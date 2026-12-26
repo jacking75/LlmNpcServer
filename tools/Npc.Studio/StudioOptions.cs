@@ -1,3 +1,5 @@
+using Npc.Studio.Services;
+
 namespace Npc.Studio;
 
 /// <summary>기동 인자가 잘못됐다 (H26). 도움말을 찍고 멈춘다.</summary>
@@ -26,12 +28,15 @@ public sealed class StudioArgumentException : Exception
 }
 
 /// <summary>Studio 실행 옵션.</summary>
-/// <param name="MasterData">마스터데이터 경로.</param>
+/// <param name="MasterData">처음에 여는 마스터데이터 경로.</param>
 /// <param name="Bind">바인드 주소.</param>
 /// <param name="Port">포트.</param>
 /// <param name="ReadOnly">읽기 전용인가.</param>
 public sealed record StudioOptions(string MasterData, string Bind, int Port, bool ReadOnly)
 {
+    /// <summary>세계 폴더. 비면 v1 마스터데이터를 직접 연다.</summary>
+    public string World { get; init; } = string.Empty;
+
     /// <summary>미리 구운 플랜 경로 (T27). 없으면 상황별 탭을 숨긴다.</summary>
     public string PlanStore { get; init; } = string.Empty;
 
@@ -53,6 +58,33 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
     /// </summary>
     public string FellBackFrom { get; init; } = string.Empty;
 
+    /// <summary>
+    /// 매뉴얼을 읽을 <c>docs/</c>. 연 마스터데이터의 옆을 먼저 보고, 없으면 실행 파일의 위를 훑는다.
+    /// 둘 다 없으면 null 이고 화면은 매뉴얼 링크를 감춘다.
+    /// </summary>
+    public string? DocsFolder()
+    {
+        const string Manual = "npc_studio_manual.html";
+        string beside = Path.GetFullPath(Path.Combine(MasterData, "..", "docs"));
+
+        if (File.Exists(Path.Combine(beside, Manual)))
+        {
+            return beside;
+        }
+
+        for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            string docs = Path.Combine(folder.FullName, "docs");
+
+            if (File.Exists(Path.Combine(docs, Manual)))
+            {
+                return docs;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>루프백이 아닌 주소에 열려 있는가 (H26). 편집 모드면 경고한다.</summary>
     public bool IsPublic => Bind is not ("127.0.0.1" or "localhost" or "::1");
 
@@ -61,7 +93,8 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
         """
         NPC Studio — NPC 정의를 읽고 · 예측하고 · 만든다.
 
-          --masterdata <경로>    마스터데이터 폴더 (기본 ./masterdata)
+          --world      <폴더>    세계 폴더(world.json). 비어 있는 폴더면 시작 화면에서 새로 만든다
+          --masterdata <경로>    마스터데이터 폴더를 직접 연다 (기본 ./masterdata). --world 와 같이 쓰지 않는다
           --planstore  <경로>    미리 구운 계획 폴더 (기본 ./planstore). 없으면 상황별 탭을 숨긴다
           --server     <주소>    실행 중인 NPC 서버 (http://127.0.0.1:25055). 라이브 관찰에 쓴다
           --token      <값>      대시보드 토큰
@@ -84,8 +117,9 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        string masterData = "./masterdata";
-        string planStore = "./planstore";
+        string? masterData = null;
+        string? planStore = null;
+        string? world = null;
         string bind = "127.0.0.1";
         string server = string.Empty;
         string token = string.Empty;
@@ -97,6 +131,9 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
         {
             switch (args[i])
             {
+                case "--world":
+                    world = Path.GetFullPath(Value(args, ref i));
+                    break;
                 case "--masterdata":
                     masterData = Value(args, ref i);
                     break;
@@ -134,7 +171,31 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
             }
         }
 
-        (string resolved, string fellBackFrom) = ResolveMasterData(masterData);
+        if (world is not null)
+        {
+            if (masterData is not null || planStore is not null)
+            {
+                throw new StudioArgumentException("--world 를 주면 마스터데이터와 플랜은 그 세계의 것이다. --masterdata · --planstore 를 같이 줄 수 없다.");
+            }
+
+            if (File.Exists(world))
+            {
+                throw new StudioArgumentException($"--world 는 폴더다: {world}");
+            }
+
+            StudioSource source = StudioSource.OfWorld(world);
+
+            return new StudioOptions(source.MasterData, bind, port, readOnly)
+            {
+                World = world,
+                PlanStore = source.PlanStore,
+                Server = server,
+                Token = token,
+                BackupRoot = backupRoot,
+            };
+        }
+
+        (string resolved, string fellBackFrom) = ResolveMasterData(masterData ?? "./masterdata");
 
         if (!Directory.Exists(resolved))
         {
@@ -143,7 +204,7 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
 
         return new StudioOptions(resolved, bind, port, readOnly)
         {
-            PlanStore = Path.GetFullPath(planStore, Path.GetDirectoryName(resolved) ?? Environment.CurrentDirectory),
+            PlanStore = Path.GetFullPath(planStore ?? "./planstore", Path.GetDirectoryName(resolved) ?? Environment.CurrentDirectory),
             Server = server,
             Token = token,
             BackupRoot = backupRoot,

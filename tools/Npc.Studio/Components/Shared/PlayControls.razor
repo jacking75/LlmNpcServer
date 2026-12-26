@@ -1,0 +1,127 @@
+@* 세계를 띄우고 멈춘다. `npc world run` 과 같은 실행이다. *@
+@implements IDisposable
+@inject StudioSession Session
+@inject StudioServer Server
+@inject StudioWorld World
+@inject LiveClient Client
+@inject StudioOptions Options
+
+<div class="facts">
+    <div class="fact">
+        <h3>실행</h3>
+        @if (Server.Phase == PlayPhase.Stopped)
+        {
+            <div class="inline-row">
+                <label>얼마나
+                    <select @bind="_play.Days">
+                        <option value="0">멈출 때까지</option>
+                        <option value="1">하루</option>
+                        <option value="7">이레</option>
+                    </select>
+                </label>
+                <label>배속
+                    <select @bind="Scale">
+                        <option value="0">@(Manifest is null ? "세계가 정한 대로" : $"세계가 정한 {Manifest.TimeScale}배")</option>
+                        <option value="60">60배 (하루 24분)</option>
+                        <option value="600">600배 (하루 2분 24초)</option>
+                        <option value="3600">3600배 (하루 24초)</option>
+                    </select>
+                </label>
+                <label>시드 <input type="number" min="0" @bind="_play.Seed" placeholder="@(Manifest?.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture))" /></label>
+                <label>LLM
+                    <select @bind="_play.Tier">
+                        <option value="none">부르지 않는다</option>
+                        <option value="t1">로컬 모델 (T1)</option>
+                        <option value="t2">외부 모델 (T2) · 비용 발생</option>
+                        <option value="all">둘 다 · 비용 발생</option>
+                    </select>
+                </label>
+                <button class="primary" @onclick="Start" disabled="@(_busy || Options.ReadOnly || Elsewhere)">▶ 플레이</button>
+            </div>
+            @if (_play.Tier is "t2" or "all")
+            {
+                <p class="warn-mark">
+                    외부 모델을 부르면 비용이 든다. 상황을 전부 새로 만들게 하면 @Cost.PlanBuckets 건, 어림 $@Cost.EstimatedUsd.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) 이다
+                    (@Cost.Basis). 하루 토큰 상한에 닿으면 로컬 모델로 낮추고, 그것도 안 되면 하루 일과로 돈다. 키는 환경변수에서 읽는다.
+                </p>
+            }
+            @if (Elsewhere)
+            {
+                <p class="related">터미널에서 띄운 서버가 돌고 있다. 아래에서 지켜볼 수 있고, 멈추는 것은 띄운 곳에서 한다.</p>
+            }
+        }
+        else
+        {
+            <p>
+                <span class="@(Server.Phase == PlayPhase.Running ? "ok-mark" : "warn-mark")">●</span>
+                @(Server.Phase switch
+                {
+                    PlayPhase.Starting => "띄우는 중이다.",
+                    PlayPhase.Stopping => "하던 일을 마치고 멈추는 중이다.",
+                    _ => "돌고 있다.",
+                })
+                @if (Server.Url is { } url)
+                {
+                    <a href="@(url + "/dashboard")" target="_blank">서버 대시보드</a>
+                }
+            </p>
+            <button class="secondary" @onclick="Stop" disabled="@(Server.Phase == PlayPhase.Stopping)">■ 멈춤</button>
+        }
+
+        @if (Server.Failure.Length > 0)
+        {
+            <p class="bad-mark">@Server.Failure</p>
+        }
+        <WorldIssues Items="_problems" />
+
+        @if (!Server.Output.IsEmpty)
+        {
+            <details open="@(Server.Failure.Length > 0)">
+                <summary>서버 출력</summary>
+                <pre class="server-output">@string.Join('\n', Server.Output)</pre>
+            </details>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>띄우거나 끝나서 화면을 다시 그려야 한다.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private readonly StudioPlayOptions _play = new();
+    private ImmutableArray<WorldDiagnostic> _problems = [];
+    private bool _busy;
+
+    private int Scale
+    {
+        get => _play.TimeScale ?? 0;
+        set => _play.TimeScale = value == 0 ? null : value;
+    }
+
+    private WorldManifest? Manifest => World.State().Manifest;
+
+    /// <summary>Studio 가 띄우지 않은 서버가 이 세계를 돌리고 있는가.</summary>
+    [Parameter] public bool Elsewhere { get; set; }
+
+    private PlanCost Cost => PlanCost.Of((Manifest?.Plans.Fallback ?? 0) * WorldCompiler.BucketsPerProfession);
+
+    protected override void OnInitialized() => Server.Changed += OnServerChanged;
+
+    private async Task Start()
+    {
+        _busy = true;
+        await Session.TryAsync(async () => _problems = await Task.Run(() => Server.Start(_play)), "실행");
+        _busy = false;
+    }
+
+    private async Task Stop() => await Session.TryAsync(Server.StopAsync, "멈춤");
+
+    private void OnServerChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await Changed.InvokeAsync();
+    });
+
+    /// <summary>이벤트를 놓는다. 서버는 계속 돈다 — 화면을 옮겨도 멈추지 않는다.</summary>
+    public void Dispose() => Server.Changed -= OnServerChanged;
+}

@@ -104,7 +104,7 @@
                     StudioArchetype pick = archetype;
                     bool on = _allowed.Contains(archetype.Id, StringComparer.Ordinal);
                     <span class="chip @(on ? "on" : "off")">
-                        <label><input type="checkbox" checked="@on" @onchange="e => ToggleArchetype(pick.Id, e)" /> @Lexicon.Archetype(archetype.Id)</label>
+                        <label><input type="checkbox" checked="@on" @onchange="e => ToggleArchetype(pick.Id, e)" /> @Session.ArchetypeName(archetype.Id)</label>
                     </span>
                 }
             </div>

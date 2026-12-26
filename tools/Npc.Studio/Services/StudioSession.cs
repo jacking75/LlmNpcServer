@@ -202,7 +202,7 @@ public sealed class StudioSession : IDisposable
             _lint = _workspace.WithData<ImmutableArray<StudioLintRow>>((data, instances) =>
             [
                 .. data.Archetypes.Archetypes.Select(def => new StudioLintRow(
-                    def.Id, Lexicon.Archetype(def.Id), ArchetypeLint.Run(data, def, instances))),
+                    def.Id, ArchetypeName(def.Id), ArchetypeLint.Run(data, def, instances, _workspace.PopulationOf(instances)))),
             ]);
             _lintLoaded = true;
             Changed?.Invoke();
@@ -210,6 +210,11 @@ public sealed class StudioSession : IDisposable
 
         return _lint;
     }
+
+    /// <summary>직업의 표시 이름. 세계 선언이 지은 이름이 사전보다 먼저다.</summary>
+    /// <param name="id">직업 id.</param>
+    public string ArchetypeName(string id) =>
+        Catalog.Archetypes.FirstOrDefault(a => a.Id == id)?.Name ?? Lexicon.Archetype(id);
 
     /// <summary>NPC 명단. 처음 부를 때만 읽는다.</summary>
     public ImmutableArray<StudioNpcSummary> Npcs()
@@ -359,6 +364,12 @@ public sealed class StudioSession : IDisposable
 
         if (string.Equals(now, Directory, StringComparison.OrdinalIgnoreCase))
         {
+            if (_workspace.Source.Generated)
+            {
+                // 세계를 다시 만들었다. 폴더는 같고 내용이 다르다.
+                Reload();
+            }
+
             return;
         }
 

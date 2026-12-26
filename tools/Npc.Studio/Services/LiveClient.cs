@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using Npc.WorldSpec.Runs;
 
 namespace Npc.Studio.Services;
 
@@ -34,6 +36,28 @@ public sealed record LiveNpc(
 /// <param name="Npcs">받은 NPC.</param>
 public sealed record LiveSnapshot(bool Connected, string Message, ImmutableArray<LiveNpc> Npcs);
 
+/// <summary>서버의 형편 (<c>/status</c> · <c>/metrics</c>). 읽지 못한 칸은 null 이다 — 0 과 다르다.</summary>
+/// <param name="Day">게임 날.</param>
+/// <param name="Hour">게임 시각.</param>
+/// <param name="Tick">틱.</param>
+/// <param name="Tier">LLM 티어.</param>
+/// <param name="LlmCalls">LLM 호출 수.</param>
+/// <param name="CostUsd">쓴 비용(제공사 단가 기준).</param>
+/// <param name="Downgrades">토큰 상한에 걸려 낮춘 횟수.</param>
+/// <param name="Rejections">토큰 상한에 걸려 거절한 횟수.</param>
+/// <param name="CacheHitRate">구운 플랜을 찾은 비율.</param>
+/// <param name="QueueDepth">재계획 대기.</param>
+/// <param name="P99Ms">틱 p99.</param>
+/// <param name="P50Ms">틱 p50.</param>
+/// <param name="Timeouts">응답이 없어 스스로 끝낸 행동.</param>
+/// <param name="Interrupts">돌발 반응.</param>
+/// <param name="EventGaps">놓친 이벤트.</param>
+/// <param name="LinkState">게임서버와의 연결.</param>
+public sealed record LiveHealth(
+    int? Day, int? Hour, long? Tick, string? Tier, long? LlmCalls, double? CostUsd, long? Downgrades, long? Rejections,
+    double? CacheHitRate, int? QueueDepth, double? P99Ms, double? P50Ms, long? Timeouts, long? Interrupts, long? EventGaps,
+    string? LinkState);
+
 /// <summary>
 /// 실행 중인 NPC 서버를 본다 (T28).
 ///
@@ -48,37 +72,113 @@ public sealed class LiveClient(StudioOptions options) : IDisposable
 {
     private readonly HttpClient _http = Create(options);
 
-    /// <summary>서버 주소. 비면 이 화면을 쓰지 않는다.</summary>
-    public string Server => options.Server;
+    /// <summary>
+    /// 서버 주소. <c>--server</c> 로 준 것이 먼저고, 없으면 이 세계를 돌리고 있는 서버가 적어 둔 것이다 —
+    /// 터미널의 <c>npc world run</c> 이 띄웠어도 보인다.
+    /// </summary>
+    public string Server => options.Server.Length > 0
+        ? options.Server
+        : options.World.Length > 0 ? LiveServer.Read(options.World)?.Url ?? string.Empty : string.Empty;
 
     /// <summary>
     /// 서버가 쓸 수 있게 설정돼 있는가 (H08).
     ///
     /// <b>주소를 여기서 검사한다</b> — <c>--server localhost:1</c> 처럼 스킴이 없으면
-    /// <c>HttpClient</c> 생성자가 던지고, 그 예외가 관찰 루프 안에서 나면 회로가 죽는다.
+    /// 요청이 던지고, 그 예외가 관찰 루프 안에서 나면 회로가 죽는다.
     /// </summary>
-    public bool Configured => _http.BaseAddress is not null;
+    public bool Configured => AddressOf(Server) is not null;
 
     /// <summary>주소가 왜 쓸 수 없는가. 쓸 수 있으면 빈 문자열.</summary>
-    public string ConfigProblem =>
-        options.Server.Length == 0
-            ? "서버 주소가 없다 — `--server http://127.0.0.1:<port>` 로 준다."
-            : _http.BaseAddress is null
-                ? $"서버 주소가 잘못됐다: `{options.Server}` — `http://` 나 `https://` 로 시작해야 한다."
-                : string.Empty;
+    public string ConfigProblem
+    {
+        get
+        {
+            string server = Server;
+
+            if (server.Length > 0)
+            {
+                return AddressOf(server) is null
+                    ? $"서버 주소가 잘못됐다: `{server}` — `http://` 나 `https://` 로 시작해야 한다."
+                    : string.Empty;
+            }
+
+            return options.World.Length > 0
+                ? "이 세계를 돌리는 서버가 없다."
+                : "서버 주소가 없다 — `--server http://127.0.0.1:<port>` 로 준다.";
+        }
+    }
+
+    /// <summary>서버의 형편. 붙지 못하면 null.</summary>
+    /// <param name="token">취소 토큰.</param>
+    public async Task<LiveHealth?> HealthAsync(CancellationToken token = default)
+    {
+        if (await AskAsync("status", token).ConfigureAwait(false) is not { } status)
+        {
+            return null;
+        }
+
+        JsonNode? metrics = await AskAsync("metrics", token).ConfigureAwait(false);
+
+        return new LiveHealth(
+            Value<int>(status["gameDay"]),
+            Value<int>(status["gameHour"]),
+            Value<long>(status["tick"]),
+            (string?)status["tier"],
+            Value<long>(status["llmCalls"]),
+            Value<double>(metrics?["cost"]?["costUsd"]),
+            Value<long>(metrics?["cost"]?["downgrades"]),
+            Value<long>(metrics?["cost"]?["rejections"]),
+            Value<double>(metrics?["cache"]?["hitRate"]),
+            Value<int>(metrics?["replan"]?["queueDepth"]),
+            Value<double>(metrics?["tick"]?["p99Ms"]),
+            Value<double>(metrics?["tick"]?["p50Ms"]),
+            Value<long>(status["timeoutsSynthesized"]),
+            Value<long>(status["interruptsForced"]),
+            Value<long>(metrics?["link"]?["eventGaps"]),
+            (string?)status["linkState"]);
+    }
+
+    /// <summary>한 명의 지금 (<c>/npc/{id}</c>). 붙지 못하거나 없는 번호면 null.</summary>
+    /// <param name="id">NPC 번호.</param>
+    /// <param name="token">취소 토큰.</param>
+    public async Task<JsonNode?> NpcAsync(int id, CancellationToken token = default) =>
+        await AskAsync(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"npc/{id}"), token).ConfigureAwait(false)
+            is { } npc && (bool?)npc["found"] == true ? npc : null;
+
+    private async Task<JsonNode?> AskAsync(string route, CancellationToken token)
+    {
+        if (AddressOf(Server) is not { } address)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonNode.Parse(await _http.GetStringAsync(new Uri(address, route), token).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static T? Value<T>(JsonNode? node)
+        where T : struct => node is JsonValue value && value.TryGetValue(out T number) ? number : null;
 
     /// <summary>지금 NPC 목록을 받아 온다.</summary>
     /// <param name="token">취소 토큰.</param>
     public async Task<LiveSnapshot> SnapshotAsync(CancellationToken token = default)
     {
-        if (!Configured)
+        string server = Server;
+
+        if (AddressOf(server) is not { } address)
         {
             return new LiveSnapshot(false, ConfigProblem, []);
         }
 
         try
         {
-            using HttpResponseMessage response = await _http.GetAsync(new Uri("npcs", UriKind.Relative), token)
+            using HttpResponseMessage response = await _http.GetAsync(new Uri(address, "npcs"), token)
                 .ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
@@ -95,13 +195,13 @@ public sealed class LiveClient(StudioOptions options) : IDisposable
 
             string body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
 
-            return new LiveSnapshot(true, $"{options.Server} 에 붙어 있다.", Parse(body));
+            return new LiveSnapshot(true, $"{server} 에 붙어 있다.", Parse(body));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
             or JsonException or InvalidOperationException or OperationCanceledException)
         {
             return new LiveSnapshot(
-                false, $"서버 {options.Server} 에 연결할 수 없다 — 떠 있는지 · 포트가 맞는지 본다.", []);
+                false, $"서버 {server} 에 연결할 수 없다 — 떠 있는지 · 포트가 맞는지 본다.", []);
         }
     }
 
@@ -145,17 +245,17 @@ public sealed class LiveClient(StudioOptions options) : IDisposable
         return list.ToImmutable();
     }
 
+    /// <summary>스킴 없는 주소(<c>localhost:1</c>)는 절대 URI 가 아니다 — 던지지 않고 null 이다.</summary>
+    private static Uri? AddressOf(string server) =>
+        server.Length > 0
+        && Uri.TryCreate(server.TrimEnd('/') + "/", UriKind.Absolute, out Uri? address)
+        && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps)
+            ? address
+            : null;
+
     private static HttpClient Create(StudioOptions options)
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
-
-        // 스킴 없는 주소(`localhost:1`)는 절대 URI 가 아니다 — 던지지 않고 "설정 안 됨" 으로 둔다.
-        if (options.Server.Length > 0
-            && Uri.TryCreate(options.Server.TrimEnd('/') + "/", UriKind.Absolute, out Uri? baseAddress)
-            && (baseAddress.Scheme == Uri.UriSchemeHttp || baseAddress.Scheme == Uri.UriSchemeHttps))
-        {
-            http.BaseAddress = baseAddress;
-        }
 
         if (options.Token.Length > 0)
         {

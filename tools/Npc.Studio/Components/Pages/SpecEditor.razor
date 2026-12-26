@@ -1,0 +1,262 @@
+@page "/world"
+@implements IDisposable
+@inject StudioSession Session
+@inject StudioWorld World
+@inject StudioOptions Options
+@inject IJSRuntime Js
+
+<PageTitle>세계 선언 · NPC Studio</PageTitle>
+
+<Breadcrumb Trail="Crumbs" />
+
+@if (!World.Active)
+{
+    <section class="empty-state">
+        <div class="empty-icon">◇</div>
+        <h1>세계 폴더를 열지 않았다</h1>
+        <p>지금은 마스터데이터를 직접 고치는 중이다. 세계 선언은 <code>--world &lt;폴더&gt;</code> 로 띄우면 연다.</p>
+    </section>
+}
+else if (_spec is null)
+{
+    <section class="empty-state">
+        <div class="empty-icon">◇</div>
+        <h1>선언이 없다</h1>
+        <p>@(_error.Length > 0 ? _error : "이 폴더에는 아직 세계가 없다.") <a href="/">시작 화면</a>에서 만든다.</p>
+    </section>
+}
+else
+{
+    <section class="panel editor-panel">
+        <div class="panel-head">
+            <div>
+                <small>WORLD</small>
+                <h1>@WorldFolder.SpecFile</h1>
+                <p class="page-lead">
+                    이 세계의 원천이다. 저장하면 끝까지 검사하고, 맞으면 서버가 읽는 파일까지 다시 만든다. 틀리면 아무것도 바뀌지 않는다.
+                </p>
+            </div>
+            <div class="button-row compact">
+                <button class="secondary" @onclick="Check" disabled="@_busy">검사</button>
+                <button class="primary" @onclick="Save" disabled="@(Options.ReadOnly || !Dirty || _busy)">@(_busy ? "만드는 중…" : "저장하고 만들기")</button>
+                <button class="secondary" @onclick="Reset" disabled="@(!Dirty)">초안 취소</button>
+            </div>
+        </div>
+
+        @if (World.State().Imported)
+        {
+            <div class="banner warn" style="margin:0 16px">
+                <span>v1 에서 들여온 세계다. 직업·장소는 이 파일이 아니라 <a href="/files">마스터데이터</a>에 있다.</span>
+            </div>
+        }
+
+        @if (_check is { } check)
+        {
+            <div class="facts">
+                <div class="fact">
+                    <h3 class="@(check.Ok ? "ok-mark" : "bad-mark")">@(check.Ok ? "✓ 맞다" : "✗ 이대로는 만들 수 없다")</h3>
+                    <WorldIssues Items="check.Diagnostics" />
+                    @if (check.Diff is not null)
+                    {
+                        <h4>@(_saved ? "이번에 달라진 것" : "저장하면 달라지는 것")</h4>
+                        <WorldDiffView Diff="check.Diff" />
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="spec-editor">
+            <nav class="spec-outline" aria-label="선언의 차례">
+                @foreach (IGrouping<string, SpecEntry> group in _outline.GroupBy(e => e.Kind))
+                {
+                    <details open="@(group.Key == "직업")">
+                        <summary>@group.Key @group.Count()</summary>
+                        @foreach (SpecEntry entry in group)
+                        {
+                            SpecEntry row = entry;
+                            <button class="outline-item" @onclick="() => GoTo(row.Line)">@entry.Name <small>@entry.Line</small></button>
+                        }
+                    </details>
+                }
+                @if (_outline.IsEmpty && !World.State().Imported)
+                {
+                    <p class="related">JSON 이나 구조가 틀려 차례를 만들지 못했다. 검사를 누르면 어디인지 나온다.</p>
+                }
+            </nav>
+            <textarea id="@EditorId" class="code-editor file-editor" spellcheck="false" aria-label="세계 선언 원문"
+                      value="@_text" @oninput="OnInput" disabled="@Options.ReadOnly"></textarea>
+        </div>
+    </section>
+
+    @if (!_backups.IsEmpty)
+    {
+        <section class="panel">
+            <div class="panel-head"><div><small>BACKUP</small><h2>저장하기 직전의 선언</h2><p class="page-lead">불러오면 초안이 된다. 저장해야 되돌아간다.</p></div></div>
+            <div class="facts">
+                <div class="fact">
+                    @foreach (string backup in _backups.Take(10))
+                    {
+                        string path = backup;
+                        <div class="fact-row">
+                            <span>@File.GetLastWriteTime(path).ToString("MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</span>
+                            <button class="secondary" @onclick="() => LoadBackup(path)" disabled="@Options.ReadOnly">초안으로 불러오기</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    /// <summary>갈 줄. 진단이 이 주소로 보낸다.</summary>
+    [SupplyParameterFromQuery] public int? Line { get; set; }
+
+    [CascadingParameter] public StudioLayout? Layout { get; set; }
+
+    private const string EditorId = "world-spec";
+
+    private static readonly (string Label, string Url)[] Crumbs = [("시작", "/"), ("세계 선언", "")];
+
+    private StudioSpec? _spec;
+    private StudioSpecCheck? _check;
+    private ImmutableArray<SpecEntry> _outline = [];
+    private ImmutableArray<string> _backups = [];
+    private string _text = string.Empty;
+    private string _error = string.Empty;
+    private int? _shownLine;
+    private bool _busy;
+    private bool _saved;
+
+    private bool Dirty => _spec is not null && !string.Equals(_text, _spec.Text, StringComparison.Ordinal);
+
+    protected override void OnInitialized()
+    {
+        Layout?.SetHelp(Help);
+        Session.RegisterDirty(this, () => Dirty, "세계 선언");
+
+        if (World.Active)
+        {
+            Read();
+        }
+    }
+
+    /// <summary>진단이 가리킨 줄로 간다. 그린 뒤라야 편집기가 있다.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        Session.SyncDirty();
+
+        if (Line is { } line && line != _shownLine)
+        {
+            _shownLine = line;
+            await GoTo(line);
+        }
+    }
+
+    private void Read()
+    {
+        try
+        {
+            _spec = World.Load();
+            _text = _spec.Text;
+            _outline = StudioWorld.Outline(_text);
+            _backups = World.Backups();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _error = ex is FileNotFoundException or DirectoryNotFoundException ? string.Empty : StudioErrors.Humanize(ex, "읽기");
+        }
+    }
+
+    private void OnInput(ChangeEventArgs args)
+    {
+        // 브라우저는 줄 끝을 \n 으로 준다. 파일이 \r\n 이면 그대로 두면 손대지 않은 줄까지 바뀐다.
+        string text = (args.Value?.ToString() ?? string.Empty).ReplaceLineEndings("\n");
+        _text = _spec!.Text.Contains("\r\n", StringComparison.Ordinal) ? text.ReplaceLineEndings("\r\n") : text;
+        _saved = false;
+    }
+
+    private async Task Check() => await Work(() =>
+    {
+        _check = World.Check(_text);
+        _outline = StudioWorld.Outline(_text);
+    }, "검사");
+
+    private async Task Save()
+    {
+        if (_busy || _spec is not { } spec)
+        {
+            return;
+        }
+
+        await Work(() => _check = World.Check(_text), "검사");
+
+        if (_check is not { Ok: true } check)
+        {
+            Session.Notify("선언이 틀려서 저장하지 않았다.", true);
+            return;
+        }
+
+        // 게임이 번호를 저장해 두었으면 되돌리기 어렵다. 바뀌는 것이 있을 때만 묻는다.
+        if (check.Diff is { Renumbered.IsEmpty: false } diff && Layout is { } layout
+            && !await layout.ConfirmAsync(
+                "NPC 번호가 바뀐다",
+                [
+                    $"{diff.Renumbered.Length}명의 번호가 바뀐다. 예: {diff.Renumbered[0].Name} {diff.Renumbered[0].From} → {diff.Renumbered[0].To}",
+                    "게임이 번호를 저장해 두었으면 이름으로 옮겨야 한다.",
+                    "저장하기 직전의 선언은 백업에 남는다.",
+                ],
+                "저장하고 만들기"))
+        {
+            return;
+        }
+
+        await Work(() =>
+        {
+            _check = World.Save(_text, spec.Sha256);
+
+            if (_check.Ok)
+            {
+                Read();
+                Session.Reload();
+                _saved = true;
+                Session.Notify("저장하고 만들었다. 돌고 있는 서버는 다시 띄워야 새 선언을 읽는다.");
+            }
+        }, "저장");
+    }
+
+    private void Reset()
+    {
+        _text = _spec!.Text;
+        _check = null;
+    }
+
+    private void LoadBackup(string path) => Session.Try(
+        () =>
+        {
+            _text = File.ReadAllText(path);
+            _outline = StudioWorld.Outline(_text);
+            _check = null;
+        },
+        "불러오기");
+
+    private async Task GoTo(int line) => await Js.InvokeVoidAsync("studio.goToLine", EditorId, line);
+
+    private async Task Work(Action action, string what)
+    {
+        _busy = true;
+        StateHasChanged();
+        await Task.Yield();
+        await Session.TryAsync(() => InvokeAsync(action), what);
+        _busy = false;
+    }
+
+    /// <summary>초안 등록을 놓는다.</summary>
+    public void Dispose() => Session.Unregister(this);
+
+    private RenderFragment Help => @<div>
+        <p><strong>고치는 파일은 이것 하나다.</strong> 서버가 읽는 마스터데이터는 여기서 만들어지고, 손으로 고치면 다음에 만들 때 사라진다.</p>
+        <p>왼쪽 차례를 누르면 그 자리로 간다. <strong>검사</strong>는 아무것도 쓰지 않는다.</p>
+        <p>같은 일을 터미널에서는 <code>npc world validate</code> · <code>diff</code> · <code>build</code> 가 한다.</p>
+    </div>;
+}

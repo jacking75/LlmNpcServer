@@ -1,10 +1,61 @@
 @page "/issues"
 @inject StudioSession Session
+@inject StudioWorld World
+@inject LiveClient Client
 
-<PageTitle>검증·진단 · NPC Studio</PageTitle>
+<PageTitle>진단 · NPC Studio</PageTitle>
 
 <Breadcrumb Trail="Crumbs" />
 
+@if (World.Active)
+{
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <small>WORLD</small>
+                <h1>@(State.Phase switch
+                {
+                    WorldPhase.Current => "세계 선언에 문제가 없다",
+                    WorldPhase.Stale => "선언은 맞는데 아직 만들지 않았다",
+                    WorldPhase.Empty => "아직 세계가 없다",
+                    _ => $"세계 선언에 고칠 것이 {State.Diagnostics.Length}건 있다",
+                })</h1>
+                <p class="page-lead">
+                    <strong>세계 선언이 만들 수 있는 것인가</strong>를 본다. 터미널의 <code>npc world validate</code> 와 같은 답이다.
+                </p>
+            </div>
+            <button class="secondary" @onclick="World.Forget">다시 보기</button>
+        </div>
+        <div style="padding:0 16px 16px">
+            @if (State.Phase is WorldPhase.Stale or WorldPhase.Empty)
+            {
+                <p><a href="/">시작 화면</a>에서 만든다.</p>
+            }
+            <WorldIssues Items="State.Diagnostics" />
+            @if (!State.Diagnostics.IsEmpty)
+            {
+                <details>
+                    <summary>JSON</summary>
+                    <pre class="server-output">@Json</pre>
+                </details>
+            }
+        </div>
+    </section>
+}
+
+@if (_health is not null)
+{
+    <section class="panel">
+        <div class="panel-head">
+            <div><small>RUNTIME</small><h2>돌고 있는 서버</h2><p class="page-lead">@Client.Server 에서 방금 읽었다. 계속 지켜보려면 <a href="/live">플레이</a>로 간다.</p></div>
+            <button class="secondary" @onclick="ReadHealth">다시 읽기</button>
+        </div>
+        <div class="facts"><LiveHealthFacts Health="_health" /></div>
+    </section>
+}
+
+@if (!Session.Catalog.IsBlocked)
+{
 <section class="panel">
     <div class="panel-head">
         <div>
@@ -56,14 +107,25 @@
         </div>
     }
 </section>
+}
 
 @code {
     [CascadingParameter] public StudioLayout? Layout { get; set; }
 
-    private static readonly (string Label, string Url)[] Crumbs = [("시작", "/"), ("검증·진단", "")];
+    private static readonly (string Label, string Url)[] Crumbs = [("시작", "/"), ("진단", "")];
 
     private ImmutableArray<StudioLintRow> _lint;
+    private LiveHealth? _health;
     private bool _busy;
+
+    private StudioWorldState State => World.State();
+
+    /// <summary>에이전트나 이슈에 붙일 모양. 명령줄의 <c>--json</c> 과 같다.</summary>
+    private string Json => WorldEnvelope.Render("validate", State.Phase != WorldPhase.Invalid, State.Diagnostics);
+
+    protected override Task OnInitializedAsync() => ReadHealth();
+
+    private async Task ReadHealth() => _health = await Client.HealthAsync();
 
     protected override void OnInitialized()
     {
@@ -87,7 +149,7 @@
     }
 
     private RenderFragment Help => @<div>
-        <p><strong>검증</strong>과 <strong>진단</strong>은 다른 것이다.</p>
+        <p>세 가지를 본다: 세계 선언이 만들 수 있는 것인가, 서버가 뜨는가, 떠도 이상하지 않은가.</p>
         <ul>
             <li>검증 — 통과하지 못하면 <strong>서버가 뜨지 않는다</strong>.</li>
             <li>진단(L1~L10) — 뜨긴 뜨는데 <strong>이상할 수 있다</strong>. 판단은 사람이 한다.</li>

@@ -1,0 +1,27 @@
+@* 선언에서 만든 화면이다. 고칠 자리를 한 번에 데려다준다. *@
+@inject StudioWorkspace Workspace
+@inject StudioWorld World
+
+@if (Workspace.Source.Generated)
+{
+    <div class="banner" style="margin:0 0 12px">
+        <span>@Text 여기서는 읽기만 한다.</span>
+        <a class="manual" href="@(_line > 0 ? $"/world?line={_line}" : "/world")">선언에서 고치기</a>
+    </div>
+}
+
+@code {
+    /// <summary>무엇이 어디서 정해지는가.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>갈래. 줄을 찾을 때 쓴다.</summary>
+    [Parameter] public string Kind { get; set; } = string.Empty;
+
+    /// <summary>id. 비면 선언의 처음으로 간다.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    private int _line;
+
+    protected override void OnParametersSet() =>
+        _line = Workspace.Source.Generated && !string.IsNullOrEmpty(Id) ? World.LineOf(Kind, Id) : 0;
+}

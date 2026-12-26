@@ -16,7 +16,7 @@ namespace Npc.Studio.Services;
 /// <summary>
 /// Studio의 파일 경계다. 화면은 JSON 파일을 직접 쓰지 않고 이 서비스를 통해 검증된 변경만 저장한다.
 /// </summary>
-public sealed class StudioWorkspace(StudioOptions options)
+public sealed class StudioWorkspace(StudioOptions options) : IDisposable
 {
     /// <summary>
     /// Studio 가 원문 편집을 허용하는 파일 (이름 오름차순). <b>생성물은 여기 없다.</b>
@@ -112,6 +112,16 @@ public sealed class StudioWorkspace(StudioOptions options)
         }
     }
 
+    /// <summary>감시를 끝낸다.</summary>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _watcher?.Dispose();
+            _watcher = null;
+        }
+    }
+
     private void OnFileEvent(object sender, FileSystemEventArgs e) => OnExternal(e.Name ?? string.Empty);
 
     private void OnExternal(string name)
@@ -138,7 +148,7 @@ public sealed class StudioWorkspace(StudioOptions options)
             }
         }
 
-        if (mine.Length > 0 && string.Equals(mine, Sha(path), StringComparison.Ordinal))
+        if (mine.Length > 0 && IsStill(path, mine))
         {
             // 우리가 쓴 그대로다. 밖의 편집이 아니다.
             return;
@@ -153,10 +163,62 @@ public sealed class StudioWorkspace(StudioOptions options)
     }
 
     /// <summary>
+    /// 파일이 그 지문 그대로인가. 누가 쓰는 중이라 읽지 못하면 아니라고 한다.
+    /// <b>감시자의 콜백에서 부르므로 던지지 않는다</b> — 받아 줄 곳이 없어 프로세스가 죽는다.
+    /// </summary>
+    private static bool IsStill(string path, string sha)
+    {
+        try
+        {
+            return string.Equals(sha, Sha(path), StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 지금 보고 있는 디렉터리 (T30). 원본이거나 연습장이다.
     /// <b><c>_gate</c> 안에서만 바꾼다</b> — 읽는 중에 바뀌면 절반은 원본, 절반은 연습장을 읽는다.
     /// </summary>
     private string _directory = options.MasterData;
+
+    private StudioSource _source = options.World.Length > 0
+        ? StudioSource.OfWorld(options.World)
+        : new StudioSource(options.MasterData, options.PlanStore, Generated: false);
+
+    /// <summary>원본. 세계 폴더를 새로 만들거나 들여오면 바뀐다.</summary>
+    public StudioSource Source
+    {
+        get { lock (_gate) { return _source; } }
+    }
+
+    /// <summary>원본을 (다시) 연다. 세계 선언에서 생성물을 새로 냈을 때도 부른다 — 읽어 둔 것이 낡았다.</summary>
+    /// <param name="source">읽을 곳.</param>
+    public void Open(StudioSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        lock (_gate)
+        {
+            _source = source;
+            _directory = source.MasterData;
+            _sandbox = string.Empty;
+            InvalidateCache();
+
+            if (source.Generated && Directory.Exists(source.MasterData))
+            {
+                // 방금 우리가 만든 것이다. 감시자가 "밖에서 바뀌었다" 고 하지 않게 한다.
+                foreach (string file in Directory.EnumerateFiles(source.MasterData, "*.json", SearchOption.AllDirectories))
+                {
+                    _written[Path.GetFullPath(file)] = Sha(file);
+                }
+            }
+        }
+
+        DirectoryChanged?.Invoke();
+    }
 
     /// <summary>연습장 이름. 원본을 보고 있으면 빈 문자열이다.</summary>
     private string _sandbox = string.Empty;
@@ -174,7 +236,7 @@ public sealed class StudioWorkspace(StudioOptions options)
     }
 
     /// <summary>원본 마스터데이터 경로. 연습장에서도 바뀌지 않는다.</summary>
-    public string OriginDirectory => options.MasterData;
+    public string OriginDirectory => Source.MasterData;
 
     /// <summary>
     /// 연습장을 연다 (T30). 원본을 통째로 복사하고 이후 저장은 전부 그 사본으로 간다.
@@ -284,7 +346,7 @@ public sealed class StudioWorkspace(StudioOptions options)
         string target = Path.Combine(folder, "masterdata");
 
         Directory.CreateDirectory(target);
-        CopyFrom(options.MasterData, target);
+        CopyFrom(_source.MasterData, target);
         WriteOriginLock(folder);
         File.WriteAllText(Path.Combine(folder, "name.txt"), name.Trim(), new UTF8Encoding(false));
 
@@ -342,7 +404,7 @@ public sealed class StudioWorkspace(StudioOptions options)
     {
         lock (_gate)
         {
-            _directory = options.MasterData;
+            _directory = _source.MasterData;
             _sandbox = string.Empty;
             InvalidateCache();
         }
@@ -369,7 +431,7 @@ public sealed class StudioWorkspace(StudioOptions options)
 
             string folder = Path.GetDirectoryName(_directory)!;
 
-            _directory = options.MasterData;
+            _directory = _source.MasterData;
             _sandbox = string.Empty;
             InvalidateCache();
 
@@ -443,7 +505,7 @@ public sealed class StudioWorkspace(StudioOptions options)
         foreach (string file in TransactionFiles(directory))
         {
             string mine = Path.Combine(directory, file);
-            string origin = Path.Combine(options.MasterData, file);
+            string origin = Path.Combine(_source.MasterData, file);
 
             bool hasMine = File.Exists(mine);
             bool hasOrigin = File.Exists(origin);
@@ -505,9 +567,9 @@ public sealed class StudioWorkspace(StudioOptions options)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (string file in TransactionFiles(options.MasterData))
+        foreach (string file in TransactionFiles(_source.MasterData))
         {
-            string path = Path.Combine(options.MasterData, file);
+            string path = Path.Combine(_source.MasterData, file);
 
             if (File.Exists(path))
             {
@@ -558,7 +620,7 @@ public sealed class StudioWorkspace(StudioOptions options)
 
             foreach ((string file, string sha) in locked.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             {
-                string origin = Path.Combine(options.MasterData, file);
+                string origin = Path.Combine(_source.MasterData, file);
 
                 if (!File.Exists(origin) || !string.Equals(Sha(origin), sha, StringComparison.Ordinal))
                 {
@@ -617,7 +679,7 @@ public sealed class StudioWorkspace(StudioOptions options)
             string sandbox = _directory;
             string name = _sandbox;
 
-            _directory = options.MasterData;
+            _directory = _source.MasterData;
             InvalidateCache();
 
             try
@@ -667,7 +729,7 @@ public sealed class StudioWorkspace(StudioOptions options)
     /// </summary>
     private string SandboxRoot()
     {
-        DirectoryInfo? directory = new(options.MasterData);
+        DirectoryInfo? directory = new(_source.MasterData);
 
         while (directory is not null)
         {
@@ -835,14 +897,17 @@ public sealed class StudioWorkspace(StudioOptions options)
                     a.Code.Value,
                     a.Description,
                     a.PopulationWeight,
-                    (int)Math.Round(a.PopulationWeight * ArchetypeCard.PopulationBase),
+                    (int)Math.Round(a.PopulationWeight * PopulationOf(Instances(data))),
                     a.WorkplacePoiType ?? "—",
-                    a.CombatCapable)),
+                    a.CombatCapable)
+                {
+                    Name = Lexicon.ArchetypeName(data, a.Id),
+                }),
             ];
 
             return new StudioCatalog(
                 _directory,
-                options.ReadOnly,
+                IsReadOnly,
                 archetypes,
                 instances,
                 issues)
@@ -865,7 +930,7 @@ public sealed class StudioWorkspace(StudioOptions options)
     /// 화면은 사유 종류를 보고 탈출구를 고른다 (H07).
     /// </summary>
     private StudioCatalog Blocked(Exception error) =>
-        new(_directory, options.ReadOnly, [], 0, [])
+        new(_directory, IsReadOnly, [], 0, [])
         {
             Blocked = StudioErrors.Humanize(error),
             BlockedDetail = error.Message,
@@ -920,7 +985,7 @@ public sealed class StudioWorkspace(StudioOptions options)
             string source = Read("archetypes.json");
             (int start, int end) = JsonSurgeon.ItemRange(source, "archetypes", "id", id);
 
-            return new StudioArchetypeDocument(id, source[start..end], ArchetypeCard.Render(data, id))
+            return new StudioArchetypeDocument(id, source[start..end], ArchetypeCard.Render(data, id, PopulationOf(Instances(data))))
             {
                 Stamp = StampLocked(["archetypes.json"]),
             };
@@ -958,6 +1023,7 @@ public sealed class StudioWorkspace(StudioOptions options)
             NpcInstanceTable instances = Instances(data)
                 ?? throw new InvalidDataException("NPC 명단(npc_instances.json)이 없다 — 다시 만든다.");
             HashSet<int> overridden = LoadOverrideIds();
+            var names = new NpcNames(instances, data);
             var result = ImmutableArray.CreateBuilder<StudioNpcSummary>(instances.Count);
 
             foreach (NpcInstanceDef npc in instances.Instances)
@@ -974,7 +1040,10 @@ public sealed class StudioWorkspace(StudioOptions options)
                     data.Pois[npc.Home].Id,
                     workplace,
                     faction,
-                    overridden.Contains(npc.Id)));
+                    overridden.Contains(npc.Id))
+                {
+                    Name = names.Of(npc.Id),
+                });
             }
 
             return result.ToImmutable();
@@ -1087,7 +1156,8 @@ public sealed class StudioWorkspace(StudioOptions options)
 
     private StudioArchetypeView BuildView(MasterDataSet data, ArchetypeDef def, NpcInstanceTable? instances)
     {
-        ArchetypeFacts facts = ArchetypeCard.Facts(data, def);
+        int population = PopulationOf(instances);
+        ArchetypeFacts facts = ArchetypeCard.Facts(data, def, population);
         CompiledPlan? fallback = facts.Fallback;
 
         ImmutableArray<StepTrace> trace = fallback is null
@@ -1105,8 +1175,16 @@ public sealed class StudioWorkspace(StudioOptions options)
             trace,
             loop,
             ByZone(data, def, instances, facts.Population),
-            ArchetypeLint.Run(data, def, instances));
+            ArchetypeLint.Run(data, def, instances, population));
     }
+
+    /// <summary>
+    /// 비율을 사람 수로 바꿀 때의 기준. 세계 선언은 수를 스스로 정하므로 명단의 수가 답이고,
+    /// v1 폴더는 부하 기준인 5,000 이다.
+    /// </summary>
+    /// <param name="instances">명단.</param>
+    internal int PopulationOf(NpcInstanceTable? instances) =>
+        _source.Generated && instances is { Count: > 0 } ? instances.Count : ArchetypeCard.PopulationBase;
 
     /// <summary>
     /// 지역별 인구 (T33). 명단이 있으면 세고, 없으면(새 직업) 일터 정원 비례로 예측한다.
@@ -1187,7 +1265,7 @@ public sealed class StudioWorkspace(StudioOptions options)
             }
 
             NpcInstanceDef npc = instances[index];
-            JsonObject root = JsonNode.Parse(Read(NpcInstanceTable.OverrideFileName))?.AsObject()
+            JsonObject root = JsonNode.Parse(ReadOverrides())?.AsObject()
                 ?? throw new InvalidDataException("npc_overrides.json을 읽지 못했다.");
             JsonArray overrides = root["overrides"]?.AsArray()
                 ?? throw new InvalidDataException("npc_overrides.json에 overrides 배열이 없다.");
@@ -1273,7 +1351,7 @@ public sealed class StudioWorkspace(StudioOptions options)
                 throw new InvalidDataException($"NPC {draft.Id}가 없다.");
             }
 
-            string source = Read(NpcInstanceTable.OverrideFileName);
+            string source = ReadOverrides();
             bool empty = draft.PatrolRoute.IsDefaultOrEmpty
                 && draft.AggroRadiusM is null
                 && string.IsNullOrWhiteSpace(draft.Faction)
@@ -2968,7 +3046,11 @@ public sealed class StudioWorkspace(StudioOptions options)
     /// <b>편집 대상 폴더마다 따로 둔다.</b> 한 곳에 모으면 연습장·다른 <c>masterdata/</c> 의
     /// 백업이 같은 목록에 섞이고, 되돌리기가 남의 파일을 덮어쓴다.
     /// </summary>
-    private string BackupRoot =>
+    private string BackupRoot => BackupFolderOf(_directory);
+
+    /// <summary>이 폴더의 백업을 두는 곳. 폴더마다 갈린다.</summary>
+    /// <param name="directory">원본 폴더.</param>
+    internal string BackupFolderOf(string directory) =>
         Path.Combine(
             options.BackupRoot.Length > 0
                 ? options.BackupRoot
@@ -2976,7 +3058,10 @@ public sealed class StudioWorkspace(StudioOptions options)
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "NpcStudio",
                     "backup"),
-            FolderKey(_directory));
+            FolderKey(directory));
+
+    /// <summary>세계 선언의 백업을 몇 개 남기는가.</summary>
+    internal const int WorldBackups = 30;
 
     /// <summary>백업 보존 기간(일). 지난 것은 저장할 때 지운다.</summary>
     public const int BackupDays = 30;
@@ -3312,7 +3397,16 @@ public sealed class StudioWorkspace(StudioOptions options)
         {
             throw new InvalidOperationException("읽기 전용 모드에서는 저장할 수 없다.");
         }
+
+        if (_source.Generated)
+        {
+            throw new InvalidOperationException(
+                "이 파일은 세계 선언에서 만든 것이다. 고쳐도 다음 빌드가 덮어쓴다 — `world.json` 을 고친다.");
+        }
     }
+
+    /// <summary>폼과 원문 편집을 잠그는가.</summary>
+    private bool IsReadOnly => options.ReadOnly || _source.Generated;
 
     private static void EnsureEditable(string fileName)
     {
@@ -3324,9 +3418,15 @@ public sealed class StudioWorkspace(StudioOptions options)
 
     private string Read(string fileName) => File.ReadAllText(Path.Combine(_directory, fileName));
 
+    /// <summary>개별 설정 원문. 파일이 없으면 설정이 하나도 없는 것이다 — 세계 선언에서 만든 폴더에는 이 파일이 없다.</summary>
+    private string ReadOverrides() =>
+        File.Exists(Path.Combine(_directory, NpcInstanceTable.OverrideFileName))
+            ? Read(NpcInstanceTable.OverrideFileName)
+            : """{ "overrides": [] }""";
+
     private HashSet<int> LoadOverrideIds()
     {
-        using JsonDocument document = JsonDocument.Parse(Read(NpcInstanceTable.OverrideFileName));
+        using JsonDocument document = JsonDocument.Parse(ReadOverrides());
         var ids = new HashSet<int>();
 
         if (document.RootElement.TryGetProperty("overrides", out JsonElement overrides))
@@ -3528,7 +3628,11 @@ public sealed record StudioArchetype(
     double Weight,
     int Population,
     string Workplace,
-    bool CombatCapable);
+    bool CombatCapable)
+{
+    /// <summary>표시 이름.</summary>
+    public string Name { get; init; } = string.Empty;
+}
 
 /// <summary>편집 대상과 설명 카드.</summary>
 public sealed record StudioArchetypeDocument(string Id, string Json, string Card)
@@ -3718,7 +3822,11 @@ public sealed record StudioNpcSummary(
     string Home,
     string Workplace,
     string Faction,
-    bool HasOverride);
+    bool HasOverride)
+{
+    /// <summary>사람용 이름 (<c>blacksmith_02</c>). 명령줄과 기록이 이 이름으로 부른다.</summary>
+    public string Name { get; init; } = string.Empty;
+}
 
 /// <summary>개별 NPC 오버라이드 편집 화면 데이터.</summary>
 public sealed record StudioNpcOverrideEditor(

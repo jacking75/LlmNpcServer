@@ -100,6 +100,18 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 코드 구간은 `W1xx` 구문 · `W2xx` 참조 · `W3xx` v1 의 선 · `W4xx` 의미 · `W5xx` 미지원 · `W6xx` 실행·산출물(서버를 못 찾음, 낡은 생성물, 회차 실패) · `W9xx` 컴파일러 결함이다. 사전의 원천은 `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` 이고 문서 `docs/v2/DIAGNOSTICS.md` 는 `npc world codes --out` 이 만드는 생성물이다. `npc world` 의 하위 명령은 `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄로 더한다.
 
+### 6.1 Studio 와 MCP
+
+Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. 판정을 새로 쓰지 않는다 — Studio 는 `Npc.WorldSpec` 을, MCP 는 `npc world … --json` 의 함수를 그대로 부른다. 도중에 난 예외를 진단 코드로 옮기는 것도 `DiagnosticBag.TryAdd` 한 곳이다.
+
+| 규칙 | 이유 |
+|---|---|
+| Studio 는 `world.json` 만 고친다. 생성물의 폼은 읽기 전용이다 | 다음 빌드가 덮어쓰므로 고친 것이 조용히 사라진다 |
+| Studio 의 저장은 초안 컴파일 → 백업 → 원자 교체 → 빌드다. 빌드가 안 되면 선언을 되돌린다. 읽은 뒤에 디스크가 바뀌었으면 거절한다 | 선언과 생성물이 어긋난 채로 남지 않는다 |
+| Studio 의 플레이는 `world run` 과 같은 `LiveRun` 이고 주소 파일(`state/server.json`)도 같다. 한 세계에 서버 하나다 | 터미널에서 띄운 서버를 Studio 가 보고, 그 반대도 된다 |
+| MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
+| MCP 는 서버 실행 파일과 출력 경로를 인자로 받지 않는다. `world_preview` 는 회차의 이름만 받는다 | 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓰는 길을 막는다 |
+
 ## 7. 결정 기록 (결정 D5)
 
 틱 루프는 고정 크기 구조체 링에 종류 · NPC · 틱 · 플랜 · 원인 코드 · 상관 ID 만 적고, 호스트가 루프 밖에서 비운다. 링이 없으면(기본) 비용이 0 이고, 있어도 `bytesPerTick` 은 0 이다. 링이 넘치면 덮어쓰고 **몇 건을 잃었는지** 기록에 남긴다.

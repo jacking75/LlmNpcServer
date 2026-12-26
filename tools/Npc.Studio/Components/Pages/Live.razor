@@ -1,33 +1,50 @@
 @page "/live"
 @implements IDisposable
+@inject StudioSession Session
 @inject LiveClient Client
-@inject StudioPlaces Places
+@inject StudioWorld World
+@inject StudioServer Server
 
-<PageTitle>라이브 관찰 · NPC Studio</PageTitle>
+<PageTitle>플레이 · NPC Studio</PageTitle>
 
 <section class="panel">
     <div class="panel-head">
         <div>
-            <small>LIVE</small>
-            <h1>실행 중인 서버</h1>
+            <small>PLAY</small>
+            <h1>돌리고 지켜본다</h1>
             <p class="page-lead">
                 예측은 <strong>기대 경로</strong>다. 실제를 같은 화면에 놓아야 "예측이 맞는가" 가 보인다.
-                여기는 <code>/npcs</code> 를 1초마다 읽는다.
+                서버의 상태를 1초마다 읽는다. 원본 세계에는 쓰지 않는다.
             </p>
         </div>
-        <div class="button-row compact">
-            <button class="primary" @onclick="Toggle" disabled="@(!Client.Configured)">@(_running ? "❚❚ 멈춤" : "▶ 관찰 시작")</button>
-        </div>
+        @if (!World.Active)
+        {
+            <div class="button-row compact">
+                <button class="primary" @onclick="Toggle" disabled="@(!Client.Configured)">@(_running ? "❚❚ 멈춤" : "▶ 관찰 시작")</button>
+            </div>
+        }
     </div>
+
+    @if (World.Active)
+    {
+        <PlayControls Changed="OnServerChanged" Elsewhere="@(Server.Phase == PlayPhase.Stopped && Client.Configured && _snapshot.Connected)" />
+    }
 
     @if (!Client.Configured)
     {
         <div class="empty-state">
             <div class="empty-icon">◇</div>
-            <h1>서버를 볼 수 없다</h1>
-            <p>@Client.ConfigProblem</p>
-            <p>Studio 를 <code>--server http://127.0.0.1:&lt;port&gt;</code> 로 띄우면 이 화면이 돈다.</p>
-            <p>토큰이 필요하면 <code>--token &lt;값&gt;</code> 도 준다 (A-06).</p>
+            <h2>지켜볼 서버가 없다</h2>
+            @if (World.Active)
+            {
+                <p>플레이를 누르거나, 터미널에서 <code>npc world run</code> 으로 띄우면 여기에 나온다.</p>
+            }
+            else
+            {
+                <p>@Client.ConfigProblem</p>
+                <p>Studio 를 <code>--server http://127.0.0.1:&lt;port&gt;</code> 로 띄우면 이 화면이 돈다. 여기서 직접 띄우려면 <code>--world &lt;폴더&gt;</code> 로 세계를 연다.</p>
+                <p>토큰이 필요하면 <code>--token &lt;값&gt;</code> 도 준다 (A-06).</p>
+            }
         </div>
     }
     else
@@ -38,6 +55,8 @@
                 <p class="@(_snapshot.Connected ? "ok-mark" : "bad-mark")">@_snapshot.Message</p>
                 <p>받은 NPC @_snapshot.Npcs.Length 명</p>
             </div>
+
+            <LiveHealthFacts Health="_health" Npcs="_snapshot.Npcs" />
 
             @if (!_snapshot.Npcs.IsEmpty)
             {
@@ -72,7 +91,7 @@
                             <a class="npc-row" href="@("/npcs/" + npc.Id)">
                                 <span class="npc-id">#@npc.Id</span>
                                 <span>
-                                    <strong>@Lexicon.Archetype(npc.Archetype)</strong>
+                                    <strong>@Session.ArchetypeName(npc.Archetype)</strong>
                                     <small>@npc.Zone · @npc.Poi · @Lexicon.Action(npc.Action) · @npc.StepStatus · @npc.PlanKind</small>
                                 </span>
                             </a>
@@ -89,10 +108,28 @@
     [CascadingParameter] public StudioLayout? Layout { get; set; }
 
     private LiveSnapshot _snapshot = new(false, "아직 읽지 않았다.", []);
+    private LiveHealth? _health;
     private CancellationTokenSource? _loop;
     private bool _running;
 
     protected override void OnInitialized() => Layout?.SetHelp(Help);
+
+    /// <summary>볼 서버가 있으면 누르지 않아도 읽기 시작한다.</summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && Client.Configured)
+        {
+            _ = Toggle();
+        }
+    }
+
+    private void OnServerChanged()
+    {
+        if (Server.Phase == PlayPhase.Running && !_running)
+        {
+            _ = Toggle();
+        }
+    }
 
     private async Task Toggle()
     {
@@ -119,6 +156,7 @@
             try
             {
                 _snapshot = await Client.SnapshotAsync(token);
+                _health = _snapshot.Connected ? await Client.HealthAsync(token) : null;
             }
             catch (OperationCanceledException)
             {
@@ -158,7 +196,8 @@
     public void Dispose() => Stop();
 
     private RenderFragment Help => @<div>
-        <p>실행 중인 NPC 서버의 대시보드 API 를 읽는다. <strong>서버를 참조하지 않는다</strong> — HTTP 로만 본다.</p>
-        <p>응답 모양의 정답은 <code>docs/openapi.json</code> 이다.</p>
+        <p><strong>플레이</strong>는 게임서버 없이 이 세계를 돌린다. 게임 쪽은 우리 대역이 맡으므로 이동·전투의 결과는 실제 게임과 다를 수 있다.</p>
+        <p>화면을 옮겨도 서버는 계속 돈다. Studio 를 끄면 같이 끝난다.</p>
+        <p>LLM 은 고를 때만 부른다. 부르지 않으면 미리 구운 계획과 하루 일과로만 돈다.</p>
     </div>;
 }

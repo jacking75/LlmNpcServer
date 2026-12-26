@@ -13,7 +13,7 @@ else
 {
     <section class="panel">
         <div class="panel-head">
-            <div><small>archetypes.json</small><h2>@Lexicon.Archetype(Id) 편집</h2><p class="page-lead">칸을 바꾸면 오른쪽 하루가 다시 그려진다. 저장 전에 무엇이 달라지는지 요약을 본다.</p></div>
+            <div><small>archetypes.json</small><h2>@Session.ArchetypeName(Id) 편집</h2><p class="page-lead">칸을 바꾸면 오른쪽 하루가 다시 그려진다. 저장 전에 무엇이 달라지는지 요약을 본다.</p></div>
             <div class="button-row compact">
                 <button class="primary" @onclick="OpenSave" disabled="@(ReadOnly || !Dirty || _busy || Broken)">검증하고 저장</button>
                 <button class="secondary" @onclick="Reset" disabled="@(!Dirty)">초안 취소</button>
@@ -80,7 +80,7 @@ else
                 {
                     <div class="fact">
                         <h3>이 저장에 같이 들어가는 재배분</h3>
-                        <p>@string.Join(" · ", _form.Rebalance.Where(c => c.Delta != 0).Select(c => $"{Lexicon.Archetype(c.Archetype)} {c.Delta:+#;-#;0}명"))</p>
+                        <p>@string.Join(" · ", _form.Rebalance.Where(c => c.Delta != 0).Select(c => $"{Session.ArchetypeName(c.Archetype)} {c.Delta:+#;-#;0}명"))</p>
                         <p class="related">아직 파일에 쓰지 않았다 — <strong>저장할 때 한 번에</strong> 들어간다.</p>
                         <button type="button" class="secondary" @onclick="ClearRebalance">재배분 빼기</button>
                     </div>
@@ -95,7 +95,7 @@ else
                             RebalanceProposal pick = proposal;
                             <div class="fact-row">
                                 <span>@StrategyName(proposal.Strategy)</span>
-                                <span>@string.Join(" · ", proposal.Changes.Where(c => c.Delta != 0).Take(4).Select(c => $"{Lexicon.Archetype(c.Archetype)} {c.Delta:+#;-#;0}명"))</span>
+                                <span>@string.Join(" · ", proposal.Changes.Where(c => c.Delta != 0).Take(4).Select(c => $"{Session.ArchetypeName(c.Archetype)} {c.Delta:+#;-#;0}명"))</span>
                                 <span class="@(proposal.IsValid ? "ok-mark" : "bad-mark")">합 @proposal.Sum.ToString("0.####")</span>
                                 <button type="button" class="secondary" @onclick="() => Take(pick)" disabled="@(!proposal.IsValid)">이 안으로</button>
                             </div>
@@ -254,7 +254,7 @@ else
                     <tbody>
                         @foreach (WeightChange change in _form.Rebalance.Where(c => c.Delta != 0 && c.Archetype != Id))
                         {
-                            <tr><td>@Lexicon.Archetype(change.Archetype)</td><td>@change.Delta.ToString("+#;-#;0") 명</td></tr>
+                            <tr><td>@Session.ArchetypeName(change.Archetype)</td><td>@change.Delta.ToString("+#;-#;0") 명</td></tr>
                         }
                     </tbody>
                 </table>
@@ -376,7 +376,7 @@ else
 
     protected override void OnInitialized()
     {
-        Session.RegisterDirty(this, () => Dirty, $"{Lexicon.Archetype(Id)} 편집");
+        Session.RegisterDirty(this, () => Dirty, $"{Session.ArchetypeName(Id)} 편집");
 
         // H13 3 — 세대가 오르면 <b>스스로</b> 다시 읽는다. 부모가 다시 그려 주기를
         // 기다리면 안 된다 — 라우팅된 페이지는 매개변수가 그대로면 다시 그리지 않아

@@ -4,6 +4,7 @@
 @inject StudioSession Session
 @inject StudioWorkspace Workspace
 @inject StudioForecastService Forecasts
+@inject LiveClient Client
 
 <PageTitle>NPC · NPC Studio</PageTitle>
 
@@ -16,11 +17,11 @@
             <div>
                 <small>INSTANCES</small>
                 <h1>NPC @Session.Catalog.InstanceCount 명</h1>
-                <p class="page-lead">직업으로 생성된 개체다. 명단은 생성물이라 읽기 전용이고, 한 명만 다르게 하려면 개별 설정을 쓴다 — 명단을 다시 만들어도 남는다.</p>
+                <p class="page-lead">직업으로 생성된 개체다. @(Workspace.Source.Generated ? "수와 집·일터는 세계 선언의 직업이 정한다." : "명단은 생성물이라 읽기 전용이고, 한 명만 다르게 하려면 개별 설정을 쓴다 — 명단을 다시 만들어도 남는다.")</p>
             </div>
         </div>
         <div class="side-tools">
-            <input placeholder="번호(#2326) · 직업 · 지역 · 장소" @bind="_search" @bind:event="oninput" aria-label="NPC 검색" />
+            <input placeholder="이름 · 번호(#2326) · 직업 · 지역 · 장소" @bind="_search" @bind:event="oninput" aria-label="NPC 검색" />
             <label class="check-line"><input type="checkbox" @bind="_onlyOverrides" /> 개별 설정이 있는 NPC만</label>
         </div>
         @if (Session.Catalog.InstanceCount == 0)
@@ -41,7 +42,7 @@
                     bool archetypeOpen = HasSearch || _open.Contains(archetypeKey);
                     <button class="npc-group" @onclick="() => Toggle(archetypeKey)" aria-expanded="@archetypeOpen">
                         <span>@(archetypeOpen ? "▾" : "▸")</span>
-                        <strong style="color:@Lexicon.ColorOf(Lexicon.Group(archetype.Key))">@Lexicon.Archetype(archetype.Key)</strong>
+                        <strong style="color:@Lexicon.ColorOf(Lexicon.Group(archetype.Key))">@Session.ArchetypeName(archetype.Key)</strong>
                         <span class="group-count">@archetype.Count()</span>
                     </button>
                     @if (archetypeOpen)
@@ -59,7 +60,7 @@
                                 {
                                     <a class="npc-row" href="@("/npcs/" + npc.Id)">
                                         <span class="npc-id">#@npc.Id</span>
-                                        <span><strong>@npc.Home</strong><small>@npc.Workplace @if (npc.HasOverride) { <em>변경됨</em> }</small></span>
+                                        <span><strong>@npc.Name</strong><small>@npc.Home · @npc.Workplace @if (npc.HasOverride) { <em>변경됨</em> }</small></span>
                                     </a>
                                 }
                                 @if (zone.Count() > 100)
@@ -90,7 +91,7 @@ else
     <section class="hero-card">
         <div>
             <small>INSTANCE · NPC @Id</small>
-            <h1>@_overview.ArchetypeName #@Id</h1>
+            <h1>@_name <small>@_overview.ArchetypeName</small></h1>
             <p>@_overview.Sentence</p>
         </div>
         <div class="stat-grid">
@@ -99,6 +100,34 @@ else
             <div><strong>@Route.Length</strong><span>순찰 지점</span></div>
         </div>
     </section>
+
+    @if (_now is { } now)
+    {
+        <section class="panel">
+            <div class="panel-head">
+                <div><small>NOW</small><h2>지금</h2><p class="page-lead">돌고 있는 서버에서 방금 읽었다. 틱 @((long?)now["tick"]).</p></div>
+                <button class="secondary" @onclick="ReadNow">다시 읽기</button>
+            </div>
+            <div class="facts">
+                <div class="fact">
+                    <div class="fact-row"><span>있는 곳</span><span>@((string?)now["poi"])</span></div>
+                    <div class="fact-row"><span>하는 일</span><span>@CurrentStep(now)</span></div>
+                    <div class="fact-row"><span>목표</span><span>@((string?)now["planGoal"])</span></div>
+                    <div class="fact-row"><span>계획의 출처</span><span>@PlanKindText((string?)now["planKind"])</span></div>
+                    <div class="fact-row"><span>체력 · 기운</span><span>@((int?)now["hp"]) · @((int?)now["stamina"])</span></div>
+                </div>
+                <div class="fact">
+                    <h3>성립한 상태</h3>
+                    <div class="chips">
+                        @foreach (string? flag in now["flags"]?.AsArray().Select(f => (string?)f) ?? [])
+                        {
+                            <span class="chip">@flag</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
 
     <section class="panel">
         <div class="panel-head"><div><small>MAP</small><h2>어디에 사는가</h2><p class="page-lead">이 지역의 장소다. 좌표는 지역 안에서만 실제다 — 지역끼리 합칠 절대 좌표가 없다.</p></div></div>
@@ -111,7 +140,10 @@ else
                 @if (_overview.WorkplaceId.Length > 0) { <span class="chip">일터 @_overview.WorkplaceId</span> }
                 @if (!Route.IsEmpty) { <span class="chip">순찰로 @string.Join(" → ", Route)</span> }
             </p>
-            <p class="related">지도를 클릭하면 그 장소가 순찰로에 더해진다 (최대 4곳).</p>
+            @if (!Workspace.Source.Generated)
+            {
+                <p class="related">지도를 클릭하면 그 장소가 순찰로에 더해진다 (최대 4곳).</p>
+            }
         </div>
     </section>
 
@@ -130,6 +162,20 @@ else
         </section>
     }
 
+    @if (Workspace.Source.Generated)
+    {
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <small>WORLD</small>
+                    <h2>고치려면</h2>
+                    <p class="page-lead">행동·근무 시간·소지품은 직업이 정한다. 한 명만 다르게 하려면 <a href="/world">세계 선언</a>에서 직업을 하나 더 적고 그 수를 1 로 둔다.</p>
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
     <section class="panel override-panel">
         <div class="panel-head">
             <div>
@@ -232,6 +278,7 @@ else
             </label>
         </fieldset>
     </section>
+    }
 
     <details class="panel">
         <summary style="padding:14px 18px">전문가 카드</summary>
@@ -272,9 +319,26 @@ else
     private int? _offset;
     private int _loaded = -1;
     private int _generation = -1;
+    private string _name = string.Empty;
+    private System.Text.Json.Nodes.JsonNode? _now;
 
     private (string Label, string Url)[] DetailCrumbs =>
-        [("시작", "/"), ("NPC", "/npcs"), ($"#{Id}", "")];
+        [("시작", "/"), ("NPC", "/npcs"), (_name, "")];
+
+    private static string PlanKindText(string? kind) => kind switch
+    {
+        "fallback" => "하루 일과 — 직업에 적은 기본 하루",
+        "bucket" => "상황별 — 미리 구운 계획",
+        "individual" => "개별 — 이 NPC 에게만 세운 계획",
+        _ => kind ?? "—",
+    };
+
+    private static string CurrentStep(System.Text.Json.Nodes.JsonNode now) =>
+        now["steps"]?.AsArray().FirstOrDefault(step => (bool?)step?["current"] == true) is { } step
+            ? Lexicon.Action((string?)step["action"] ?? string.Empty)
+            : "—";
+
+    private async Task ReadNow() => _now = Id is { } id ? await Client.NpcAsync(id) : null;
 
     private bool HasSearch => !string.IsNullOrWhiteSpace(_search);
 
@@ -336,6 +400,8 @@ else
         LoadNpc(Id.Value);
     }
 
+    protected override Task OnParametersSetAsync() => ReadNow();
+
     private void LoadNpc(int id)
     {
         try
@@ -343,6 +409,7 @@ else
             _overview = Workspace.LoadNpcOverview(id);
             _viewBox = StudioForecastService.ViewBoxOf(_overview.ZonePois);
             _card = Workspace.LoadNpcCard(id);
+            _name = Session.Npcs().FirstOrDefault(n => n.Id == id)?.Name ?? $"#{id}";
             _duty = DutyOf(_overview.Facts.ArchetypeId);
             LoadFields(Workspace.LoadNpcOverride(id));
             _loaded = id;
@@ -405,7 +472,13 @@ else
         }
     }
 
-    private void OnPoiClicked(string id) => Add(id);
+    private void OnPoiClicked(string id)
+    {
+        if (!Session.Catalog.ReadOnly)
+        {
+            Add(id);
+        }
+    }
 
     private void OnAggro(ChangeEventArgs args) => _aggro = Clamp(args.Value, 0, 200);
 
@@ -561,13 +634,18 @@ else
             return npc.Id == exact;
         }
 
+        if (npc.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         if (int.TryParse(query, out int number) && npc.Id == number)
         {
             return true;
         }
 
         return npc.Archetype.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || Lexicon.Archetype(npc.Archetype).Contains(query, StringComparison.OrdinalIgnoreCase)
+            || Session.ArchetypeName(npc.Archetype).Contains(query, StringComparison.OrdinalIgnoreCase)
             || npc.Zone.Contains(query, StringComparison.OrdinalIgnoreCase)
             || npc.Home.Contains(query, StringComparison.OrdinalIgnoreCase)
             || npc.Workplace.Contains(query, StringComparison.OrdinalIgnoreCase)

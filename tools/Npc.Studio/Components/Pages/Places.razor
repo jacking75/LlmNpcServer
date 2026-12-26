@@ -45,6 +45,8 @@ else if (_zone is null)
 }
 else
 {
+    <SpecNotice Text="지역과 장소는 세계 선언이 정한다." Kind="지역" Id="@Zone" />
+
     <section class="hero-card">
         <div>
             <small>ZONE · @_zone.Id</small>
@@ -61,7 +63,10 @@ else
     <section class="panel">
         <div class="panel-head">
             <div><small>MAP</small><h2>어디에 무엇이 있나</h2></div>
-            <button class="primary" @onclick="() => _adding = !_adding" disabled="@Session.Catalog.ReadOnly">+ 새 장소</button>
+            @if (!Workspace.Source.Generated)
+            {
+                <button class="primary" @onclick="() => _adding = !_adding" disabled="@Session.Catalog.ReadOnly">+ 새 장소</button>
+            }
         </div>
         <div style="padding:0 16px 16px">
             <ZoneMap Pois="MapPois" ViewBox="@_viewBox" Highlight="@_selected" PoiClicked="Select" Height="380">
@@ -105,10 +110,13 @@ else
                     {
                         <div class="fact-row"><span>얻을 수 있는 것<FieldInfo File="pois.json" Path="/resources" /></span><span>@string.Join(" · ", place.Resources)</span></div>
                     }
-                    <p class="related">
-                        정원·시간·허가를 고치려면 <a href="/files/pois.json">고급 · JSON</a> 에서 한다 —
-                        폼 편집은 다음 계획이다.
-                    </p>
+                    @if (!Workspace.Source.Generated)
+                    {
+                        <p class="related">
+                            정원·시간·허가를 고치려면 <a href="/files/pois.json">고급 · JSON</a> 에서 한다 —
+                            폼 편집은 다음 계획이다.
+                        </p>
+                    }
                 </div>
             }
         </div>

@@ -49,6 +49,24 @@ window.studio = (function () {
     });
   }
 
+  // 편집기의 그 줄로 간다. 줄 전체를 잡아 어디인지 보이게 한다.
+  function goToLine(id, line) {
+    const el = document.getElementById(id);
+    if (!el || line < 1) return false;
+
+    const lines = el.value.split('\n');
+    let start = 0;
+    for (let i = 0; i < line - 1 && i < lines.length; i++) start += lines[i].length + 1;
+
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(start, start + (lines[line - 1] || '').length);
+
+    const height = parseFloat(getComputedStyle(el).lineHeight) || 18;
+    el.scrollTop = Math.max(0, (line - 1) * height - el.clientHeight / 3);
+    el.scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+
   // H18 — SVG 안의 클릭 좌표를 viewBox 좌표로 되돌린다.
   // getScreenCTM 없이 계산하면 preserveAspectRatio 여백만큼 어긋난다.
   function svgPoint(id, clientX, clientY) {
@@ -69,6 +87,7 @@ window.studio = (function () {
     focusField: focusField,
     focusElement: focusElement,
     bindSearch: bindSearch,
+    goToLine: goToLine,
     svgPoint: svgPoint,
   };
 })();

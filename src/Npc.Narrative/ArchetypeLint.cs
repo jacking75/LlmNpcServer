@@ -48,13 +48,14 @@ public static class ArchetypeLint
     /// <param name="data">마스터데이터.</param>
     /// <param name="def">아키타입 정의. 저장 전 초안이어도 된다.</param>
     /// <param name="instances">명단. 없으면 거주 지역을 일터에서 추정한다.</param>
+    /// <param name="population">인구를 셀 기준 NPC 수. 세계 선언은 스스로 수를 정하므로 5,000 이 아니다.</param>
     public static ImmutableArray<LintFinding> Run(
-        MasterDataSet data, ArchetypeDef def, NpcInstanceTable? instances)
+        MasterDataSet data, ArchetypeDef def, NpcInstanceTable? instances, int population = ArchetypeCard.PopulationBase)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(def);
 
-        ArchetypeFacts facts = ArchetypeCard.Facts(data, def);
+        ArchetypeFacts facts = ArchetypeCard.Facts(data, def, population);
         var findings = ImmutableArray.CreateBuilder<LintFinding>(8);
 
         if (def.Description.TrimStart().StartsWith("TODO", StringComparison.OrdinalIgnoreCase))

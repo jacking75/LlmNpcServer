@@ -1,0 +1,48 @@
+@* 돌고 있는 서버의 형편. 읽지 못한 칸은 "—" 다 — 0 으로 그리면 문제가 없는 것으로 읽힌다. *@
+
+@if (Health is { } health)
+{
+    <div class="fact">
+        <h3>세계의 시각</h3>
+        <p>@(health.Day + 1)일째 @health.Hour 시 · 틱 @health.Tick</p>
+        <div class="fact-row"><span>게임서버</span><span>@Text(health.LinkState)</span></div>
+        <div class="fact-row"><span>틱 시간 p50 · p99</span><span>@Ms(health.P50Ms) · @Ms(health.P99Ms)</span></div>
+        <div class="fact-row"><span>놓친 이벤트</span><span>@Number(health.EventGaps)</span></div>
+        <div class="fact-row"><span>응답이 없어 넘긴 행동</span><span>@Number(health.Timeouts)</span></div>
+        <div class="fact-row"><span>돌발 반응</span><span>@Number(health.Interrupts)</span></div>
+    </div>
+    <div class="fact">
+        <h3>LLM 과 하루 일과</h3>
+        <div class="fact-row"><span>모델</span><span>@TierText(health.Tier)</span></div>
+        <div class="fact-row"><span>호출 · 비용</span><span>@Number(health.LlmCalls)회 · @(health.CostUsd is { } usd ? "$" + usd.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) : "—")</span></div>
+        <div class="fact-row"><span>상한에 걸려 낮춤 · 거절</span><span>@Number(health.Downgrades) · @Number(health.Rejections)</span></div>
+        <div class="fact-row"><span>기다리는 재계획</span><span>@Number(health.QueueDepth)</span></div>
+        @if (!Npcs.IsDefaultOrEmpty)
+        {
+            <div class="fact-row"><span>하루 일과로 도는 NPC</span><span>@Npcs.Count(n => n.PlanKind == "fallback") / @Npcs.Length 명</span></div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>형편.</summary>
+    [Parameter] public LiveHealth? Health { get; set; }
+
+    /// <summary>지금 도는 NPC.</summary>
+    [Parameter] public ImmutableArray<LiveNpc> Npcs { get; set; }
+
+    private static string TierText(string? tier) => tier switch
+    {
+        "none" => "부르지 않는다",
+        "t1" => "로컬 (T1)",
+        "t2" => "외부 (T2)",
+        "all" => "로컬과 외부",
+        _ => Text(tier),
+    };
+
+    private static string Text(string? value) => string.IsNullOrEmpty(value) ? "—" : value;
+
+    private static string Number(long? value) => value?.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+
+    private static string Ms(double? value) => value is { } ms ? ms.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " ms" : "—";
+}

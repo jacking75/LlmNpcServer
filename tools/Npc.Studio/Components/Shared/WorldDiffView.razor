@@ -1,0 +1,55 @@
+@* 지금 만들면 무엇이 달라지는가. `npc world diff` 와 같은 값이다. *@
+
+@if (Diff is { } diff)
+{
+    @if (diff.ChangedFiles.IsEmpty)
+    {
+        <p class="related">달라지는 것이 없다.</p>
+    }
+    else
+    {
+        @foreach (NameChange change in diff.Names)
+        {
+            <div class="fact-row">
+                <span>@change.Kind</span>
+                <span>@Listed("+", change.Added) @Listed("−", change.Removed)</span>
+            </div>
+            @if (!change.Added.IsEmpty && !change.Removed.IsEmpty)
+            {
+                <p class="related">이름만 바꾸는 것이면 저장하지 말고 <code>npc world rename</code> 을 쓴다 — 지우고 더하면 번호가 새로 붙는다.</p>
+            }
+        }
+        @if (diff.FromContentHash is not null)
+        {
+            @if (diff.FromNpcs != diff.ToNpcs)
+            {
+                <div class="fact-row"><span>NPC</span><span>@diff.FromNpcs → @diff.ToNpcs 명</span></div>
+            }
+            @if (!diff.Renumbered.IsEmpty)
+            {
+                <div class="fact-row"><span>NPC 번호</span><span class="warn-mark">@diff.Renumbered.Length 명이 바뀐다 (예: @diff.Renumbered[0].Name @diff.Renumbered[0].From → @diff.Renumbered[0].To)</span></div>
+            }
+            <div class="fact-row"><span>게임서버</span><span>@(diff.StructuralChanged ? "번호 번들을 다시 받아 함께 띄운다" : "그대로 붙는다")</span></div>
+            <div class="fact-row"><span>미리 구운 계획</span><span>@PlansOf(diff)</span></div>
+        }
+        <div class="fact-row"><span>바뀌는 파일</span><span>@diff.ChangedFiles.Length 개</span></div>
+    }
+}
+
+@code {
+    /// <summary>비교.</summary>
+    [Parameter] public WorldDiff? Diff { get; set; }
+
+    private const int Shown = 5;
+
+    private static string Listed(string sign, ImmutableArray<string> names) => names.IsEmpty
+        ? string.Empty
+        : string.Join(' ', names.Take(Shown).Select(n => sign + n)) + (names.Length > Shown ? $" 외 {names.Length - Shown}" : string.Empty);
+
+    private static string PlansOf(WorldDiff diff) => diff.Plans switch
+    {
+        InvalidationScope.None => "그대로 쓴다",
+        InvalidationScope.Partial => "바뀐 것만 다시 굽는다",
+        _ => $"전부 무효다. 다시 구우면 {diff.PlanBuckets}건, 어림 ${PlanCost.Of(diff.PlanBuckets).EstimatedUsd:F2}. 굽지 않으면 하루 일과대로 돈다",
+    };
+}

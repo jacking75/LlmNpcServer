@@ -10,3 +10,5 @@
 4. **확인한다.** `npc world validate MyVillage` — 틀린 곳의 위치와 고치는 법이 나온다.
 5. **돌린다.** `npc world build MyVillage` 다음 `npc world run MyVillage`
 6. **예상하고 견준다.** `npc world forecast` · `preview` · `compare`
+
+화면으로 하려면 `Npc.Studio --world MyVillage` 를 띄운다. 2~5 를 한곳에서 하고, 명령과 같은 답을 낸다. [Studio 설명서](../npc_studio_manual.html)

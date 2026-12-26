@@ -49,6 +49,8 @@ public static class Program
         builder.WebHost.UseUrls($"http://{options.Bind}:{options.Port}");
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<StudioWorkspace>();
+        builder.Services.AddSingleton<StudioWorld>();
+        builder.Services.AddSingleton<StudioServer>();
         builder.Services.AddSingleton<GeneratorRunner>();
         builder.Services.AddSingleton<StudioForecastService>();
         builder.Services.AddSingleton<PlanStoreReader>();
@@ -65,9 +67,7 @@ public static class Program
         app.UseStaticFiles();
         app.MapStaticAssets();
 
-        string docs = Path.GetFullPath(Path.Combine(options.MasterData, "..", "docs"));
-
-        if (Directory.Exists(docs))
+        if (options.DocsFolder() is { } docs)
         {
             app.UseStaticFiles(new StaticFileOptions
             {
@@ -86,7 +86,7 @@ public static class Program
         workspace.DirectoryChanged += workspace.Watch;
 
         Console.WriteLine($"NPC Studio: http://{options.Bind}:{options.Port}");
-        Console.WriteLine($"마스터데이터: {options.MasterData}");
+        Console.WriteLine(options.World.Length > 0 ? $"세계: {options.World}" : $"마스터데이터: {options.MasterData}");
 
         if (options.FellBackFrom is { Length: > 0 } requested)
         {
