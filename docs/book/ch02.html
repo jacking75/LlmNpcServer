@@ -421,7 +421,7 @@
 <p>
   <code>tools/gen_npcs.cs</code>(파일 기반 .NET 앱)가 <code>population_weight</code>와 POI 정원을 보고 배치한다.
   <b>이 파일이 월드 인구를 5,000으로 못 박는다</b> — P4 게이트에서 10,000 부하를 호스트로 재지 못한 이유가 이것이고
-  (<code>NpcHost.Create</code>가 <code>Math.Min</code>으로 자른다),
+  (<code>RosterPlan.Select</code>가 있는 만큼으로 줄인다),
   <code>pois.json</code> 총 정원 자체가 <b>9,238</b>이라 늘리려면 마스터데이터를 먼저 바꿔야 한다.
 </p>
 
@@ -618,7 +618,7 @@ masterdata 변경 (base: HEAD)
 <div class="card">
   <h4>무효화됐는지 어떻게 아나</h4>
   <p>호스트가 기동할 때 <code>manifest.json</code>과 지금 마스터데이터를 비교해 알려준다.</p>
-<pre><code><span class="c">// src/Npc.Host/Program.cs — WarnIfStale</span>
+<pre><code><span class="c">// src/Npc.Hosting/PlanStoreBoot.cs — WarnIfStale</span>
 warn: 플랜 스토어가 낡았다 — 무효화 Full (바뀐 것: prompt_sha, actions)
       tools/Npc.Prebake 로 재생성한다.</code></pre>
   <p class="small" style="margin-bottom:0">

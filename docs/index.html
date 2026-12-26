@@ -1725,7 +1725,7 @@ src/Npc.Core/obj/generated/WorldFlags.g.cs      ← 커밋하지 않는다. 재�
   <li><code>NpcInstanceTable.Load(...)</code> — NPC 개체. <code>--npcs</code>가 더 크면 있는 만큼으로 줄인다</li>
   <li><code>store.Allocate(npcs, items.MaxCode + 1)</code> — <b>SoA 배열을 여기서 한 번에 잡는다.</b> 이후 틱 루프에서 절대 재할당하지 않는다</li>
   <li><code>GameClock</code> · <code>CorrelationTable</code> · <code>EventApplier</code> · <code>CommandEmitter</code> · <code>PlanSwapper</code> · <code>ReplanQueue</code></li>
-  <li><code>BuildPlanStore(...)</code> — 디스크의 <code>planstore/</code>를 읽어 <code>PlanStore</code>를 만들고 아키타입 폴백 표를 채운다</li>
+  <li><code>PlanStoreBoot.Load(...)</code>(<code>Npc.Hosting</code>) — 디스크의 <code>planstore/</code>를 읽어 <code>PlanStore</code>를 만들고 아키타입 폴백 표를 채운다</li>
   <li><code>PlanExecutor { Swapper, ReplanQueue }</code> — 실행기에 스왑기와 큐를 물린다</li>
   <li><code>LodBandSet</code> · <code>CognitionScheduler</code> · <code>InterruptMatcher</code></li>
   <li><b>인구 배치</b> — <code>applier.Seed(...)</code>로 위치·아키타입을 심고 폴백 플랜을 배정한 뒤 <code>bands.Rebalance()</code>.

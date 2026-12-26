@@ -84,7 +84,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 프롬프트 조립 | `src/Npc.Llm/PromptPrefix.cs` · `PlanRequestSuffix.cs` |
 | 검증기 4단 | `Npc.Core/Validation/` · 4단은 `Npc.Sim/Validation/DryRunValidator.cs` |
 | 링크·와이어 | `src/Npc.Gateway/TcpGameServerLink.cs` · `src/Npc.Wire/` |
-| 기동 조립 | `src/Npc.Host/Program.cs` (유일한 조립 자리) |
+| 기동 조립 | 로스터·런타임·플랜 스토어는 `src/Npc.Hosting/` (SDK 와 공용), 링크·티어·경보·웹은 `src/Npc.Host/Program.cs` |
 | 옵션 추가 | `HostOptions.cs` → `Config/HostOptionsSource.cs` 표에도 |
 | 메트릭 | `src/Npc.Host/Metrics/NpcMeter.cs` |
 | 스냅샷·복구 | `src/Npc.Host/Persistence/` |

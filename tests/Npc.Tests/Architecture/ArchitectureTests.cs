@@ -29,7 +29,7 @@ public sealed class ArchitectureTests
         ["Npc.Host"] =
         [
             "Npc.Contracts", "Npc.Core", "Npc.MasterData", "Npc.Planning",
-            "Npc.Runtime", "Npc.Llm", "Npc.Memory", "Npc.Gateway", "Npc.Sim",
+            "Npc.Runtime", "Npc.Llm", "Npc.Memory", "Npc.Gateway", "Npc.Sim", "Npc.Hosting",
         ],
     };
 

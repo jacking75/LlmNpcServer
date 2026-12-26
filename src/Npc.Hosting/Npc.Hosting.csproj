@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    런타임 조립. Npc.Host(서비스)와 Npc.Sdk(인프로세스)가 같은 조립을 쓴다. AGENTS.md §3.
+    Npc.Llm · ASP.NET 을 참조하지 않는다 — 여기에 들어오면 게임이 SDK 하나를 참조했을 때 그것들이 따라온다.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Npc.Hosting</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Npc.Contracts\Npc.Contracts.csproj" />
+    <ProjectReference Include="..\Npc.Core\Npc.Core.csproj" />
+    <ProjectReference Include="..\Npc.MasterData\Npc.MasterData.csproj" />
+    <ProjectReference Include="..\Npc.Planning\Npc.Planning.csproj" />
+    <ProjectReference Include="..\Npc.Runtime\Npc.Runtime.csproj" />
+    <ProjectReference Include="..\Npc.Gateway\Npc.Gateway.csproj" />
+  </ItemGroup>
+
+</Project>

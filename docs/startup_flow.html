@@ -339,7 +339,7 @@ footer{margin-top:60px;padding-top:22px;border-top:1px solid var(--line);color:v
     로그·수치는 이 문서를 쓰면서 실제로 돌린 결과다.
   </p>
   <div class="chips">
-    <span class="chip a">조립 루트 = <code>Program.cs</code> 한 파일</span>
+    <span class="chip a">조립 루트 = <code>Program.cs</code> · 런타임 조립은 <code>Npc.Hosting</code></span>
     <span class="chip">.NET 10 · C#</span>
     <span class="chip">틱 10Hz · 예산 20ms</span>
     <span class="chip">기동 22단계</span>
@@ -1674,13 +1674,13 @@ scan/tick 24 · interrupts 200 · replan-q 200 · drops link 0 sim 0 · backlogs
     c:'<span class="hl"><span class="kw">var</span> clock = <span class="kw">new</span> <span class="ty">GameClock</span>(data.Buckets, options.TimeScale);</span>\n\n<span class="cmt">// 환산: 실시간 1초 = 10틱, 게임초 = 틱 × TimeScale ÷ 10</span>\n<span class="cmt">// TimeScale 60 이면 게임 하루(86,400초)가 실시간 24분</span>\n<span class="cmt">// 시작 시각 기본 06:00 → TimeOfDay = Morning</span>',
     o:['GameClock'], s:'<code>Current = Tick(0)</code> · <code>TimeOfDay = Morning</code>. 아직 <code>TickSync</code> 를 하나도 받지 않았으므로 <code>TryAdvance</code> 는 false 를 준다.' },
 
-  { ph:'P1 · 조립', t:'런타임 부품 10개', f:'Program.cs 242–250',
+  { ph:'P1 · 조립', t:'런타임 부품 10개', f:'Npc.Hosting/NpcRuntimeCore.cs',
     d:'상관 ID 표 · 존 상태 · LOD 갱신기 · 이벤트 적용기 · 명령 발행기 · 스왑기 · 재계획 큐 · 스냅샷 표 · 개별 플랜 풀. 전부 배열 기반이다.',
     c:'<span class="hl"><span class="kw">var</span> correlations   = <span class="kw">new</span> <span class="ty">CorrelationTable</span>(npcs);\n<span class="kw">var</span> zoneStates     = <span class="kw">new</span> <span class="ty">ZoneStateTable</span>(data);\n<span class="kw">var</span> lodUpdater     = <span class="kw">new</span> <span class="ty">LodUpdater</span>(store) { ZoneStates = zoneStates };\n<span class="kw">var</span> applier        = <span class="kw">new</span> <span class="ty">EventApplier</span>(data, store, clock, correlations, lodUpdater);\n<span class="kw">var</span> emitter        = <span class="kw">new</span> <span class="ty">CommandEmitter</span>(data, <span class="kw">new</span> <span class="ty">PoiBinder</span>(data.Pois));\n<span class="kw">var</span> swapper        = <span class="kw">new</span> <span class="ty">PlanSwapper</span>(store);\n<span class="kw">var</span> replanQueue    = <span class="kw">new</span> <span class="ty">ReplanQueue</span>(npcs);\n<span class="kw">var</span> snapshots      = <span class="kw">new</span> <span class="ty">ReplanSnapshots</span>(npcs);\n<span class="kw">var</span> individualPool = <span class="kw">new</span> <span class="ty">IndividualPlanPool</span>();</span>',
     o:['CorrelationTable','ZoneStateTable','LodUpdater','EventApplier','PoiBinder','CommandEmitter','PlanSwapper','ReplanQueue','ReplanSnapshots','IndividualPlanPool'],
     s:'이 열 개가 틱 루프의 부품 전부다. 앞으로 새로 만들어지는 것은 없다.' },
 
-  { ph:'P1 · 조립', t:'플랜 스토어 — 폴백을 먼저', f:'NpcHost.BuildPlanStore',
+  { ph:'P1 · 조립', t:'플랜 스토어 — 폴백을 먼저', f:'PlanStoreBoot.Load',
     d:'<b>순서가 사양이다.</b> 폴백 40개를 먼저 등록해야 버킷이 하나도 없어도 <code>Resolve</code> 가 유효한 플랜을 준다. 버킷 로드는 그 위에 얹는다.',
     c:'PlanStore plans = PlanStore.<span class="fn">CreateIdleOnly</span>(data);\n\n<span class="hl"><span class="cmt">// ① 폴백 먼저 — 시나리오 C(LLM 전면 차단)가 통과하는 이유다</span>\n<span class="kw">foreach</span> (FallbackPlanEntry entry <span class="kw">in</span> table.Plans)\n{\n    PlanId id = plans.<span class="fn">Register</span>(entry.Plan);\n    plans.<span class="fn">SetFallback</span>(entry.Archetype, id);\n}\n\n<span class="cmt">// ② 그 위에 프리베이크된 버킷을 얹는다. 미생성 버킷은 폴백으로 해소된다</span>\nPlanStoreLoadReport report = PlanStoreIo.<span class="fn">LoadAll</span>(storeDir, plans, data);</span>\n\n<span class="cmt">// ③ 마스터데이터가 더 새로우면 경고만 하고 계속 간다</span>\n<span class="fn">WarnIfStale</span>(storeDir, data, masterDataDir, log);',
     o:['PlanStore'], s:'버킷 254/2,880 · 폴백 40 · 0.055초. 미생성 2,626건은 경고만 나고 폴백으로 해소된다. <b><code>Resolve</code> 는 이 순간부터 절대 null 이 아니다.</b>' },
@@ -1690,13 +1690,13 @@ scan/tick 24 · interrupts 200 · replan-q 200 · drops link 0 sim 0 · backlogs
     c:'plans.Individual = individualPool;   <span class="cmt">// 개별 플랜은 512칸 링에서 온다</span>\n\n<span class="hl"><span class="kw">var</span> executor = <span class="kw">new</span> <span class="ty">PlanExecutor</span>(data, store, plans, correlations, emitter, options.TimeScale)\n{\n    Swapper     = swapper,\n    ReplanQueue = replanQueue,\n};</span>',
     o:['PlanExecutor'], s:'<code>timeout_s</code>(게임 초) → 틱 환산 계수를 들고 있다. <code>ticks = timeout_s × 10 ÷ TimeScale</code>, 최소 1.' },
 
-  { ph:'P1 · 조립', t:'LOD 밴드 · 가중치 · 인지 스캐너 · 인터럽트', f:'Program.cs 263–279',
+  { ph:'P1 · 조립', t:'LOD 밴드 · 가중치 · 인지 스캐너 · 인터럽트', f:'Npc.Hosting/NpcRuntimeCore.cs',
     d:'<code>--weights</code> 오타는 <b>여기서 예외로 죽는다</b>. 조용히 기본값으로 떨어지면 A/B 결과가 거짓이 된다.',
     c:'<span class="kw">var</span> bands = <span class="kw">new</span> <span class="ty">LodBandSet</span>(store);\n\n<span class="hl"><span class="kw">if</span> (!Weights.<span class="fn">TryParse</span>(options.Weights, <span class="kw">out</span> Weights weights))\n{\n    <span class="kw">throw new</span> <span class="ty">ArgumentException</span>($<span class="str">"--weights \'{options.Weights}\' 를 모른다."</span>);\n}</span>\n\n<span class="kw">var</span> cognition = <span class="kw">new</span> <span class="ty">CognitionScheduler</span>(store, bands, plans, weights)\n{\n    Snapshots         = snapshots,\n    ScanBudgetPerTick = options.ScanCap &gt;= <span class="num">0</span> ? options.ScanCap\n                                          : CognitionScheduler.MaxScansPerTick,\n};\n\n<span class="kw">var</span> interrupts = <span class="kw">new</span> <span class="ty">InterruptMatcher</span>(data, store) { Snapshots = snapshots };',
     o:['LodBandSet','Weights','CognitionScheduler','InterruptMatcher'],
     s:'밴드 4개(주기 1 / 10 / 100 / 이벤트) 생성. 아직 전원이 밴드 3 이다. 스캔 상한은 기본 150.' },
 
-  { ph:'P1 · 조립', t:'인구 배치', f:'Program.cs 284–298',
+  { ph:'P1 · 조립', t:'인구 배치', f:'Npc.Hosting/NpcRuntimeCore.cs',
     d:'<b>앞에서부터 자르면 안 된다.</b> 아키타입 code 순이라 대장장이·목수만 뽑히고 농부가 한 마리도 안 나온다. 균등 간격으로 뽑는다.',
     c:'<span class="hl"><span class="kw">var</span> chosen = <span class="kw">new</span> <span class="ty">NpcInstanceDef</span>[npcs];\n\n<span class="kw">for</span> (<span class="ty">int</span> i = <span class="num">0</span>; i &lt; npcs; i++)\n{\n    chosen[i] = instances[(<span class="ty">int</span>)((<span class="ty">long</span>)i * instances.Count / npcs)];\n}\n\n<span class="kw">for</span> (<span class="ty">int</span> i = <span class="num">0</span>; i &lt; npcs; i++)\n{\n    NpcInstanceDef def = chosen[i];\n\n    applier.<span class="fn">Seed</span>(i, def.Home, def.Zone, def.Archetype, def.Home, def.Workplace);\n    store.StepStatus[i] = (<span class="ty">byte</span>)StepStatus.Ready;\n    executor.<span class="fn">AssignPlan</span>(i, <span class="kw">new</span> <span class="ty">PlanId</span>(fallbackOf[def.Archetype.Value]));\n}</span>',
     o:[], s:'NPC 전원이 집에 서 있고, 초기 인벤토리·플래그(<code>IsDay | RegionPeaceful | IsRested</code> + 장소 + 근무)가 세워졌고, 아키타입 폴백 플랜이 배정됐다. <b>명령은 아직 0건.</b>' },

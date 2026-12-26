@@ -13,6 +13,7 @@ using Npc.Host.Observability;
 using Npc.Host.Persistence;
 using Npc.Host.Reload;
 using Npc.Host.Replan;
+using Npc.Hosting;
 using Npc.Llm;
 using Npc.MasterData;
 using Npc.MasterData.Authoring;
@@ -517,15 +518,7 @@ internal sealed class NpcHost : IAsyncDisposable
         HostOptions options,
         IGameServerLink link,
         NpcServerLoop loop,
-        GameClock clock,
-        PlanExecutor executor,
-        CognitionScheduler cognition,
-        InterruptMatcher interrupts,
-        ReplanQueue replanQueue,
-        NpcStore store,
-        PlanStore plans,
-        MasterDataSet data,
-        ZoneStateTable zoneStates,
+        NpcRuntimeCore core,
         NpcMeter meter,
         SimDriver? driver,
         NullGameServerLink? nullLink,
@@ -540,15 +533,15 @@ internal sealed class NpcHost : IAsyncDisposable
         _options = options;
         _link = link;
         _loop = loop;
-        _clock = clock;
-        _executor = executor;
-        _cognition = cognition;
-        _interrupts = interrupts;
-        _replanQueue = replanQueue;
-        _store = store;
-        _plans = plans;
-        _data = data;
-        _zoneStates = zoneStates;
+        _clock = core.Clock;
+        _executor = core.Executor;
+        _cognition = core.Cognition;
+        _interrupts = core.Interrupts;
+        _replanQueue = core.ReplanQueue;
+        _store = core.Store;
+        _plans = core.Plans;
+        _data = core.Data;
+        _zoneStates = core.ZoneStates;
         _meter = meter;
         _tcp = tcp;
         _driver = driver;
@@ -562,7 +555,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
         // TickSync 워치독 (A-10). 게임서버가 틱을 멈추면 NPC 서버는 조용히 얼어붙는다.
         _tickSync = new TickSyncWatchdog(
-            clock,
+            _clock,
             options.TickSyncStallSeconds,
             message => alarms.Raise(new AlarmPayload(
                 AlarmKind.TickSyncStalled, AlarmSeverity.Critical, "tick-sync", message)));
@@ -577,7 +570,7 @@ internal sealed class NpcHost : IAsyncDisposable
             {
                 if (state == Npc.Contracts.LinkState.Connected)
                 {
-                    clock.RequestOrigin(socket.StartTick, socket.StartGameMinuteOfDay);
+                    _clock.RequestOrigin(socket.StartTick, socket.StartGameMinuteOfDay);
                 }
 
                 // 상태 전이는 그 자체가 사건이다 (A-05). 쿨다운이 같은 상태의 반복을 접는다.
@@ -811,96 +804,6 @@ internal sealed class NpcHost : IAsyncDisposable
             : new TcpGameServerLink(linkOptions, new TlsStreamFactory(linkOptions).ConnectAsync);
     }
 
-    /// <summary>
-    /// <c>--shard</c> 를 샤드 정의로 푼다 (A-08). 0 이면 null — 단일 샤드다.
-    ///
-    /// <b>모르는 샤드 번호는 기동 실패다.</b> 조용히 전체로 떨어지면 두 프로세스가 같은 NPC 를
-    /// 움직이게 되고, 그 사고는 "가끔 NPC 가 두 곳에 있는 것처럼 보인다" 로만 나타난다.
-    /// </summary>
-    private static ShardDef? ShardOf(HostOptions options, MasterDataSet data)
-    {
-        if (options.Shard == 0)
-        {
-            return null;
-        }
-
-        string path = options.ResolveShards();
-
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException(
-                $"--shard {options.Shard} 인데 샤드 정의가 없다: {path}. "
-                + "--shards 로 경로를 주거나 deploy/shards.json 을 만든다.", path);
-        }
-
-        ShardTable table = ShardTable.Load(path, data);
-
-        return table.TryGet((ushort)options.Shard)
-            ?? throw new ArgumentException(
-                $"--shard {options.Shard} 가 {path} 에 없다. "
-                + $"있는 것: {string.Join(", ", table.Shards.Select(sd => sd.Shard))}",
-                nameof(options));
-    }
-
-    /// <summary>
-    /// 인스턴스 표의 가장 큰 id (A-08). 전역 id 역방향 표의 용량이다.
-    ///
-    /// <b><c>Count</c> 로 대신하지 않는다.</b> id 는 1 부터이고 연속이라고 가정하지 않는다 —
-    /// 생성기가 언젠가 구멍을 남기면 그때 조용히 범위 밖 접근이 된다.
-    /// </summary>
-    private static int MaxInstanceId(NpcInstanceTable instances)
-    {
-        int max = 0;
-
-        for (int i = 0; i < instances.Count; i++)
-        {
-            max = Math.Max(max, instances[i].Id);
-        }
-
-        return max;
-    }
-
-    /// <summary>
-    /// <c>--zone</c> 을 존 code 로 푼다. docs/20 §10.2.
-    ///
-    /// <b>모르는 id 는 기동 실패다.</b> 조용히 무시하면 필터가 없는 것처럼 로스터가 커지고,
-    /// 그 사고는 <b>핸드셰이크 거절로만</b> 나타난다 — 원인이 멀어져
-    /// "새로 만든 게임서버가 이상하다" 로 오해하기 쉽다 (docs/20 §5.5).
-    /// </summary>
-    private static ZoneId[] ZoneFilter(HostOptions options, MasterDataSet data, ShardDef? shard)
-    {
-        // A-08 — 샤드가 존 목록을 이미 담고 있다. --zone 은 무시한다: 두 곳에서 존을 정하면
-        // 어긋나는 날이 오고, 어긋난 쪽이 로스터 해시를 바꿔 핸드셰이크에서만 드러난다.
-        if (shard is { } def)
-        {
-            return [.. def.Zones];
-        }
-
-        if (options.Zones.IsEmpty)
-        {
-            return [];
-        }
-
-        var zones = new ZoneId[options.Zones.Length];
-
-        for (int i = 0; i < zones.Length; i++)
-        {
-            string id = options.Zones[i];
-
-            if (!data.Zones.TryGet(id, out ZoneDef zone))
-            {
-                throw new ArgumentException(
-                    $"--zone '{id}' 를 zones.json 에서 못 찾았다. "
-                    + $"있는 것: {string.Join(", ", data.Zones.Zones.Select(z => z.Id))}",
-                    nameof(options));
-            }
-
-            zones[i] = zone.Code;
-        }
-
-        return zones;
-    }
-
     /// <summary>옵션대로 전부 조립한다. 기동 시 1회.</summary>
     public static NpcHost Create(HostOptions options, TextWriter log)
     {
@@ -929,89 +832,25 @@ internal sealed class NpcHost : IAsyncDisposable
         string instancePath = Path.Combine(masterDataDir, "npc_instances.json");
         NpcInstanceTable instances = NpcInstanceTable.Load(instancePath, data);
 
-        // ── 로스터 ────────────────────────────────────────────────
-        // 선택 규칙은 NpcRoster 한 곳에 있다 (T6-11 · docs/20 §10). 게임서버도 같은 함수를
-        // 부르므로 첨자가 어긋나지 않는다 — 어긋나면 대장장이에게 밭을 갈라고 명령하게 된다.
-        //
-        // <b>할당보다 먼저 뽑는다.</b> --zone 이 걸리면 실제 마릿수가 --npcs 보다 작아지는데,
-        // 그 값을 모른 채 NpcStore·CorrelationTable·ReplanQueue 를 잡으면 뒤쪽이 영원히
-        // 비어 있는 배열이 되고, 무엇보다 로스터 해시가 게임서버와 어긋나 연결이 거절된다.
-        // A-08 — 샤드가 있으면 존 목록·비트마스크가 여기서 온다. 없으면 오늘과 같다.
-        ShardDef? shard = ShardOf(options, data);
-        ZoneId[] zoneFilter = ZoneFilter(options, data, shard);
-        ulong zoneMask = shard?.Mask ?? ShardTable.MaskOf(zoneFilter);
+        // ── 로스터 · 런타임 (Npc.Hosting) ─────────────────────────
+        // 조립 본체는 SDK 와 같이 쓴다. 여기 남는 것은 서비스만의 것 — 프롬프트, 복원, 링크 선택,
+        // 재계획 티어, 경보, 계측, 스냅샷이다.
+        RosterPlan rosterPlan = RosterPlan.Select(
+            new RosterRequest
+            {
+                Npcs = options.Npcs,
+                Zones = options.Zones,
+                Shard = options.Shard,
+                ShardsPath = options.Shard == 0 ? null : options.ResolveShards(),
+                DynamicRoster = options.DynamicRoster,
+                Capacity = options.NpcCapacity,
+            },
+            data, instances, log);
 
-        if (shard is { } shardDef)
-        {
-            log.WriteLine(
-                $"shard {shardDef.Shard}: 존 {shardDef.Zones.Length}개 · mask 0x{shardDef.Mask:x}"
-                + (shardDef.Description.Length == 0 ? string.Empty : $" — {shardDef.Description}"));
-        }
-
-        NpcRoster roster = NpcRoster.Select(instances, options.Npcs, zoneFilter);
+        NpcRoster roster = rosterPlan.Roster;
         int npcs = roster.Count;
-
-        if (npcs == 0)
-        {
-            // 0 마리로 기동하면 아무 일도 안 하는 서버가 조용히 뜬다. 존 오타의 전형적 증상이라
-            // 여기서 멈추는 편이 싸다 — 게임서버 쪽은 같은 필터로 같은 0 을 얻어 해시는 맞는다.
-            throw new ArgumentException(
-                $"--zone {string.Join(",", options.Zones)} 에 해당하는 NPC 가 npc_instances.json 에 없다.",
-                nameof(options));
-        }
-
-        if (npcs < options.Npcs)
-        {
-            string pool = zoneFilter.Length == 0
-                ? $"npc_instances.json 에 {instances.Count} 마리뿐이라"
-                : $"--zone {string.Join(",", options.Zones)} 안에 {npcs} 마리뿐이라";
-
-            log.WriteLine($"warn: {pool} {npcs} 로 줄였다.");
-        }
-
-        // ── 로스터 해시 ───────────────────────────────────────────
-        //
-        // B-05 — 동적 로스터면 "초기 활성 집합" 이 아니라 <b>"누가 존재할 수 있는가"</b> 를
-        // 해시한다. 활성 집합은 핸드셰이크 뒤 NpcSpawned 재발행으로 동기화되므로 해시로
-        // 못 박을 것이 아니다 — 못 박으면 런타임 스폰이 그 순간 해시를 어긋나게 만든다.
-        //
-        // <b>양쪽이 같이 켜야 한다.</b> 기능 협상은 핸드셰이크 중에 끝나므로 해시를 협상
-        // 결과로 고를 수 없다. 한쪽만 켜면 RosterMismatch 로 거절되고, 그것이 의도다.
-        string rosterHash = options.DynamicRoster
-            ? NpcRoster.HashOf(instances.Instances)
-            : roster.Hash;
-
-        // ── 런타임 ────────────────────────────────────────────────
-        //
-        // B-05 — 동적 로스터면 여유 슬롯을 미리 잡는다. 틱 루프에서 배열을 늘릴 수 없으므로
-        // (AGENTS.md §2.1) 런타임 스폰이 앉을 자리는 기동 시에만 만들 수 있다.
-        int capacity = options.NpcCapacity > 0
-            ? Math.Max(npcs, options.NpcCapacity)
-            : options.DynamicRoster ? (int)Math.Ceiling(npcs * 1.2) : npcs;
-
-        if (capacity > npcs)
-        {
-            log.WriteLine($"roster: 슬롯 {capacity}개 (활성 {npcs} · 여유 {capacity - npcs})");
-        }
-
-        var store = new NpcStore();
-
-        // A-08 — 전역 id 역방향 표의 용량. <b>로스터가 아니라 인스턴스 표 전체</b>가 기준이다:
-        // 동적 로스터면 아직 안 앉은 id 가 나중에 오고, 샤드를 나누면 우리 로스터의 id 는
-        // 1..N 이 아니라 듬성듬성하다.
-        store.Allocate(capacity, data.Items.MaxCode + 1, MaxInstanceId(instances));
-
-        var clock = new GameClock(data.Buckets, options.TimeScale);
-        var correlations = new CorrelationTable(capacity);
-        var zoneStates = new ZoneStateTable(data);
-        var lodUpdater = new LodUpdater(store) { ZoneStates = zoneStates };
-        var applier = new EventApplier(data, store, clock, correlations, lodUpdater);
-        // A-08 — 바인딩 후보를 샤드 존으로 제한한다. 0 이면 전체라 단일 샤드는 오늘과 같다.
-        var emitter = new CommandEmitter(data, new PoiBinder(data.Pois) { ZoneMask = zoneMask });
-        var swapper = new PlanSwapper(store);
-        var replanQueue = new ReplanQueue(capacity);
-        var snapshots = new ReplanSnapshots(capacity);
-        var individualPool = new IndividualPlanPool();
+        ulong zoneMask = rosterPlan.ZoneMask;
+        string rosterHash = rosterPlan.Hash;
 
         // C-03 — 프리픽스는 여기서 한 번만 조립한다. 예전에는 세 곳에서 각각 조립했는데
         // 그것은 같은 값을 세 번 만드는 일이고(11,967 토큰짜리 문자열이다) 기동을 느리게 한다.
@@ -1026,19 +865,6 @@ internal sealed class NpcHost : IAsyncDisposable
                 + $"'{PromptManifest.UnknownVersion}' 로 기록된다 — 되돌릴 좌표가 SHA 뿐이다.");
         }
 
-        PlanStore plans = BuildPlanStore(
-            options, data, masterDataDir, prefix, promptManifest.PromptVersion, log, out int[] fallbackOf);
-
-        // 개별 재계획 플랜은 레지스트리가 아니라 512칸 링에서 온다 (docs/13 §2 · T4-12).
-        plans.Individual = individualPool;
-
-        var executor = new PlanExecutor(data, store, plans, correlations, emitter, options.TimeScale, clock)
-        {
-            Swapper = swapper,
-            ReplanQueue = replanQueue,
-        };
-
-        var bands = new LodBandSet(store);
         if (!Weights.TryParse(options.Weights, out Weights weights))
         {
             throw new ArgumentException(
@@ -1047,44 +873,37 @@ internal sealed class NpcHost : IAsyncDisposable
                 nameof(options));
         }
 
-        var cognition = new CognitionScheduler(store, bands, plans, weights)
-        {
-            Snapshots = snapshots,
-            ScanBudgetPerTick = options.ScanCap >= 0
-                ? options.ScanCap
-                : CognitionScheduler.MaxScansPerTick,
-        };
-        var interrupts = new InterruptMatcher(data, store) { Snapshots = snapshots };
+        PlanStoreBoot planBoot = PlanStoreBoot.Load(
+            new PlanStoreRequest
+            {
+                Root = options.ResolvePlanStore(),
+                Prompt = new PromptStamp(prefix.Sha256, promptManifest.PromptVersion, prefix.Text),
+                PlanStoreSha = options.PlanStoreSha,
+                NoLlm = options.NoLlm,
+            },
+            data, log);
 
-        // ── 인구 배치 ─────────────────────────────────────────────
-        // <b>먼저 시드한다.</b> 복원이 그 위에 덮는 형태여야 복원 대상이 아닌 값(집·일터 같은
-        // 인스턴스 정의)이 항상 채워진다 — 스냅샷은 그것들도 담지만, 스냅샷이 없는 회차와
-        // 코드 경로를 갈라 두면 "복원했을 때만 나는 버그" 가 생긴다.
-        for (int i = 0; i < npcs; i++)
-        {
-            NpcInstanceDef def = roster.Npcs[i];
+        NpcRuntimeCore core = NpcRuntimeCore.Build(
+            data,
+            rosterPlan,
+            planBoot,
+            new RuntimeCoreOptions
+            {
+                TimeScale = options.TimeScale,
+                Weights = weights,
+                ScanCap = options.ScanCap,
+                DynamicRoster = options.DynamicRoster,
+            });
 
-            applier.Seed(i, in def);
-
-            // B-05 — 슬롯 거주자를 기록한다. 정적 회차에서도 채운다: 경로를 갈라 두면
-            // 한쪽만 나는 버그가 생긴다.
-            store.Bind(i, def.Id);
-            store.StepStatus[i] = (byte)StepStatus.Ready;
-            executor.AssignPlan(i, new PlanId(fallbackOf[def.Archetype.Value]));
-        }
-
-        // B-05 — 런타임 스폰·디스폰을 받는 곳. 켜지 않으면 null 이라 오늘의 동작 그대로다.
-        DynamicRoster? dynamicRoster = null;
-
-        if (options.DynamicRoster)
-        {
-            dynamicRoster = new DynamicRoster(instances, store, applier, executor, fallbackOf);
-            applier.Roster = dynamicRoster;
-        }
+        PlanStore plans = core.Plans;
+        NpcStore store = core.Store;
+        GameClock clock = core.Clock;
+        ZoneStateTable zoneStates = core.ZoneStates;
 
         // ── 스냅샷 복원 (A-01) ────────────────────────────────────
         // 조건(형식 버전·마스터데이터 해시·로스터 해시·NPC 수)이 전부 맞을 때만 덮는다.
-        var restorer = new SnapshotRestorer(store, clock, zoneStates, correlations, individualPool, data);
+        var restorer = new SnapshotRestorer(
+            store, clock, zoneStates, core.Correlations, core.IndividualPlans, data);
 
         RestoreResult restore = restorer.TryRestore(
             options.Restore,
@@ -1095,8 +914,6 @@ internal sealed class NpcHost : IAsyncDisposable
             log);
 
         log.WriteLine($"restore: {restore.Detail}");
-
-        bands.Rebalance();
 
         // ── 링크 · 게임서버 대역 ──────────────────────────────────
         SimDriver? driver = null;
@@ -1166,23 +983,7 @@ internal sealed class NpcHost : IAsyncDisposable
 
         long totalTicks = options.Days == 0 ? 0 : clock.TicksForGameDays(options.Days);
 
-        // 틱 루프 ↔ 워커 인계 통로 (docs/14 §4). 힙은 틱 루프만 만지고 워커는 이 통로만 본다 —
-        // 워커가 힙을 직접 꺼내면 데이터 레이스다 (ReplanHandoff 주석).
-        var handoff = new ReplanHandoff();
-
-        var loop = new NpcServerLoop(
-            link, clock, applier, interrupts, cognition, executor, swapper, bands, replanQueue)
-        {
-            StopAtTick = totalTicks,
-            Transition = new BucketTransition(store, plans, data)
-            {
-                ZoneStates = zoneStates,
-
-                // D-04 — schedule_offset_min 은 게임 분이다. 틱으로 바꾸려면 배속을 알아야 한다.
-                TimeScale = clock.TimeScale,
-            },
-            Handoff = handoff,
-        };
+        NpcServerLoop loop = core.Connect(link, totalTicks);
 
         // ── 결정 기록 (--decisions) ──────────────────────────────
         // 켜지 않으면 링이 없고 틱 루프는 null 검사만 한다. 복원까지 끝난 뒤에 붙인다 —
@@ -1191,9 +992,9 @@ internal sealed class NpcHost : IAsyncDisposable
 
         if (options.DecisionsPath is { } decisionsPath)
         {
-            var ring = new DecisionRing(store, plans, correlations);
+            var ring = new DecisionRing(store, plans, core.Correlations);
 
-            decisions = new DecisionRecorder(ring, decisionsPath, data, store, plans, interrupts, options, log);
+            decisions = new DecisionRecorder(ring, decisionsPath, data, store, plans, core.Interrupts, options, log);
             loop.Decisions = ring;
 
             log.WriteLine($"decisions: {decisions.Path}");
@@ -1239,13 +1040,13 @@ internal sealed class NpcHost : IAsyncDisposable
 
         // ── 재계획 티어 (docs/14 §4). --tier 가 결정한다 ──
         TierWiring tiers = TierWiring.Build(
-            options, data, masterDataDir, store, plans, replanQueue, handoff, snapshots,
-            individualPool, swapper, zoneStates, clock, log, switches, alarms, memory,
+            options, data, masterDataDir, store, plans, core.ReplanQueue, core.Handoff, core.ReplanSnapshots,
+            core.IndividualPlans, core.Swapper, zoneStates, clock, log, switches, alarms, memory,
             decisions is null ? null : decisions.OnReplanResult);
 
         var meter = new NpcMeter(
-            store, bands, plans, replanQueue, cognition, interrupts, link, loop, clock, data,
-            tiers.Stats, new CacheMetrics(plans, individualPool), tiers);
+            store, core.Bands, plans, core.ReplanQueue, core.Cognition, core.Interrupts, link, loop, clock, data,
+            tiers.Stats, new CacheMetrics(plans, core.IndividualPlans), tiers);
 
         // 킬스위치 스케줄이 계측기를 감싼다 (T6-13 · docs/20 §11.4).
         // --link tcp 에서 이벤트를 내는 것은 게임서버이고, 우리는 KillSwitch 줄만 본다.
@@ -1268,7 +1069,7 @@ internal sealed class NpcHost : IAsyncDisposable
                 Buffer = new ShadowBuffer(npcs, store.InventoryStride, zoneStates.Capacity),
                 Store = store,
                 Zones = zoneStates,
-                Correlations = correlations,
+                Correlations = core.Correlations,
             };
 
             loop.Snapshots = port;
@@ -1292,7 +1093,7 @@ internal sealed class NpcHost : IAsyncDisposable
                     data.ContentHash,
                     rosterHash,
                     prefixHash),
-                () => IndividualPlanCapture.From(store, individualPool, port.Buffer.Tick),
+                () => IndividualPlanCapture.From(store, core.IndividualPlans, port.Buffer.Tick),
                 result =>
                 {
                     meter.OnSnapshotWritten(result);
@@ -1324,8 +1125,7 @@ internal sealed class NpcHost : IAsyncDisposable
         }
 
         var host = new NpcHost(
-            options, link, loop, clock, executor, cognition, interrupts, replanQueue, store, plans, data, zoneStates,
-            meter, driver, nullLink, tcp, totalTicks, roster, tiers, switches, snapshotWriter, alarms)
+            options, link, loop, core, meter, driver, nullLink, tcp, totalTicks, roster, tiers, switches, snapshotWriter, alarms)
         {
             Restore = restore,
             Webhook = webhook,
@@ -1342,7 +1142,7 @@ internal sealed class NpcHost : IAsyncDisposable
                 plans, data, masterDataDir, options.ResolvePlanStore(),
                 prefix.Sha256, options.PlanStoreSha)
             {
-                Interrupts = interrupts,
+                Interrupts = core.Interrupts,
             },
         };
 
@@ -1731,170 +1531,6 @@ internal sealed class NpcHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// 폴백 40개 + 프리베이크된 버킷 플랜을 스토어에 올린다. docs/13 §2.
-    ///
-    /// <b>폴백을 먼저 등록한다.</b> 버킷이 하나도 없어도 <c>Resolve</c> 가 유효한 플랜을 주는 것은
-    /// 폴백 때문이고, 그것이 시나리오 C(LLM 전면 차단)가 통과하는 이유다 (AGENTS.md §2.6).
-    /// 버킷 로드는 그 위에 얹는다 — 미생성 버킷은 그대로 폴백으로 해소된다.
-    ///
-    /// 마스터데이터가 스토어보다 새로우면 <b>경고만</b> 하고 계속 간다. 기동을 막지 않는 이유는
-    /// 낡은 플랜이라도 폴백보다는 나은 경우가 있고, 재생성 판단은 사람이 할 일이기 때문이다.
-    /// </summary>
-    /// <param name="options">설정.</param>
-    /// <param name="data">마스터데이터.</param>
-    /// <param name="masterDataDir">마스터데이터 경로.</param>
-    /// <param name="prefix">조립된 프리픽스. <b>여기서 다시 조립하지 않는다</b> — 비싸다.</param>
-    /// <param name="promptVersion">사람이 읽는 프롬프트 버전 (C-03).</param>
-    /// <param name="log">로그.</param>
-    /// <param name="fallbackOf">아키타입 → 폴백 플랜 id.</param>
-    private static PlanStore BuildPlanStore(
-        HostOptions options,
-        MasterDataSet data,
-        string masterDataDir,
-        PromptPrefix prefix,
-        string promptVersion,
-        TextWriter log,
-        out int[] fallbackOf)
-    {
-        PlanStore plans = PlanStore.CreateIdleOnly(data);
-        fallbackOf = new int[data.Archetypes.Count];
-
-        if (data.Fallbacks is { } table)
-        {
-            foreach (FallbackPlanEntry entry in table.Plans)
-            {
-                PlanId id = plans.Register(entry.Plan);
-
-                plans.SetFallback(entry.Archetype, id);
-                fallbackOf[entry.Archetype.Value] = id.Value;
-            }
-        }
-
-        string root = options.ResolvePlanStore();
-
-        // C-03 — 프리픽스 SHA 별 디렉터리를 고른다. 없으면 옛 평면 배치, 그것도 없으면 폴백이다.
-        PlanStoreLayout layout = PlanStoreLayout.Resolve(root, prefix.Sha256, options.PlanStoreSha);
-
-        if (layout.Shape == PlanStoreShape.Missing)
-        {
-            log.WriteLine(options.NoLlm
-                ? $"info: 플랜: LLM 생성 0 · 사람 고정 0 · 나머지 {plans.ColdBuckets:N0} 버킷은 직업별 기본 행동으로 돈다 (LLM 없이도 정상)"
-                : $"planstore 없음 ({layout}) — 폴백 {plans.FilledFallbacks}개로 돈다. 프리픽스 {PromptManifest.ShortSha(prefix.Sha256)} 의 프리베이크가 필요하다.");
-
-            SavePrefixArtifact(root, prefix, promptVersion, log);
-
-            return plans;
-        }
-
-        if (layout.Shape == PlanStoreShape.Flat)
-        {
-            // 어느 프리픽스로 만든 것인지 경로에 안 적혀 있다. manifest 의 prefix_hash 가
-            // 그것을 말해 주고, 어긋나면 아래 WarnIfStale 이 잡는다.
-            log.WriteLine($"planstore: 기존 폴더 구조를 읽었다. 새 플랜은 {PromptManifest.ShortSha(prefix.Sha256)}/ 에 저장된다.");
-        }
-
-        SavePrefixArtifact(root, prefix, promptVersion, log);
-
-        long started = Stopwatch.GetTimestamp();
-        PlanStoreLoadReport report = PlanStoreIo.LoadAll(layout.Directory, layout.PinnedRoot, plans, data);
-        double elapsed = Stopwatch.GetElapsedTime(started).TotalSeconds;
-
-        string storeDir = layout.Directory;
-
-        log.WriteLine(
-            $"planstore {layout} · 버킷 {report.Total}/{data.Buckets.TotalKeys} "
-            + $"(pinned {report.Pinned}) · 폴백 {plans.FilledFallbacks} · "
-            + $"프롬프트 {promptVersion} · {elapsed:0.###}s");
-
-        if (report.Skipped + report.Failed > 0)
-        {
-            log.WriteLine($"warn: 플랜 {report.Skipped + report.Failed}건을 못 올렸다.");
-
-            foreach (string error in report.Errors.Take(5))
-            {
-                log.WriteLine($"  {error}");
-            }
-        }
-
-        if (plans.ColdBuckets > 0)
-        {
-            log.WriteLine(options.NoLlm && report.Total == report.Pinned
-                ? $"info: 플랜: LLM 생성 0 · 사람 고정 {report.Pinned} · 나머지 {plans.ColdBuckets:N0} 버킷은 직업별 기본 행동으로 돈다 (LLM 없이도 정상)"
-                : $"warn: 미생성 버킷 {plans.ColdBuckets}건. 아키타입 폴백으로 해소된다.");
-        }
-
-        if (!options.NoLlm || report.Total > report.Pinned)
-        {
-            WarnIfStale(storeDir, data, prefix.Sha256, log);
-        }
-
-        return plans;
-    }
-
-    /// <summary>
-    /// 프리픽스 전문을 보관한다 (C-03). <b>이미 있으면 조용히 넘어간다.</b>
-    ///
-    /// <para>
-    /// 이것이 있어야 "이 플랜이 어떤 프롬프트로 만들어졌나" 를 사람이 확인할 수 있다 —
-    /// SHA 만으로는 되돌릴 좌표는 되어도 <b>읽을 수는 없다</b>.
-    /// </para>
-    /// </summary>
-    private static void SavePrefixArtifact(
-        string root, PromptPrefix prefix, string promptVersion, TextWriter log)
-    {
-        try
-        {
-            if (PlanStoreLayout.SavePrefix(root, prefix.Sha256, promptVersion, prefix.Text))
-            {
-                log.WriteLine(
-                    $"prefix: {PlanStoreLayout.PrefixArtifactPath(root, prefix.Sha256)} 에 전문을 남겼다.");
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // 보관은 진단용이다. 못 써도 서버는 뜬다 — 대신 조용히 넘어가지 않는다.
-            log.WriteLine($"warn: 프리픽스 전문을 못 남겼다: {e.Message}");
-        }
-    }
-
-    /// <summary>
-    /// 마스터데이터·프롬프트가 스토어보다 새로우면 경고한다. 판정은 T3-06 이 한다.
-    ///
-    /// 프리픽스는 조립된 것을 받는다 (C-03) — 예전에는 여기서 또 조립했다.
-    /// </summary>
-    /// <param name="storeDir">스토어 디렉터리.</param>
-    /// <param name="data">마스터데이터.</param>
-    /// <param name="prefixSha">지금 프리픽스의 SHA-256.</param>
-    /// <param name="log">로그.</param>
-    private static void WarnIfStale(
-        string storeDir, MasterDataSet data, string prefixSha, TextWriter log)
-    {
-        Manifest? manifest = Manifest.LoadFrom(storeDir);
-
-        if (manifest is null)
-        {
-            log.WriteLine("warn: manifest.json 이 없다. 스토어가 지금 마스터데이터로 만들어진 것인지 알 수 없다.");
-            return;
-        }
-
-        InvalidationScope scope = PlanStoreValidator.Compare(
-            manifest,
-            data,
-            prefixSha,
-            out ImmutableArray<string> changed);
-
-        if (scope == InvalidationScope.None)
-        {
-            return;
-        }
-
-        log.WriteLine(
-            $"warn: 플랜 스토어가 낡았다 — 무효화 {scope}"
-            + (changed.IsEmpty ? string.Empty : $" (바뀐 것: {string.Join(", ", changed)})")
-            + ". tools/Npc.Prebake 로 재생성한다.");
-    }
-
-    /// <summary>
     /// 세계를 한 틱씩 민다. 게임서버가 없을 때(Null) 는 TickSync 만,
     /// Loopback·Record 면 Sim 전체를 돌린다. Replay 는 파일이 이미 이벤트를 갖고 있어 아무것도 안 한다.
     /// </summary>
@@ -1923,15 +1559,7 @@ internal sealed class NpcHost : IAsyncDisposable
             // 기준도 TicksProcessed 가 아니라 TicksCommitted 다 — 처리만 끝나고 명령이 아직
             // 링크 큐에 있는 순간에 세계를 밀면 어떤 명령이 반영되는지가 스레드 스케줄에 달린다.
             // 이 둘이 docs/15 §3 의 "리플레이 100% 일치"가 성립하기 위한 조건이다.
-            var spin = new SpinWait();
-
-            while (tick - _loop.TicksCommitted > MaxLeadTicks && !ct.IsCancellationRequested)
-            {
-                // sleep1Threshold: -1 — Thread.Sleep(1) 로 넘어가지 않게 한다.
-                // 락스텝이라 매 틱 한 번은 기다리게 되는데, 여기서 1ms 를 자면
-                // 1,440틱짜리 하루가 그것만으로 20초를 더 쓴다 (실측 1분 39초 → 9분 8초).
-                spin.SpinOnce(sleep1Threshold: -1);
-            }
+            TickGate.WaitForCommit(_loop, tick - MaxLeadTicks, running: null, ct);
 
             if (_driver is not null)
             {
@@ -2198,57 +1826,5 @@ internal sealed class SimDriver : IAsyncDisposable
     {
         await Link.DisposeAsync().ConfigureAwait(false);
         await _world.DisposeAsync().ConfigureAwait(false);
-    }
-}
-
-/// <summary>
-/// 단일 생산자(틱 루프) · 단일 소비자(Sim 드라이버) 링 버퍼.
-///
-/// <c>ConcurrentQueue</c> 를 쓰지 않는 이유는 하나다 — <c>FlushAsync</c> 는 틱 루프 안에서
-/// 불리므로 할당이 있으면 안 된다 (AGENTS.md §2.1). 여기는 미리 잡은 배열뿐이다.
-/// </summary>
-internal sealed class CommandRing
-{
-    private const int Capacity = 1 << 16;   // 5,000 NPC 한 틱치를 넉넉히 담는다
-    private const int Mask = Capacity - 1;
-
-    private readonly NpcCommand[] _slots = new NpcCommand[Capacity];
-    private long _head;   // 소비자
-    private long _tail;   // 생산자
-
-    /// <summary>버린 명령 수. 링이 가득 찼다면 Sim 이 밀린 것이다.</summary>
-    public long Dropped { get; private set; }
-
-    /// <summary>틱 루프에서 부른다. 할당 0.</summary>
-    public void Enqueue(in NpcCommand command, Tick now)
-    {
-        _ = now;
-
-        long tail = _tail;
-
-        if (tail - Volatile.Read(ref _head) >= Capacity)
-        {
-            Dropped++;
-            return;   // 명령은 유실될 수 있다 (docs/02 §1). 타임아웃 합성이 받아준다
-        }
-
-        _slots[tail & Mask] = command;
-        Volatile.Write(ref _tail, tail + 1);
-    }
-
-    /// <summary>드라이버에서 부른다.</summary>
-    public bool TryDequeue(out NpcCommand command)
-    {
-        long head = _head;
-
-        if (head >= Volatile.Read(ref _tail))
-        {
-            command = default;
-            return false;
-        }
-
-        command = _slots[head & Mask];
-        Volatile.Write(ref _head, head + 1);
-        return true;
     }
 }
