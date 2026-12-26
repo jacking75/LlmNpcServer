@@ -38,7 +38,7 @@ internal static class InspectVerb
         {
             ["generated"] = manifest is null ? "stale" : "current",
             ["manifest"] = manifest is null ? null : JsonSerializer.SerializeToNode(manifest, WorldEnvelope.Json),
-            ["cost"] = manifest is null ? null : BuildVerbs.Cost(buckets),
+            ["cost"] = manifest is null ? null : JsonSerializer.SerializeToNode(PlanCost.Of(buckets), WorldEnvelope.Json),
             ["server"] = new JsonObject
             {
                 ["running"] = status is not null,

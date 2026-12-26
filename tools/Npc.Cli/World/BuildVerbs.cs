@@ -10,19 +10,6 @@ namespace Npc.Cli.World;
 /// <summary><c>npc world validate</c> · <c>npc world build</c>.</summary>
 internal static class BuildVerbs
 {
-    /// <summary>
-    /// 2,880건을 $5.12 에 구운 실측을 나눈 값이다. 세계마다 다르므로 어림으로만 낸다 (<c>docs/ADOPTION.md</c>).
-    /// </summary>
-    private const double MeasuredCostPerBucket = 5.12 / 2_880;
-
-    /// <summary>전부 구울 때의 비용 어림. 무엇에 근거했는지를 값과 같이 낸다.</summary>
-    public static JsonObject Cost(int buckets) => new()
-    {
-        ["planBuckets"] = buckets,
-        ["estimatedUsd"] = Math.Round(buckets * MeasuredCostPerBucket, 2),
-        ["basis"] = "예제 마을 2,880건 $5.12 의 실측 단가. 세계마다 다르다",
-    };
-
     /// <summary>폴더에 쓰지 않고 끝까지 컴파일해 본다.</summary>
     public static int Validate(WorldContext context)
     {
@@ -78,14 +65,14 @@ internal static class BuildVerbs
         text.Append(CultureInfo.InvariantCulture, $"  NPC {manifest.Npcs} · 바뀐 파일 {build.Changed.Length} / {manifest.Artifacts.Count} · 콘텐츠 해시 {manifest.ContentHash[..12]}\n");
         text.Append(CultureInfo.InvariantCulture, $"  플랜: 고정 {manifest.Plans.Pinned} · 생성 {manifest.Plans.Generated} · 폴백 {manifest.Plans.Fallback}");
         text.Append(manifest.Plans.Pinned + manifest.Plans.Generated == 0 ? " — 하루는 `fallback` 대로 돈다\n" : "\n");
-        text.Append(CultureInfo.InvariantCulture, $"  LLM 으로 전부 구우면 {build.PlanBuckets}건, 예제 마을의 실측 단가로 어림하면 ${build.PlanBuckets * MeasuredCostPerBucket:F2} (세계마다 다르다. 보장이 아니다)");
+        text.Append(CultureInfo.InvariantCulture, $"  LLM 으로 전부 구우면 {build.PlanBuckets}건, 예제 마을의 실측 단가로 어림하면 ${PlanCost.Of(build.PlanBuckets).EstimatedUsd:F2} (세계마다 다르다. 보장이 아니다)");
 
         return context.Complete(
             new JsonObject
             {
                 ["generated"] = WorldBuilder.GeneratedOf(directory),
                 ["changed"] = new JsonArray([.. build.Changed.Select(name => (JsonNode)name)]),
-                ["cost"] = Cost(build.PlanBuckets),
+                ["cost"] = JsonSerializer.SerializeToNode(PlanCost.Of(build.PlanBuckets), WorldEnvelope.Json),
                 ["manifest"] = JsonSerializer.SerializeToNode(manifest, WorldEnvelope.Json),
             },
             text.ToString());
