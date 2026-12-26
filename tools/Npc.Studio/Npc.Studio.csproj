@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\Npc.Core\Npc.Core.csproj" />
     <ProjectReference Include="..\..\src\Npc.MasterData\Npc.MasterData.csproj" />
     <ProjectReference Include="..\..\src\Npc.Narrative\Npc.Narrative.csproj" />
+    <ProjectReference Include="..\..\src\Npc.WorldSpec\Npc.WorldSpec.csproj" />
   </ItemGroup>
 
 </Project>

@@ -37,6 +37,7 @@
     <ProjectReference Include="..\..\src\Npc.Core\Npc.Core.csproj" />
     <ProjectReference Include="..\..\src\Npc.MasterData\Npc.MasterData.csproj" />
     <ProjectReference Include="..\..\src\Npc.Narrative\Npc.Narrative.csproj" />
+    <ProjectReference Include="..\..\src\Npc.WorldSpec\Npc.WorldSpec.csproj" />
     <ProjectReference Include="..\..\src\Npc.Planning\Npc.Planning.csproj" />
     <ProjectReference Include="..\..\src\Npc.Sim\Npc.Sim.csproj" />
   </ItemGroup>

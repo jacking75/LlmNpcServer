@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    v2 세계 선언(world.json)의 파서·정규화·잠금·컴파일·진단, 회차 실행과 비교. docs/v2/DESIGN.md §1.
+    잎이다 — 서버 기동 경로(Npc.Host·Npc.Hosting·Npc.Runtime)는 이 프로젝트를 참조하지 않는다.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Npc.Core\Npc.Core.csproj" />
+    <ProjectReference Include="..\Npc.MasterData\Npc.MasterData.csproj" />
+  </ItemGroup>
+
+</Project>
