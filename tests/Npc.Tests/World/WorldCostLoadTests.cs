@@ -112,7 +112,7 @@ public sealed class WorldCostLoadTests
     }
 
     /// <summary>표본 마을에 사람을 더 채운다. 장소의 정원만 늘리고 규칙은 그대로다 — 경제는 인구에 맞춰 는다.</summary>
-    private static string Crowd(string root, int people)
+    internal static string Crowd(string root, int people)
     {
         string dir = Path.Combine(root, "masterdata");
 
