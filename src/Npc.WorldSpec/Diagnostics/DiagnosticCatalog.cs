@@ -354,6 +354,22 @@ public static class DiagnosticCatalog
             "메시지의 위반을 게임서버에서 고친다. SDK(`docs/v2/DEVELOPER.md`)를 쓰면 핸드셰이크·시퀀스·근접 거리는 SDK 가 지킨다.",
             "docs/reference_link.html");
 
+        Add("W670",
+            "묶을 수 없는 세계다",
+            "v1 을 가리키기만 하는 세계면 `npc world import-v1` 을 `--reference` 없이 다시 해서 파일을 안으로 들인다. "
+            + "`extra/` 에 둔 큰 파일은 따로 옮긴다.",
+            "docs/v2/DESIGN.md");
+
+        Add("W671",
+            "세계 묶음이 온전하지 않다",
+            "옮기다 깨졌거나 누가 고친 것이다. 원래 세계에서 `npc world pack` 으로 다시 만든다. 손으로 고친 묶음은 열리지 않는다.",
+            "docs/v2/DESIGN.md");
+
+        Add("W672",
+            "더 새로운 버전이 만든 세계 묶음이다",
+            "묶음을 만든 것과 같거나 새로운 버전의 `npc` 로 연다.",
+            "docs/v2/DESIGN.md");
+
         // ── W9xx 컴파일러 결함 ─────────────────────────────────
         Add("W900",
             "예상하지 못한 오류로 멈췄다",

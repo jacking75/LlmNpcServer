@@ -70,6 +70,23 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 빌드는 임시 폴더에서 전부 만들어 검증한 뒤에 반영한다. 순서는 잠금 → manifest 치우기 → 바뀐 파일 → manifest 다. 반영하다 죽으면 manifest 가 없으므로 읽는 쪽이 멈춘다. `planstore/` 는 건드리지 않는다.
 
+### 3.1 세계 묶음 `npc.world.package/1`
+
+`npc world pack <폴더>` 가 빌드를 마친 세계를 zip 하나(`<폴더 이름>.npcworld`)로 만들고 `npc world unpack` 이 새 폴더에 푼다. 같은 세계는 같은 바이트가 된다.
+
+| 담는다 | 담지 않는다 |
+|---|---|
+| `world.json` · 잠금 · 스키마 · `scenarios/` · `.npc/generated/` 전부(플랜 포함) · `extra/` | `state/` · `reports/` · `.npc/link/` · `.npc/backup/` · 그 밖의 모든 파일 |
+
+들여온 v1 세계는 `.npc/generated/` 대신 그 안의 `masterdata/` 와 `planstore/` 를 담는다. 폴더 밖을 가리키면 묶지 않는다(`W670`).
+
+첫 항목은 `package.json` 이다: `schema` · `worldId` · `contentHash` · `npcs` · `requires` · `files`(경로마다 크기와 SHA-256). 늘리는 길은 둘이다.
+
+- **엔진의 새 형식**은 `requires` 에 이름을 더한다. 읽는 쪽은 모르는 이름이 하나라도 있으면 열지 않는다(`W672`). 빼고 돌리면 다른 세계가 된다.
+- **게임의 자기 파일**은 `extra/` 에 둔다. 엔진은 읽지 않고 나르기만 한다.
+
+푸는 쪽은 목록에 없는 파일, 폴더 밖 경로, 크기와 해시가 다른 내용을 거절하고(`W671`) 다 맞은 뒤에만 폴더를 만든다. 해시는 깨진 것을 잡을 뿐 **누가 만들었는지는 말하지 않는다.** 서명은 없다.
+
 ## 4. 회차 폴더
 
 `world preview` · `test` · `run --report` 가 같은 모양을 남기고 `compare` · `explain` · `replay` 가 읽는다.
