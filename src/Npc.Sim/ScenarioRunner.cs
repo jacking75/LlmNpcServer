@@ -43,8 +43,11 @@ public sealed class ScenarioRunner
     /// <summary>남은 스텝이 있는가.</summary>
     public bool HasMore => _next < _steps.Length;
 
-    /// <summary>빈 시나리오.</summary>
-    public static ScenarioRunner Empty { get; } = new([]);
+    /// <summary>
+    /// 빈 시나리오를 새로 만든다. <b>나눠 쓰는 하나를 두지 않는다</b> — 줄이 없어도 킬스위치와 이어받은 조건은
+    /// 회차의 상태다. 한 프로세스의 두 호스트가 나눠 쓰면 한쪽의 차단이 옆까지 끊고, 틱이 겹치면 던진다.
+    /// </summary>
+    public static ScenarioRunner CreateEmpty() => new([]);
 
     /// <summary>jsonl 파일에서 읽는다.</summary>
     public static ScenarioRunner Load(string path, MasterDataSet data) =>

@@ -266,7 +266,7 @@ public sealed class GameWorld : IAsyncDisposable
             interaction,
             new TransformEmitter(world, movement),
             new NeedsSim(world),
-            options.Scenario is { } path ? ScenarioRunner.Load(path, data) : ScenarioRunner.Empty,
+            options.Scenario is { } path ? ScenarioRunner.Load(path, data) : ScenarioRunner.CreateEmpty(),
             new CommandInbox(),
             roster)
         {

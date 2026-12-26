@@ -632,7 +632,7 @@ masterdata  C:\github_edu\LlmNpcServer\masterdata
 <tr><td><code>--days N</code></td><td><code>1</code></td>
     <td><code>NpcServerLoop.StopAtTick</code>. <b>0 이면 무제한</b> — Ctrl-C 까지 돈다</td></tr>
 <tr><td><code>--scenario &lt;jsonl&gt;</code></td><td>없음</td>
-    <td><code>ScenarioRunner</code>. <b>킬스위치 상태가 여기서 나온다</b> — 없으면 <code>ScenarioRunner.Empty</code></td></tr>
+    <td><code>ScenarioRunner</code>. <b>킬스위치 상태가 여기서 나온다</b> — 없으면 <code>ScenarioRunner.CreateEmpty()</code> 가 호스트마다 하나씩 만든다</td></tr>
 <tr><td><code>--fail-rate</code> · <code>--drop-rate</code></td><td><code>0</code></td>
     <td><code>FaultInjector</code> 의 확률. 드롭은 <b>타임아웃 합성 경로</b>를 상시 테스트한다</td></tr>
 <tr><td><code>--player-bots N</code></td><td><code>20</code></td>
@@ -1715,7 +1715,7 @@ scan/tick 24 · interrupts 200 · replan-q 200 · drops link 0 sim 0 · backlogs
   { ph:'P1 · 조립', t:'킬스위치 결선', f:'Program.cs 340–345',
     d:'같은 상태를 셋이 읽는다 — <code>PlanStore</code> · 티어 라우터 · 재계획 워커. 대역이 없으면(null·replay) 끊을 시나리오도 없다.',
     c:'<span class="hl">KillSwitchState? switches = driver?.Scenario.Switches;\n\n<span class="kw">if</span> (switches <span class="kw">is not null</span>)\n{\n    plans.Switches = switches;\n}</span>\n\n<span class="cmt">// 라우터 쪽은 아래 TierWiring.Build 에 넘긴다.</span>\n<span class="cmt">// --tier none 이면 라우터가 없으므로 실제로 끊기는 것은 PlanStore 하나다.</span>',
-    o:['KillSwitchState'], s:'<code>--scenario</code> 가 없으면 <code>ScenarioRunner.Empty</code> 라 아무것도 끊기지 않은 상태다.' },
+    o:['KillSwitchState'], s:'<code>--scenario</code> 가 없으면 <code>ScenarioRunner.CreateEmpty()</code> 라 아무것도 끊기지 않은 상태다.' },
 
   { ph:'P1 · 조립', t:'틱 루프 조립', f:'NpcServerLoop',
     d:'부품 9개를 물려 루프를 만든다. <b>아직 돌지 않는다</b> — <code>RunAsync</code> 를 부를 때까지 아무 일도 일어나지 않는다.',

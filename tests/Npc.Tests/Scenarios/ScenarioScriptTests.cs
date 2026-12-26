@@ -209,6 +209,23 @@ public sealed class ScenarioScriptTests
         }
     }
 
+    /// <summary>
+    /// 한 프로세스의 두 호스트는 시나리오의 상태를 나눠 갖지 않는다. 시나리오를 주지 않은 호스트들이 빈 시나리오
+    /// 하나를 같이 써서, 한쪽의 틱이 다른 쪽의 목록을 고치는 순간 틱을 미는 스레드가 죽고 회차가 멎은 적이 있다.
+    /// </summary>
+    [Fact]
+    public async Task Hosts_DoNotShareScenarioState()
+    {
+        var options = new HostOptions { MasterData = TestPaths.MasterData, Npcs = 20, TimeScale = 600, Days = 1, MaxSpeed = true };
+        await using NpcHost cut = NpcHost.Create(options, TextWriter.Null);
+        await using NpcHost other = NpcHost.Create(options, TextWriter.Null);
+
+        cut.Switches.Fire(KillSwitchTarget.T2);
+
+        Assert.True(cut.Switches.IsDisabled(KillSwitchTarget.T2));
+        Assert.False(other.Switches.IsDisabled(KillSwitchTarget.T2));
+    }
+
     private static string WriteDirective()
     {
         string path = Path.Combine(Path.GetTempPath(), $"npc-directive-{Guid.NewGuid():N}.jsonl");

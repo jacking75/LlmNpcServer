@@ -1942,7 +1942,7 @@ internal sealed class SimDriver : IAsyncDisposable
             new TransformEmitter(world, movement),
             new NeedsSim(world),
             new PlayerBots(world),
-            options.Scenario is { } path ? ScenarioRunner.Load(path, data) : ScenarioRunner.Empty,
+            options.Scenario is { } path ? ScenarioRunner.Load(path, data) : ScenarioRunner.CreateEmpty(),
             inbox,
             events,
             new LoopbackGameServerLink(inbox.Enqueue, events, linkCapacity));
