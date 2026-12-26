@@ -31,6 +31,7 @@ public sealed partial class LlmPackTests
     /// <summary>레시피. 작업마다 하나씩이다.</summary>
     public static TheoryData<string> Recipes =>
     [
+        "build-world.md",
         "add-item-poi.md",
         "add-archetype.md",
         "add-action.md",
@@ -129,6 +130,9 @@ public sealed partial class LlmPackTests
             "--check", "--state", "--archetype", "--budget-usd", "--limit",
             "--concurrency", "--resume", "--only", "--buckets-file", "--seed", "--trace", "--npc", "--url",
             "--headless", "--format", "--help",
+
+            // npc world — 원천은 WorldCommand.Verbs 다.
+            "--preset",
 
             // E-03 — MCP 서버의 플래그. 호스트 옵션표에도 CLI 에도 없다.
             "--allow-write", "--root",

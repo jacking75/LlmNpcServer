@@ -12,6 +12,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 - "NPC 1247 이 왜 저기 있는지 설명해 줘"
 - "우리 게임서버에 붙일 계획을 세워 줘"
 - 마스터데이터 검증이 실패했을 때
+- "새 마을을 만들어 줘", "시장이 닫히면 어떻게 되는지 봐 줘" (`world.json`)
 
 ## MCP 가 붙어 있으면 **부른다** <span>E-03</span>
 
@@ -44,6 +45,10 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 `src/` 96파일 21,000줄을 훑지 않는다. CONTEXT §4 에서 줄을 찾아 거기 적힌 파일만 연다.
 
 ## 작업 순서
+
+**먼저 원천이 무엇인지 본다.** 폴더에 `world.json` 이 있고 그 안에 `import` 가 없으면 원천은 그 파일 하나다.
+아래 순서가 아니라 `docs/llm/RECIPES/build-world.md`를 따른다:
+`npc world init → validate → build → test → explain`. `.npc/generated/` 의 `masterdata/` 는 생성물이라 고치지 않는다.
 
 1. **지금 상태를 먼저 본다.** 추측하지 않는다.
    ```
@@ -87,6 +92,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 |---|---|
 | `npc validate` | V1~V13 + 로더 + 참조 무결성 통과 |
 | `npc plan validate <파일>` | 검증 4단 전부 통과 |
+| `npc world test <폴더>` | 시나리오의 기대를 전부 만족했다. 기대가 0건이면 0 이 나오지 않는다 |
 | `npc regen --check` | 파생물 최신 |
 | `.\build.ps1` | 빌드·스타일·테스트·데이터 전부 |
 

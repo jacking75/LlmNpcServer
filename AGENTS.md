@@ -199,6 +199,7 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 
 시작하기 전:
 
+0. 고칠 것이 `world.json` 으로 만든 세계면 `docs/llm/RECIPES/build-world.md` 만 따른다. 빌드 성공으로 끝내지 않고 `npc world test` 로 판정한다
 1. `docs/llm/CONTEXT.md` §4 의 작업별 표에서 해당 줄을 찾아 **거기 적힌 파일만 연다.** 없으면 이름으로 검색한다
 2. 고칠 파일의 `tests/Npc.Tests/<같은이름>Tests.cs` 를 먼저 읽는다 — 무엇을 보장하는지가 거기 있다
 3. 건드리는 타입이 두 레퍼런스에 정의되어 있으면 그 이름·시그니처를 그대로 쓴다

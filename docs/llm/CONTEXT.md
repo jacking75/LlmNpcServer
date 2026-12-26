@@ -91,6 +91,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 메트릭 | `src/Npc.Host/Metrics/NpcMeter.cs` |
 | 스냅샷·복구 | `src/Npc.Host/Persistence/` |
 | 편집 안전장치 | `src/Npc.MasterData/Authoring/` |
+| 세계를 만들거나 고친다 (`world.json`) | `docs/llm/RECIPES/build-world.md`. 코드를 열지 않는다 |
 | 세계 선언(v2)의 항목 | `src/Npc.WorldSpec/Spec/WorldShape.cs`(구조 · 스키마) → `WorldSpecDocument.cs` |
 | 세계 선언의 번호 | `src/Npc.WorldSpec/Locking/WorldLock.cs` · 이름 바꾸기 `WorldRename.cs` |
 | 세계 선언 → 마스터데이터 | `src/Npc.WorldSpec/Compile/WorldResolver.cs`(이름·상한) → `MasterDataWriter.cs`(파일) → `WorldBuilder.cs`(반영) |

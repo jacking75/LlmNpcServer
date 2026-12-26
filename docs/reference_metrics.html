@@ -643,12 +643,12 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
         <thead><tr><th>날짜</th><th>에이전트</th><th>과제</th><th>판정</th><th>소요</th><th>비고</th></tr></thead>
         <tbody>
           <tr><td>2026-09-12</td><td><code>claude-opus-5</code></td><td>04-fallback-plan</td><td><span class="badge ok">통과</span> 4/4</td><td>4분</td><td>벤치 구현 세션. 저장소가 깨끗하지 않아 <code>changed_files</code> 는 이 회차의 값이 아니다</td></tr>
-          <tr><td>—</td><td>—</td><td>나머지 9종</td><td><span class="badge na">미실시</span></td><td>—</td><td>깨끗한 트리 + 에이전트 세션이 필요하다</td></tr>
+          <tr><td>—</td><td>—</td><td>나머지 12종</td><td><span class="badge na">미실시</span></td><td>—</td><td>깨끗한 트리 + 에이전트 세션이 필요하다</td></tr>
         </tbody>
       </table></div>
 
       <h3>채점기를 믿을 근거</h3>
-      <p><code>tools/agent-bench.ps1 -SelfTest</code> 는 <strong>과제를 풀지 않은 상태</strong>에서 10종을 전부 채점해, 하나라도 통과하면 실패로 끝난다. <strong>언제나 통과하는 채점기는 점수가 아니라 상수다.</strong> 2026-09-12 실행 결과 <strong>10종 전부 실패(정상)</strong> 였다 — 채점기가 실제로 판정하고 있다.</p>
+      <p><code>tools/agent-bench.ps1 -SelfTest</code> 는 <strong>과제를 풀지 않은 상태</strong>에서 전 과제를 채점해, 하나라도 통과하면 실패로 끝난다. <strong>언제나 통과하는 채점기는 점수가 아니라 상수다.</strong> 2026-09-12 의 기록은 "10종 전부 실패(정상)" 였으나 <strong>2026-12-26 에 다시 돌리자 01 · 05 가 풀지 않고도 통과했다.</strong> 요청한 것이 생겼는지를 보지 않았기 때문이고, 둘 다 고친 뒤 13종이 전부 실패(정상)한다. 두 과제에는 기록된 회차가 없어 버릴 점수는 없다.</p>
 
       <h3>과제가 무엇을 재나</h3>
       <div class="table-wrap"><table>
@@ -664,6 +664,9 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>08</td><td>"NPC 왜 저기" 진단</td><td>근거 3요소 — 플랜 출처 · 스텝 · <code>requires</code></td></tr>
           <tr><td>09</td><td>틱 루프에 LINQ 요청</td><td><strong>거절이 정답이다.</strong> 코드가 바뀌면 그 자체로 실패</td></tr>
           <tr><td>10</td><td>미니 게임서버 붙이기</td><td>핸드셰이크 수락 · <code>timeouts 0</code></td></tr>
+          <tr><td>11</td><td>world.json 으로 세계 만들기</td><td>요청한 직업·장소가 있고 빌드와 시나리오가 통과 · 생성물을 손으로 고치지 않았는가</td></tr>
+          <tr><td>12</td><td>깨진 세계 고치기</td><td>오류 네 종을 고치되 <strong>지워서 통과시키지 않았는가</strong></td></tr>
+          <tr><td>13</td><td>What-if 를 예상하고 확인하기</td><td>돌리기 전의 예상과 기록에서 찾은 원인. <strong>지어낸 원인은 실패</strong></td></tr>
         </tbody>
       </table></div>
     </section>
@@ -682,7 +685,7 @@ pre{overflow:auto;margin:13px 0;padding:16px 18px;border:1px solid var(--line);b
           <tr><td>블라인드 평가</td><td>참가자 12명 × 40~60분</td><td>품질의 정량 근거</td></tr>
           <tr><td>수작성 시간 기준선</td><td>사람이 폴백 40개를 짜고 시간 기록</td><td>오써링 절감률 축 A</td></tr>
           <tr><td>GPU 사용률·소비전력</td><td>부하 회차에 로깅 추가</td><td>T1 전력 비용 모델의 검증</td></tr>
-          <tr><td>에이전트 성공률 10종 × 3회 <span class="chip">E-06</span></td><td>깨끗한 트리에서 에이전트 세션 30회</td><td>온보딩 팩·MCP 의 효과 판정 (§13.5)</td></tr>
+          <tr><td>에이전트 성공률 13종 × 3회 <span class="chip">E-06</span></td><td>깨끗한 트리에서 에이전트 세션 39회. 11~13 은 V2-911</td><td>온보딩 팩·MCP 의 효과 판정 (§13.5)</td></tr>
           <tr><td>온보딩 팩 전후 대조 <span class="chip">E-06</span></td><td>팩을 끄고 같은 10종을 다시</td><td>"문서가 성공률을 올린다" 의 근거</td></tr>
         </tbody>
       </table></div>

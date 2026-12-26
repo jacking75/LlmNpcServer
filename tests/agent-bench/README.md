@@ -40,7 +40,7 @@ powershell -File tools/agent-bench.ps1 -Task 04-fallback-plan -Agent claude-code
 powershell -File tools/agent-bench.ps1 -SelfTest
 ```
 
-과제를 **풀지 않은 상태**에서 10종을 전부 채점해, 하나라도 통과하면 실패로 끝난다.
+과제를 **풀지 않은 상태**에서 과제를 전부 채점해, 하나라도 통과하면 실패로 끝난다.
 **언제나 통과하는 채점기는 점수가 아니라 상수다.** 벤치를 고칠 때마다 이것부터 돌린다.
 
 ## 채점 원칙
