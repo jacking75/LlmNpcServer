@@ -41,7 +41,8 @@ public sealed record GeneratedRoster(byte[] Bytes, int Population, ImmutableArra
 ///
 /// 순서
 ///   1) population_weight × 인구를 최대잔여법으로 나눠 합이 정확히 인구가 되게 한다
-///   2) 일터가 있는 아키타입을 먼저 배정한다 — 시골 전문직이 자기 일터 근처 집을 먼저 가져가야 한다
+///   2) 일터를 다 잡은 뒤 집을 잡는다. 집은 일터가 있는 아키타입이 먼저다 — 시골 전문직이 자기 일터 근처 집을
+///      먼저 가져가야 한다. 규칙이 있으면 둘 다 고를 곳이 적은 아키타입부터다
 ///   3) 집은 일터 존에서 존 그래프 홉이 가까운 순으로 찾는다. 일터가 없으면 잔여 정원이 가장 많은 집
 ///   4) trait_offsets 는 seed 고정 해시로 ±15
 ///   5) 초기 인벤토리는 아키타입 기본값
@@ -178,27 +179,20 @@ public static class NpcInstanceGenerator
                 throw new InvalidDataException($"인구 배분이 {next} 다. {_population} 이어야 한다.");
             }
 
-            int[] order = PlacementOrder(npcs);
-
-            // 1차 — 일터가 있는 NPC. 일터를 먼저 잡고 그 존에서 가까운 집을 찾는다.
-            foreach (int i in order)
+            // 1차 — 일터.
+            foreach (int i in NarrowestFirst(npcs, _rules?.Workplaces))
             {
-                if (npcs[i].Archetype.Workplace is null)
+                if (npcs[i].Archetype.Workplace is not null)
                 {
-                    continue;
+                    npcs[i] = npcs[i] with { Workplace = TakeWorkplace(npcs[i].Archetype) };
                 }
-
-                int workplace = TakeWorkplace(npcs[i].Archetype);
-                npcs[i] = npcs[i] with { Workplace = workplace, Home = TakeHome(npcs[i].Archetype, _pois[workplace].Zone) };
             }
 
-            // 2차 — 일터가 없는 NPC. 잔여 정원이 가장 많은 집으로 흩는다.
-            foreach (int i in order)
+            // 2차 — 집. 일터가 있으면 그 존에서 가까운 집, 없으면 잔여 정원이 가장 많은 집이다.
+            foreach (int i in NarrowestFirst(npcs, _rules?.Homes))
             {
-                if (npcs[i].Archetype.Workplace is null)
-                {
-                    npcs[i] = npcs[i] with { Home = TakeHome(npcs[i].Archetype, -1) };
-                }
+                int from = npcs[i].Workplace < 0 ? -1 : _pois[npcs[i].Workplace].Zone;
+                npcs[i] = npcs[i] with { Home = TakeHome(npcs[i].Archetype, from) };
             }
 
             var zonePopulation = new int[_zones.Length];
@@ -213,19 +207,16 @@ public static class NpcInstanceGenerator
         }
 
         /// <summary>
-        /// 배정하는 순서. 규칙이 없으면 번호 순이다. 있으면 <b>고를 수 있는 집이 적은 직업부터</b> 한다 —
-        /// 아무 데나 살 수 있는 직업이 먼저 가져가면, 한 곳밖에 없는 직업이 정원이 있는데도 집을 못 구한다.
+        /// 배정하는 순서. <b>고를 곳이 적은 직업부터</b>, 그다음 일터가 있는 직업부터, 그다음 번호 순이다. 규칙이 없으면
+        /// 모두 같은 조건이라 뒤의 둘만 남는다. 아무 데나 갈 수 있는 직업이 먼저 채우면, 한 곳밖에 없는 직업이
+        /// 전체 정원은 남는데도 자리를 못 구한다.
+        ///
+        /// 고를 곳의 묶음이 서로 겹치지 않거나 한쪽이 다른 쪽을 품으면, 이 순서는 자리가 있는 배정을 놓치지 않는다.
         /// </summary>
-        private int[] PlacementOrder(Assignment[] npcs)
-        {
-            int[] order = [.. Enumerable.Range(0, npcs.Length)];
-
-            return _rules is null
-                ? order
-                : [.. order.OrderBy(i => _rules.Homes.TryGetValue(npcs[i].Archetype.Id, out ImmutableHashSet<string>? homes)
-                    ? homes.Count
-                    : int.MaxValue)];
-        }
+        private static int[] NarrowestFirst(Assignment[] npcs, ImmutableDictionary<string, ImmutableHashSet<string>>? places) =>
+            [.. Enumerable.Range(0, npcs.Length)
+                .OrderBy(i => places?.GetValueOrDefault(npcs[i].Archetype.Id)?.Count ?? int.MaxValue)
+                .ThenBy(i => npcs[i].Archetype.Workplace is null)];
 
         private byte[] Write(Assignment[] npcs)
         {

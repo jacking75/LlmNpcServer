@@ -56,6 +56,46 @@ public sealed class WorldCompilerTests
     }
 
     /// <summary>
+    /// 한 곳을 못 박은 직업은 자리가 딱 맞을 때까지 들어간다. 아무 데나 가는 직업이 먼저 채워서, 자리가 남는데도
+    /// 컴파일러 결함(W902)으로 떨어진 적이 있다. 한 명이 넘치면 그 직업의 자리로 말한다.
+    /// </summary>
+    [Theory]
+    [InlineData("workplace", "south_field", "W402")]
+    [InlineData("home", "house_01", "W403")]
+    public void PinnedPlace_FitsToTheLastSeat(string field, string place, string code)
+    {
+        const int Seats = 4;   // 밭 28 - 농부 24, 집 40 - 마을 사람 36
+        using var world = new WorldFixture();
+        world.Edit(root =>
+        {
+            JsonNode newcomer = root.At("professions/0").DeepClone();
+            newcomer.Set("id", "\"herbalist\"");
+            newcomer.Set("home", "\"house\"");
+
+            if (field == "home")
+            {
+                newcomer.AsObject().Remove("workplace");
+                newcomer.Set("fallback", """["go_market", "go_tavern", { "action": "gossip", "args": { "npc": "nearest:merchant" } }, "go_home", "sleep"]""");
+            }
+
+            newcomer.Set(field, $"\"{place}\"");
+            root.At("professions").AsArray().Add(newcomer);
+            SetCount(root, Seats);
+        });
+
+        Assert.All(
+            Instances(world).Where(n => (string)n["archetype"]! == "herbalist"),
+            n => Assert.Equal(place, (string)n[$"{field}_poi"]!));
+
+        IReadOnlyList<WorldDiagnostic> over = world.Edit(root => SetCount(root, Seats + 1)).Fail();
+        Assert.Contains(over, d => d.Code == code && d.Pointer.EndsWith($"/{field}", StringComparison.Ordinal) && d.Line > 0);
+        Assert.DoesNotContain(over, d => d.Code.StartsWith("W9", StringComparison.Ordinal));
+
+        static void SetCount(JsonNode root, int count) =>
+            root.Set("professions/5/count", count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
     /// 지운 이름의 번호는 비어 있고 나머지는 그대로다. 거리도 그대로여야 한다 — 거리표의 첨자가 번호라서
     /// 장소 수로 표를 잡으면 뒤의 장소가 한 칸씩 어긋난 채 통과한다.
     /// </summary>
@@ -199,6 +239,7 @@ public sealed class WorldCompilerTests
 
     public static TheoryData<string, string, string, string> InvalidWorlds() => new()
     {
+        { "W109", "regions/0/places/6/type && regions/0/places/10/type", "\"forge\" && \"smithy\"", "/regions/0/places/6/id" },
         { "W201", "professions/1/workplace", "\"forge\"", "/professions/1/workplace" },
         { "W202", "professions/1/inventory/sword", "1", "/professions/1/inventory/sword" },
         { "W202", "professions/0/allowedActions/+", "\"fish\"", "/professions/0/allowedActions/15" },

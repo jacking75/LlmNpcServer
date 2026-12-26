@@ -171,6 +171,12 @@ internal sealed class WorldResolver
 
                 CheckGrants(place.Grants, $"{pointer}/grants", _placeFlags);
 
+                // 이름 하나가 장소와 남의 묶음을 같이 가리키면 직업이 어디로 가는지 정해지지 않는다. CheckCapacity 도 이것에 기댄다.
+                if (_places.Any(other => other.Group == place.Id && other.Group != place.Group))
+                {
+                    Error("W109", $"{pointer}/id", $"장소 '{place.Id}' 의 이름이 다른 장소의 `type` 과 같다.");
+                }
+
                 for (int i = 0; i < place.Resources.Length; i++)
                 {
                     RequireItem(place.Resources[i], $"{pointer}/resources/{i}");
