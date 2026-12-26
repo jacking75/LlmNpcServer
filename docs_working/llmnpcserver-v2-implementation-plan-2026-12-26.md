@@ -55,7 +55,7 @@
 - [x] V2-201: Host의 조립을 `Npc.Hosting` 공통 코드로 추출. 기존 service와 inproc adapter 동일한 코어 사용. — **완료 2026-12-26 14:48 KST** · `src/Npc.Hosting` 로 로스터·플랜 적재·런타임 한 벌·인프로세스 세션을 옮김. 리플레이 day·siege 동일, v1 실행 파일과 500 NPC 하루 출력 동일(시간 수치 제외), 호스트 테스트 무변경 통과. LLM 배선은 `Npc.Host` 에, 인프로세스 링크는 `Npc.Gateway` 에 남김
 - [x] V2-202: C# 공개 SDK API의 batch/tick/command/result/IDs/lifecycle/진단 구현. network/web/DB를 불필요하게 참조하지 않음. — **완료 2026-12-26 15:21 KST** · `src/Npc.Sdk` — 열기·이벤트·틱·명령·답·이름표·진단·닫기. 인프로세스 세션이 `NpcServerLoop` 와 루프백 링크를 그대로 쓴다. 복원 결과에 LLM·웹·DB 가 없음을 `SdkDependencyTests` 로 확인, 리플레이 day·siege 동일
 - [x] V2-203: 10~100 NPC 실제 게임 샘플 (단순 top-down world, 물건 획득·이동·성공/실패 결과). LLM 없이 시작. — **완료 2026-12-26 15:31 KST** · `samples/embedded_game` — 강과 다리, 유한한 밭과 시장이 있는 격자 마을. LLM 없이 10·20·30·40·60 NPC 사흘씩 통과(시간 초과 0 · 잃은 명령 0 · 물건과 돈의 장부 일치). 다리가 끊기면 `Unreachable` → 기본 행동 전환을 다리가 있는 대조군과 함께 테스트로 확인
-- [ ] V2-204: game-engine integration contract tests: tick sync, ID mapping, pause/resume, 중단/종료, stale response/timeout, event duplicate, actual game state.
+- [x] V2-204: game-engine integration contract tests: tick sync, ID mapping, pause/resume, 중단/종료, stale response/timeout, event duplicate, actual game state. — **완료 2026-12-26 15:51 KST** · tests/Npc.Tests/Sdk/IntegrationContractTests.cs 10건. 틱 되감김·건너뜀, 남의 번호로 답하기, 일시정지 뒤 이어하기·시계 건너뛰기, 요청이 남은 채 종료, 저장한 틱에서 재개, 무응답·늦은 답·두 번 답하기의 정상·위반 쌍. CommandResponseCheck 를 인프로세스 관찰에 그대로 써서 답하는 게임은 Pass, 침묵하는 게임은 Fail. 실제 게임 상태는 EmbeddedGameTests 의 다리 열림·끊김 쌍
 - [ ] V2-205: 5,000 NPC baseline parity, 실제 범위의 샘플 비교. 타깃 게임에서 SDK의 게임 루프 비용과 allocations 분리.
 - [ ] V2-206 (보충): `Npc.Sdk` 를 zip 동봉과 로컬 피드용 nupkg 로 배포하고(D7) 공개 API 표면 드리프트 테스트를 둔다. 배포 zip 에 SDK·샘플 게임 포함.
 

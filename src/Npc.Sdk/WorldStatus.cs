@@ -18,7 +18,7 @@ public enum WorldState
 /// <summary>세계가 도는 모양을 숫자로 본다. 전부 연 뒤부터의 누적이다.</summary>
 /// <param name="LastPublishedTick">게임이 마지막으로 알린 틱.</param>
 /// <param name="LastCommittedTick">명령까지 다 낸 마지막 틱. 자유 주행이면 앞의 값보다 뒤처질 수 있다.</param>
-/// <param name="EventsApplied">반영한 이벤트.</param>
+/// <param name="EventsApplied">처리한 이벤트. 낡아서 무시한 답도 센다.</param>
 /// <param name="CommandsIssued">낸 명령.</param>
 /// <param name="CommandsLost">
 /// 게임에 닿지 못한 명령. 0 이 아니면 게임이 명령을 제때 읽지 않은 것이다. 잃은 명령의 NPC 는 시간 초과로 풀린다.
