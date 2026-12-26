@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace Npc.WorldSpec.Runs;
@@ -32,13 +33,26 @@ public sealed record ServerRun
     /// 서버가 드레인할 틈을 준다. 신호가 가지 않는 곳에서 취소하면 이 시간 뒤에 종료시킨다.
     /// </summary>
     public TimeSpan Grace { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// 처리한 틱 수가 이만큼 늘지 않으면 멎은 것으로 보고 끝낸다. 없으면 보지 않는다.
+    /// 전체 시간이 아니라 나아가지 않은 시간이라 긴 회차는 끝까지 돈다.
+    /// </summary>
+    public TimeSpan? StallAfter { get; init; }
 }
 
 /// <summary>끝난 실행의 결과.</summary>
 /// <param name="ExitCode">서버의 종료 코드.</param>
 /// <param name="Cancelled">취소로 끝났는가.</param>
 /// <param name="Tail">마지막 출력 몇 줄. 실패를 설명할 때 쓴다.</param>
-public sealed record ServerResult(int ExitCode, bool Cancelled, ImmutableArray<string> Tail);
+public sealed record ServerResult(int ExitCode, bool Cancelled, ImmutableArray<string> Tail)
+{
+    /// <summary>나아가지 않아 끝냈는가.</summary>
+    public bool Stalled { get; init; }
+
+    /// <summary>서버가 마지막으로 알린 처리한 틱 수. 알린 적이 없으면 null 이다.</summary>
+    public long? Ticks { get; init; }
+}
 
 /// <summary>
 /// <c>npc-server</c> 프로세스를 띄우고 끝날 때까지 기다린다 (결정 D4).
@@ -47,6 +61,9 @@ public sealed record ServerResult(int ExitCode, bool Cancelled, ImmutableArray<s
 public static class ServerProcess
 {
     private const int TailLines = 20;
+
+    /// <summary>서버가 처리한 틱 수를 알리는 줄의 앞부분. 사람이 볼 것이 아니라 기록에 남기지 않는다.</summary>
+    private const string ProgressLine = "@progress ";
 
     /// <summary>실행한다. 취소되면 <see cref="ServerRun.Grace"/> 만큼 기다린 뒤 종료시킨다.</summary>
     public static async Task<ServerResult> RunAsync(ServerRun run, CancellationToken cancellationToken)
@@ -93,6 +110,7 @@ public static class ServerProcess
             ? null
             : new StreamWriter(run.LogPath, append: false, new UTF8Encoding(false)) { NewLine = "\n" };
 
+        long ticks = -1;
         var gate = new object();
         var tail = new Queue<string>(TailLines);
 
@@ -100,6 +118,13 @@ public static class ServerProcess
         {
             if (line is null)
             {
+                return;
+            }
+
+            if (line.StartsWith(ProgressLine, StringComparison.Ordinal)
+                && long.TryParse(line.AsSpan(ProgressLine.Length), NumberStyles.None, CultureInfo.InvariantCulture, out long reported))
+            {
+                Volatile.Write(ref ticks, reported);
                 return;
             }
 
@@ -125,22 +150,64 @@ public static class ServerProcess
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
-        bool cancelled = false;
+        bool cancelled = false, stalled = false;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Task watch = run.StallAfter is { } limit
+            ? CancelWhenStalledAsync(limit, () => Volatile.Read(ref ticks), stop) : Task.CompletedTask;
 
         try
         {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await process.WaitForExitAsync(stop.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            cancelled = true;
+            cancelled = cancellationToken.IsCancellationRequested;
+            stalled = !cancelled;
             await StopAsync(process, run.Grace).ConfigureAwait(false);
+        }
+        finally
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+            await watch.ConfigureAwait(false);
         }
 
         lock (gate)
         {
-            return new ServerResult(process.ExitCode, cancelled, [.. tail]);
+            return new ServerResult(process.ExitCode, cancelled, [.. tail])
+            {
+                Stalled = stalled,
+                Ticks = Volatile.Read(ref ticks) is >= 0 and var last ? last : null,
+            };
         }
+    }
+
+    /// <summary>
+    /// 틱 수가 <paramref name="limit"/> 동안 그대로면 멈추라고 한다. 한 번도 알리지 않는 서버(이 신호가 없던 판)는 보지 않는다.
+    /// </summary>
+    private static async Task CancelWhenStalledAsync(TimeSpan limit, Func<long> ticks, CancellationTokenSource stop)
+    {
+        // 시계를 견주지 않고 깨어난 횟수로 센다. 기계가 잠들었다 깨면 시계로는 그동안 내내 멎어 있던 것이 된다.
+        TimeSpan step = TimeSpan.FromMilliseconds(Math.Min(1_000, limit.TotalMilliseconds / 4));
+        TimeSpan idle = TimeSpan.Zero;
+        long last = -1;
+
+        while (idle < limit)
+        {
+            try
+            {
+                await Task.Delay(step, stop.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            long now = ticks();
+            idle = now < 0 || now != last ? TimeSpan.Zero : idle + step;
+            last = now;
+        }
+
+        await stop.CancelAsync().ConfigureAwait(false);
     }
 
     private static async Task StopAsync(Process process, TimeSpan grace)

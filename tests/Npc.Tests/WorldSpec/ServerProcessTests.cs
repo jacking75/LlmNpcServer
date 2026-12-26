@@ -99,4 +99,125 @@ public sealed class ServerProcessTests : IDisposable
         // 출력이 UTF-8 로 온다. 한국어 Windows 의 파이프는 cp949 라 그대로 두면 깨진다.
         Assert.Contains(result.Tail, line => line.StartsWith("판정: ", StringComparison.Ordinal));
     }
+
+    /// <summary>진짜 서버가 처리한 틱을 끝까지 알린다. 알리지 않으면 멎어도 아무도 모른다. 그 줄은 기록에 섞이지 않는다.</summary>
+    [Fact]
+    public async Task Run_ReportsTheTicksItProcessed()
+    {
+        string log = Path.Combine(_root, "server.log");
+
+        ServerResult result = await ServerProcess.RunAsync(
+            new ServerRun
+            {
+                Server = ServerLocator.Find(null, null, AppContext.BaseDirectory),
+                Arguments = [.. Quiet(), "--loopback", "--days", "1", "--time-scale", "600", "--max-speed"],
+                LogPath = log,
+                StallAfter = TimeSpan.FromMinutes(1),
+            },
+            CancellationToken.None);
+
+        Assert.Equal((0, false), (result.ExitCode, result.Stalled));
+        Assert.Equal(1_440, result.Ticks);
+        Assert.DoesNotContain("@progress", File.ReadAllText(log), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 게임서버가 없는 곳에 붙으려는 진짜 서버는 살아 있지만 한 틱도 못 나간다. 끝까지 기다리지 않고 끝낸다.
+    /// </summary>
+    [Fact]
+    public async Task ServerThatNeverTicks_IsStopped()
+    {
+        using var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        int nobody = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+
+        using var enough = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        ServerResult result = await ServerProcess.RunAsync(
+            new ServerRun
+            {
+                Server = ServerLocator.Find(null, null, AppContext.BaseDirectory),
+                Arguments = [.. Quiet(), "--link", "tcp", "--gs-port", $"{nobody}", "--days", "0"],
+                StallAfter = TimeSpan.FromSeconds(6),
+            },
+            enough.Token);
+
+        Assert.Equal((true, false, 0L), (result.Stalled, result.Cancelled, result.Ticks));
+    }
+
+    /// <summary>
+    /// 멈추라는 말도 듣지 않는 서버는 종료시킨다. 느려도 나아가는 서버와 신호를 모르는 서버는 두고 본다.
+    /// </summary>
+    [Theory]
+    [InlineData("frozen", true, 3L)]
+    [InlineData("slow", false, 5L)]
+    [InlineData("mute", false, null)]
+    public async Task OnlyAServerThatStoppedAdvancing_IsKilled(string kind, bool stalled, long? ticks)
+    {
+        using var enough = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        ServerResult result = await ServerProcess.RunAsync(
+            StandIn(kind) with { StallAfter = TimeSpan.FromSeconds(4), Grace = TimeSpan.FromSeconds(1) }, enough.Token);
+
+        Assert.Equal((stalled, false, ticks), (result.Stalled, result.Cancelled, result.Ticks));
+        Assert.Equal(stalled, result.ExitCode != 0);
+    }
+
+    /// <summary>
+    /// 멎은 회차는 그 사실로 실패한다. 멈추라는 말에 순순히 끝난 서버라 종료 코드만 보면 다른 이야기가 된다.
+    /// </summary>
+    [Fact]
+    public async Task StalledRun_FailsAndSaysHowFarItGot()
+    {
+        bool windows = OperatingSystem.IsWindows();
+        string server = Path.Combine(_root, windows ? "stalled.cmd" : "stalled.sh");
+        File.WriteAllText(
+            server, windows ? "@echo @progress 7\r\n@set /p x=\r\n@exit /b 0\r\n" : "#!/bin/sh\necho '@progress 7'\nread x\nexit 0\n");
+
+        if (!windows)
+        {
+            File.SetUnixFileMode(server, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+
+        using var enough = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        var request = new RunRequest
+        {
+            Target = RunTarget.Open(TestPaths.At("samples", "worlds", "minimal")),
+            Output = Path.Combine(_root, "run"),
+            Server = new ServerLocation(server),
+            StallAfter = TimeSpan.FromSeconds(2),
+        };
+
+        WorldSpecException stalled = await Assert.ThrowsAsync<WorldSpecException>(
+            () => WorldRunner.RunAsync(request, enough.Token));
+
+        WorldDiagnostic diagnostic = Assert.Single(stalled.Diagnostics);
+        Assert.Equal("W659", diagnostic.Code);
+        Assert.Contains("처리한 틱 7", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    private IEnumerable<string> Quiet() =>
+    [
+        "--masterdata", TestPaths.At("samples", "worlds", "minimal"), "--planstore", Path.Combine(_root, "planstore"),
+        "--snapshot-dir", Path.Combine(_root, "state"), "--npcs", "10", "--no-llm", "--no-dashboard",
+    ];
+
+    /// <summary>표준입력을 읽지 않는 대역. 진짜 서버를 시켜서 얼릴 방법이 없다.</summary>
+    private static ServerRun StandIn(string kind)
+    {
+        bool windows = OperatingSystem.IsWindows();
+        string Wait(int seconds) => windows ? $"ping -n {seconds + 1} 127.0.0.1 >nul" : $"sleep {seconds}";
+        string Say(int ticks) => windows ? $"echo @progress {ticks}" : $"echo '@progress {ticks}'";
+        string script = string.Join(windows ? "&" : ";", kind switch
+        {
+            "frozen" => [Say(3), Wait(600)],
+            "slow" => [Say(1), Wait(2), Say(2), Wait(2), Say(3), Wait(2), Say(4), Wait(2), Say(5)],
+            _ => new[] { Wait(7) },
+        });
+
+        return new ServerRun
+        {
+            Server = new ServerLocation(windows ? Environment.GetEnvironmentVariable("ComSpec")! : "/bin/sh"),
+            Arguments = [windows ? "/c" : "-c", script],
+        };
+    }
 }

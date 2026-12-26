@@ -38,6 +38,9 @@ public sealed record RunRequest
 
     /// <summary>서버 출력 한 줄마다 부른다.</summary>
     public Action<string>? OnLine { get; init; }
+
+    /// <summary>서버가 이만큼 한 틱도 나아가지 않으면 멎은 것으로 보고 끝낸다.</summary>
+    public TimeSpan StallAfter { get; init; } = WorldRunner.DefaultStallAfter;
 }
 
 /// <summary>
@@ -51,6 +54,11 @@ public sealed record RunRequest
 /// </summary>
 public static class WorldRunner
 {
+    /// <summary>
+    /// 멎었다고 보기까지의 시간. 틱은 가장 느릴 때도 1초에 열 번 돌고, 틱이 없는 기동과 마무리는 몇 초면 끝난다.
+    /// </summary>
+    public static readonly TimeSpan DefaultStallAfter = TimeSpan.FromMinutes(2);
+
     /// <summary>돌리고 회차 폴더를 읽어 돌려준다.</summary>
     /// <exception cref="WorldSpecException">회차가 끝까지 돌지 않았거나 회차 폴더에 쓸 수 없다.</exception>
     public static async Task<RunRecord> RunAsync(RunRequest request, CancellationToken cancellationToken)
@@ -85,11 +93,13 @@ public static class WorldRunner
                     WorkingDirectory = sandbox,
                     LogPath = log,
                     IsolateEnvironment = true,
+                    StallAfter = request.StallAfter,
                     OnLine = request.OnLine,
                 },
                 cancellationToken).ConfigureAwait(false);
 
             string summary = Path.Combine(output, RunFiles.Summary);
+            RefuseStalled(result, request.StallAfter, $"출력: {log}");
 
             // 취소된 서버도 드레인하고 0 으로 끝난다. 돌다 만 하루를 온전한 회차로 남기지 않는다.
             if (result.Cancelled || result.ExitCode != 0 || !File.Exists(summary))
@@ -190,8 +200,11 @@ public static class WorldRunner
                     Arguments = arguments.ToImmutable(),
                     WorkingDirectory = sandbox,
                     IsolateEnvironment = true,
+                    StallAfter = DefaultStallAfter,
                 },
                 cancellationToken).ConfigureAwait(false);
+
+            RefuseStalled(result, DefaultStallAfter, "재생하던 중이다.");
 
             if (result.ExitCode != 0 || !File.Exists(summary))
             {
@@ -208,6 +221,18 @@ public static class WorldRunner
         finally
         {
             Directory.Delete(sandbox, recursive: true);
+        }
+    }
+
+    /// <summary>멎어서 끝낸 회차다. 종료 코드가 0 이어도 하루를 다 돈 것이 아니다.</summary>
+    private static void RefuseStalled(ServerResult result, TimeSpan waited, string where)
+    {
+        if (result.Stalled)
+        {
+            throw Fail(
+                "W659",
+                $"서버가 {waited.TotalSeconds:0}초 동안 한 틱도 나아가지 않아 끝냈다 (처리한 틱 {result.Ticks}). {where}\n"
+                + string.Join('\n', result.Tail));
         }
     }
 

@@ -82,6 +82,9 @@ if (supervised)
     Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
 }
 
+// 띄운 쪽은 이 수가 늘지 않는 것으로 멎은 서버를 알아본다. 제한 시간을 고정하면 긴 회차가 죽는다.
+using ProgressSignal? progress = supervised ? new ProgressSignal(Console.Out) : null;
+
 // 설정은 세 겹이다 (A-04): CLI > 환경변수(NPC_*) > 설정 파일(npc.settings.json) > 기본값.
 // 배포 시스템이 ConfigMap·시크릿으로 넘길 길이 없으면 옵션 30개가 전부 손으로 친 명령줄이 된다.
 if (!HostOptions.TryParseLayered(args, env: null, out HostOptions options, out string? parseError))
@@ -199,6 +202,7 @@ catch (Exception e) when (e is WorldDefinitionException or WorldStorageException
 }
 
 await using NpcHost host = created;
+progress?.Watch(() => host.TicksProcessed);
 
 // ── 링크 결함 감시 (A-03) ────────────────────────────────────────
 // Faulted 는 사람이 고쳐야 하는 상태다. 그대로 두면 소켓 태스크는 끝나고 틱 루프는 이벤트를
@@ -786,6 +790,9 @@ internal sealed class NpcHost : IAsyncDisposable
 
     /// <summary>독립 세계. <c>--world</c> 를 안 주면 null 이고 대역의 규칙 그대로다.</summary>
     public StandaloneWorld? World { get; init; }
+
+    /// <summary>처리한 틱 수. 다른 스레드에서 읽어도 된다 — 조금 늦은 값일 뿐이다.</summary>
+    public long TicksProcessed => _loop.TicksProcessed;
 
     /// <summary>
     /// 무중단 리로드 (A-07). <c>POST /admin/reload</c> 와 <c>--watch</c> 가 부른다.
