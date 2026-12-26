@@ -53,6 +53,16 @@ public sealed class WriteTools
             apply: !dryRun)
             .ToString();
 
+    /// <summary>세계 선언으로 생성물과 잠금을 만든다.</summary>
+    /// <param name="folder">세계 폴더.</param>
+    [McpServerTool(Name = "world_build")]
+    [Description(
+        "world.json 으로 생성물(.npc/generated)과 이름·번호 잠금을 만든다. 실패하면 앞선 것을 그대로 둔다. "
+        + "먼저 world_validate 로 문제가 없는지, world_diff 로 무엇이 무효가 되는지 본다.")]
+    public string BuildWorld(
+        [Description("world.json 이 있는 폴더")] string folder) =>
+        CliShell.World(_options, "build", [folder]);
+
     /// <summary>돌고 있는 서버에 관리 명령 (A-11).</summary>
     /// <param name="action">무엇을.</param>
     /// <param name="token">관리 토큰.</param>

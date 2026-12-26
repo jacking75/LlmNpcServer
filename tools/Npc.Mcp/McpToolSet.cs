@@ -22,6 +22,7 @@ public static class McpToolSet
     [
         typeof(MasterDataTools),
         typeof(PlanTools),
+        typeof(WorldTools),
         typeof(ServerTools),
         typeof(DocsTools),
     ];

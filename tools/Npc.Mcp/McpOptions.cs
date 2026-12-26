@@ -25,7 +25,7 @@ public sealed record McpOptions
     /// 쓰기 툴을 등록하는가. <b>기본은 false</b>.
     ///
     /// <para>
-    /// 끄면 <c>masterdata_apply</c>·<c>server_admin</c>·<c>prebake_run</c> 이 <b>목록에 뜨지 않는다</b> —
+    /// 끄면 <c>masterdata_apply</c>·<c>world_build</c>·<c>server_admin</c>·<c>prebake_run</c> 이 <b>목록에 뜨지 않는다</b> —
     /// "부르면 거절" 이 아니라 "없다" 여야 한다. 있는데 거절하면 모델이 우회를 시도한다.
     /// </para>
     /// </summary>

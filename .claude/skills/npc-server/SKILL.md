@@ -26,12 +26,14 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 | 파급 확인 | `masterdata_diff` · `masterdata_regen_check` |
 | 플랜 검증·수선·설명 | `plan_validate` · `plan_repair` · `plan_narrate` |
 | 버킷 상태 | `bucket_status` |
+| 세계 선언(`world.json`) | `world_validate` · `world_diff` · `world_inspect` → (쓰기) `world_build` |
+| 세계를 돌려 보고 까닭 찾기 | `world_preview` · `world_test` · `world_compare` · `world_explain` |
 | 돌고 있는 서버 | `server_status` · `server_metrics` · `server_npc` · `server_npcs` |
 | 규칙·문서 찾기 | `docs_search` · 리소스 `npc://context`·`npc://rules` |
 
 **고친 뒤에는 반드시 `masterdata_validate` 를 부른다.** 순서는 아래 "작업 순서" 와 같다.
 
-**쓰기 툴은 보통 없다.** `masterdata_apply`·`server_admin`·`prebake_run` 은 서버를
+**쓰기 툴은 보통 없다.** `masterdata_apply`·`world_build`·`server_admin`·`prebake_run` 은 서버를
 `--allow-write` 로 띄웠을 때만 목록에 뜬다. 없으면 초안을 내고 **사람에게 적용을 넘긴다**.
 
 ## 먼저 읽는다

@@ -39,6 +39,13 @@ public sealed class McpToolTests
         "plan_repair",
         "plan_narrate",
         "bucket_status",
+        "world_validate",
+        "world_diff",
+        "world_inspect",
+        "world_preview",
+        "world_test",
+        "world_compare",
+        "world_explain",
         "server_status",
         "server_metrics",
         "server_npc",
@@ -49,6 +56,7 @@ public sealed class McpToolTests
     private static readonly ImmutableArray<string> s_writeTools =
     [
         "masterdata_apply",
+        "world_build",
         "server_admin",
         "prebake_run",
     ];
@@ -132,6 +140,20 @@ public sealed class McpToolTests
         string result = tools.Prebake(only: "   ");
 
         Assert.Contains("거절", result, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 읽기 툴의 폴더 자리로 옵션을 끼워 넣지 못한다. 넣을 수 있으면 <c>--allow-write</c> 없이도
+    /// 남의 실행 파일을 서버로 띄우거나 아무 데나 회차를 쓴다.
+    /// </summary>
+    [Fact]
+    public void World_RefusesOptionsAndPathsWhereANameBelongs()
+    {
+        var tools = new WorldTools(s_options);
+
+        Assert.StartsWith("[exit 2]", tools.Preview("--server", scenario: "x"), StringComparison.Ordinal);
+        Assert.StartsWith("[exit 2]", tools.Compare(".", "--out"), StringComparison.Ordinal);
+        Assert.StartsWith("[exit 2]", tools.Preview(".", name: "../outside"), StringComparison.Ordinal);
     }
 
     /// <summary>모르는 action 은 부르기 전에 거절한다 — 잘못된 URL 로 서버를 두드리지 않는다.</summary>

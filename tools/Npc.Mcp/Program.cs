@@ -42,6 +42,7 @@ IMcpServerBuilder mcp = builder.Services
     .WithResources<Resources>()
     .WithTools<MasterDataTools>()
     .WithTools<PlanTools>()
+    .WithTools<WorldTools>()
     .WithTools<ServerTools>()
     .WithTools<DocsTools>();
 

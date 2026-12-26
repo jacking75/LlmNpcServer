@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Npc.Cli;
+using Npc.Cli.World;
 
 namespace Npc.Mcp;
 
@@ -72,6 +73,36 @@ internal static class CliShell
         }
 
         return new CliResult(code, writer.ToString());
+    }
+
+    /// <summary>
+    /// <c>npc world &lt;명령&gt; --json</c> 의 봉투. 실패도 봉투 안의 <c>ok</c> 와 <c>diagnostics</c> 로 말한다.
+    /// 인자가 틀려 봉투가 없을 때만 이유를 글로 돌려준다.
+    /// </summary>
+    /// <param name="options">서버 설정.</param>
+    /// <param name="verb">하위 명령.</param>
+    /// <param name="folders">
+    /// 폴더 인자. 옵션처럼 생긴 것은 받지 않는다 — 폴더 자리로 <c>--server</c> 나 <c>--out</c> 을 끼워 넣으면
+    /// 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓴다.
+    /// </param>
+    /// <param name="rest">이름 붙은 옵션과 값. null·빈 문자열은 뺀다.</param>
+    public static string World(
+        McpOptions options, string verb, ImmutableArray<string> folders, params string?[] rest)
+    {
+        foreach (string folder in folders)
+        {
+            if (string.IsNullOrWhiteSpace(folder) || folder.TrimStart().StartsWith('-'))
+            {
+                return $"[exit 2]\n폴더 경로가 아니다: '{folder}'";
+            }
+        }
+
+        using var error = new StringWriter();
+
+        CliResult result = Run(
+            options, cli => WorldCommand.Run(cli, error), [verb, .. folders, .. Args(rest)], json: true);
+
+        return result.ExitCode == 2 ? $"[exit 2]\n{error}{result.Output}" : result.Output;
     }
 
     /// <summary>위치 인자 배열. null·빈 문자열은 뺀다.</summary>
