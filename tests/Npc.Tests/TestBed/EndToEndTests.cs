@@ -636,9 +636,12 @@ public sealed class EndToEndTests
 
             await peer.SendHelloAsync();
 
-            for (int i = 0; i < 200 && peer.PlayerId == 0; i++)
+            // 틱 수로 세면 안 된다. 기계가 바쁘면 소켓의 답이 오기 전에 200틱이 먼저 지나간다.
+            for (long deadline = Environment.TickCount64 + 10_000;
+                peer.PlayerId == 0 && Environment.TickCount64 < deadline;)
             {
                 await TickAsync();
+                await Task.Delay(1, Token);
                 await peer.DrainAsync();
             }
 
