@@ -17,8 +17,7 @@ namespace Npc.Hosting;
 /// </para>
 ///
 /// <para>
-/// <b>이벤트는 틱 단위로 한꺼번에 보인다.</b> 하나씩 보이면 루프가 틱 중간에 깨어나 몇 건을 먼저
-/// 배수하는지가 스레드 스케줄에 달리고, 같은 입력이 다른 명령 순서를 낸다.
+/// <b>이벤트는 틱 단위로 한꺼번에 보인다.</b> 이유는 <see cref="TickBatchReader"/> 에 있다.
 /// </para>
 /// </summary>
 public sealed class InProcessSession : IAsyncDisposable
@@ -26,8 +25,7 @@ public sealed class InProcessSession : IAsyncDisposable
     private readonly NpcRuntimeCore _core;
     private readonly Channel<GameEvent> _events = Channel.CreateUnbounded<GameEvent>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
-    private readonly Channel<int> _batches = Channel.CreateUnbounded<int>(
-        new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+    private readonly TickBatchReader _batches;
     private readonly CommandRing _commands = new();
     private readonly LoopbackGameServerLink _link;
     private readonly NpcServerLoop _loop;
@@ -48,10 +46,12 @@ public sealed class InProcessSession : IAsyncDisposable
 
         _core = core;
 
+        _batches = new TickBatchReader(_events.Reader);
+
         // 링크 큐는 한 틱치 명령을 담아야 한다. 첫 틱에 전원이 첫 스텝을 낸다.
         _link = new LoopbackGameServerLink(
             _commands.Enqueue,
-            new TickBatchReader(_events.Reader, _batches.Reader),
+            _batches,
             Math.Max(LoopbackGameServerLink.DefaultCapacity, core.Roster.Capacity * CommandEmitter.MaxCommandsPerStep));
 
         _loop = core.Connect(_link);
@@ -154,7 +154,7 @@ public sealed class InProcessSession : IAsyncDisposable
 
         _stagedCount = 0;
         LastPublished = tick;
-        _batches.Writer.TryWrite(batch);
+        _batches.Release(batch);
 
         if (waitForCommit && !TickGate.WaitForCommit(_loop, tick.Value, _running, ct))
         {
@@ -178,7 +178,7 @@ public sealed class InProcessSession : IAsyncDisposable
         if (!_closed)
         {
             _closed = true;
-            _batches.Writer.Complete();
+            _batches.Complete();
         }
 
         try
@@ -225,27 +225,5 @@ public sealed class InProcessSession : IAsyncDisposable
         {
             ExceptionDispatchInfo.Throw(fault);
         }
-    }
-
-    /// <summary>한 틱치가 다 들어온 뒤에야 보이는 이벤트 스트림.</summary>
-    private sealed class TickBatchReader(ChannelReader<GameEvent> events, ChannelReader<int> batches)
-        : ChannelReader<GameEvent>
-    {
-        private int _left;
-
-        public override bool TryRead(out GameEvent item)
-        {
-            if (_left == 0 && !batches.TryRead(out _left))
-            {
-                item = default;
-                return false;
-            }
-
-            _left--;
-            return events.TryRead(out item);
-        }
-
-        public override ValueTask<bool> WaitToReadAsync(CancellationToken cancellationToken = default) =>
-            _left > 0 ? new ValueTask<bool>(true) : batches.WaitToReadAsync(cancellationToken);
     }
 }

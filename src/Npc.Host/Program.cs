@@ -1681,6 +1681,8 @@ internal sealed class SimDriver : IAsyncDisposable
     private readonly PlayerBots _bots;
     private readonly ScenarioRunner _scenario;
     private readonly CommandRing _inbox;
+    private readonly TickBatchReader _events;
+    private long _released;
 
     private SimDriver(
         SimWorld world,
@@ -1691,6 +1693,7 @@ internal sealed class SimDriver : IAsyncDisposable
         PlayerBots bots,
         ScenarioRunner scenario,
         CommandRing inbox,
+        TickBatchReader events,
         LoopbackGameServerLink link)
     {
         _world = world;
@@ -1701,6 +1704,7 @@ internal sealed class SimDriver : IAsyncDisposable
         _bots = bots;
         _scenario = scenario;
         _inbox = inbox;
+        _events = events;
         Link = link;
     }
 
@@ -1789,6 +1793,8 @@ internal sealed class SimDriver : IAsyncDisposable
             LoopbackGameServerLink.DefaultCapacity,
             npcs.Length * CommandEmitter.MaxCommandsPerStep);
 
+        var events = new TickBatchReader(world.Events);
+
         return new SimDriver(
             world,
             movement,
@@ -1798,7 +1804,8 @@ internal sealed class SimDriver : IAsyncDisposable
             new PlayerBots(world),
             options.Scenario is { } path ? ScenarioRunner.Load(path, data) : ScenarioRunner.Empty,
             inbox,
-            new LoopbackGameServerLink(inbox.Enqueue, world.Events, linkCapacity));
+            events,
+            new LoopbackGameServerLink(inbox.Enqueue, events, linkCapacity));
     }
 
     /// <summary>한 틱. 받은 명령을 적용하고 하위 시뮬을 민 뒤 TickSync 를 낸다.</summary>
@@ -1816,15 +1823,24 @@ internal sealed class SimDriver : IAsyncDisposable
         _transforms.Tick(now);
         _needs.Tick(now);
         _world.Tick(now);
+
+        // 이 틱의 통보를 한꺼번에 보인다. 첫 틱에는 기동 시 올린 인구의 스폰 통보가 같이 나간다.
+        _events.Release((int)(_world.EventsEmitted - _released));
+        _released = _world.EventsEmitted;
     }
 
     /// <summary>이벤트 스트림을 닫는다. 틱 루프가 여기서 풀려 나온다.</summary>
-    public ValueTask CompleteAsync() => _world.DisposeAsync();
+    public ValueTask CompleteAsync()
+    {
+        _events.Complete();
+
+        return _world.DisposeAsync();
+    }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         await Link.DisposeAsync().ConfigureAwait(false);
-        await _world.DisposeAsync().ConfigureAwait(false);
+        await CompleteAsync().ConfigureAwait(false);
     }
 }
