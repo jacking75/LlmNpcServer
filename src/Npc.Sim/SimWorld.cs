@@ -306,6 +306,8 @@ public sealed partial class SimWorld : IAsyncDisposable
             }
         }
 
+        Authority?.Observe(in command, now);
+
         switch (command.Kind)
         {
             case NpcCommandKind.Spawn:
@@ -375,6 +377,8 @@ public sealed partial class SimWorld : IAsyncDisposable
     /// <summary>한 틱. 하위 시뮬들이 여기서 이벤트를 낸다.</summary>
     public void Tick(Tick now)
     {
+        Authority?.EndTick(now);
+
         Emit(new GameEvent
         {
             Kind = GameEventKind.TickSync,
@@ -444,6 +448,15 @@ public sealed partial class SimWorld : IAsyncDisposable
 
         Fail(in command, now, ActionFailReason.Rejected);
     }
+
+    /// <summary>되살린 회차가 앞 회차의 시퀀스를 이어 쓴다. 다시 1 부터 매기면 런타임이 전부 중복으로 버린다.</summary>
+    public void ResumeSequence(long last) => _sequence = Math.Max(_sequence, last);
+
+    /// <summary>스폰 상태만 되살린다. 이벤트를 내지 않는다.</summary>
+    public void SetSpawned(int npc, bool spawned) => _spawned[npc] = spawned;
+
+    /// <summary>성패와 재고를 대신 정하는 쪽. null 이면 대역의 규칙이다.</summary>
+    public IInteractionAuthority? Authority { get; set; }
 
     /// <summary>
     /// 하위 시뮬이 명령을 가로채는 자리. 처리했으면 true 를 돌려준다.

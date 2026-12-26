@@ -1,0 +1,224 @@
+{
+  "schema": "npc.world.sim/1",
+  "worldId": "market-town",
+  "features": {
+    "economy": true,
+    "social": true,
+    "history": true
+  },
+  "referencePopulation": 1000,
+  "currency": "coin",
+  "goods": [
+    "wheat",
+    "flour",
+    "bread",
+    "vegetable"
+  ],
+  "periodMinutes": 60,
+  "accounts": [
+    {
+      "id": "granary",
+      "role": "market",
+      "places": [
+        "wheat_farm",
+        "vegetable_garden"
+      ],
+      "coins": 20000,
+      "stock": {
+        "wheat": 600
+      },
+      "capacity": 6000
+    },
+    {
+      "id": "bakery",
+      "role": "workshop",
+      "places": [
+        "bakery"
+      ],
+      "stock": {
+        "wheat": 600,
+        "flour": 100
+      },
+      "capacity": 4000
+    },
+    {
+      "id": "market",
+      "role": "market",
+      "places": [
+        "market"
+      ],
+      "coins": 20000,
+      "stock": {
+        "bread": 400,
+        "vegetable": 150
+      },
+      "capacity": 6000
+    },
+    {
+      "id": "town_hall",
+      "role": "treasury",
+      "coins": 20000
+    }
+  ],
+  "sources": [
+    {
+      "id": "wheat_field",
+      "item": "wheat",
+      "places": [
+        "wheat_farm",
+        "vegetable_garden"
+      ],
+      "stock": 800,
+      "max": 2000,
+      "perDay": 3600
+    },
+    {
+      "id": "garden_beds",
+      "item": "vegetable",
+      "places": [
+        "vegetable_garden",
+        "wheat_farm"
+      ],
+      "stock": 600,
+      "max": 1500,
+      "perDay": 1500
+    }
+  ],
+  "recipes": [
+    "flour",
+    "bread"
+  ],
+  "markets": [
+    {
+      "account": "granary",
+      "goods": [
+        {
+          "item": "wheat",
+          "basePrice": 2,
+          "minPrice": 1,
+          "maxPrice": 6,
+          "targetStock": 600
+        }
+      ]
+    },
+    {
+      "account": "market",
+      "goods": [
+        {
+          "item": "bread",
+          "basePrice": 8,
+          "minPrice": 4,
+          "maxPrice": 32,
+          "targetStock": 400
+        },
+        {
+          "item": "vegetable",
+          "basePrice": 6,
+          "minPrice": 3,
+          "maxPrice": 24,
+          "targetStock": 150
+        }
+      ]
+    }
+  ],
+  "traders": [
+    {
+      "profession": "farmer",
+      "sells": [
+        "wheat"
+      ],
+      "outputPerDay": 10
+    },
+    {
+      "profession": "baker",
+      "sells": [
+        "bread"
+      ]
+    },
+    {
+      "profession": "gardener",
+      "sells": [
+        "vegetable"
+      ],
+      "outputPerDay": 8
+    }
+  ],
+  "substitutes": [
+    [
+      "bread",
+      "vegetable"
+    ]
+  ],
+  "routes": [
+    {
+      "id": "farm_road",
+      "from": "granary",
+      "to": "bakery",
+      "item": "wheat",
+      "batch": 600,
+      "reorderBelow": 1200,
+      "travelMinutes": 60
+    }
+  ],
+  "transfers": [
+    {
+      "id": "market_dues",
+      "from": "market",
+      "to": "town_hall",
+      "keep": 20000,
+      "everyHours": 24
+    },
+    {
+      "id": "baker_dues",
+      "fromProfession": "baker",
+      "to": "town_hall",
+      "keep": 100,
+      "everyHours": 24
+    },
+    {
+      "id": "gardener_dues",
+      "fromProfession": "gardener",
+      "to": "town_hall",
+      "keep": 100,
+      "everyHours": 24
+    },
+    {
+      "id": "farmer_dues",
+      "fromProfession": "farmer",
+      "to": "town_hall",
+      "keep": 100,
+      "everyHours": 24
+    },
+    {
+      "id": "grain_support",
+      "from": "town_hall",
+      "to": "granary",
+      "coins": 8000,
+      "everyHours": 24
+    },
+    {
+      "id": "villager_wage",
+      "from": "town_hall",
+      "toProfession": "villager",
+      "coins": 20,
+      "everyHours": 24
+    },
+    {
+      "id": "guard_wage",
+      "from": "town_hall",
+      "toProfession": "town_guard",
+      "coins": 20,
+      "everyHours": 24
+    }
+  ],
+  "households": {
+    "mealHours": 12,
+    "carryLimit": 60
+  },
+  "decisions": {
+    "rationBelow": 40,
+    "rationUrgency": 40,
+    "panicPercent": 250,
+    "relationWeight": 5
+  }
+}

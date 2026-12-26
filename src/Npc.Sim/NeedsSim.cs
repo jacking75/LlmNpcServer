@@ -65,6 +65,9 @@ public sealed class NeedsSim
     /// <summary>이 NPC 의 스태미나.</summary>
     public short StaminaOf(int npc) => _stamina[npc];
 
+    /// <summary>되살린 값을 그대로 넣는다. 이벤트를 내지 않는다.</summary>
+    public void Resume(int npc, short hp, short stamina) => (_hp[npc], _stamina[npc]) = (hp, stamina);
+
     /// <summary>먹거나 자면 회복한다. InteractionSim 이 아니라 호출자가 부른다.</summary>
     public void Restore(int npc, int hp, int stamina, Tick now)
     {

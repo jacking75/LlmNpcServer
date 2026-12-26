@@ -5,6 +5,7 @@ using Npc.MasterData;
 using Npc.Planning;
 using Npc.Runtime;
 using Npc.Sim;
+using Npc.World;
 
 namespace Npc.Tests.Determinism;
 
@@ -31,6 +32,7 @@ public sealed class ClockAuditTests
         typeof(PlanStore).Assembly.Location,       // Npc.Planning
         typeof(NpcStore).Assembly.Location,        // Npc.Runtime
         typeof(SimWorld).Assembly.Location,        // Npc.Sim
+        typeof(WorldEngine).Assembly.Location,     // Npc.World. 저장소(Npc.World.Storage)는 디스크를 기다리는 자리라 없다
     ];
 
     /// <summary>

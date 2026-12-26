@@ -1,0 +1,4 @@
+residents,records_per_tick,ticks,bytes_per_tick,commit_p50_ms,commit_p99_ms,commit_max_ms,records_per_s,replay_records_per_s,snapshot_bytes
+100,6,2000,188,2.174,3.52,15.34,3094,308935,18721
+1000,38,2000,1040,2.175,3.634,93.178,16664,513272,202740
+1000,377,2000,10489,2.38,7.766,137.302,140036,632130,211999

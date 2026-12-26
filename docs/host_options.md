@@ -55,6 +55,8 @@
 | `--restore auto|none|<path>` | 복원 정책 (기본 auto) |
 | `--memory <dir>` | NPC 기억·관계 저장소 폴더 |
 | `--memory-ttl-days N` | 기억 보존 게임 일. 0은 무제한 |
+| `--world <path>` | 독립 세계의 규칙 파일. 주면 재고·거래를 세계가 판정한다 |
+| `--world-state <dir>` | 독립 세계의 저널·스냅숏 폴더. 없으면 메모리 |
 | `--planstore-sha <sha8>` | 특정 프리픽스 회차 플랜을 선택 |
 
 ## 관측·경보

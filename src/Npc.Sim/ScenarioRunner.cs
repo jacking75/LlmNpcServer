@@ -21,7 +21,14 @@ public sealed record ScenarioStep(
     GameEventKind? Kind,
     ZoneId Zone,
     byte Code,
-    KillSwitchTarget? KillSwitch);
+    KillSwitchTarget? KillSwitch,
+    WorldDirective? World = null);
+
+/// <summary>독립 세계에 넣는 지시. 이름과 대상은 맡은 쪽(<see cref="IInteractionAuthority"/>)이 푼다.</summary>
+/// <param name="Name">지시 이름.</param>
+/// <param name="Target">대상 id.</param>
+/// <param name="On">켜는가. <c>until_tick</c> 이 있으면 그 틱에 끄는 줄이 하나 더 생긴다.</param>
+public readonly record struct WorldDirective(string Name, string Target, bool On);
 
 /// <summary>
 /// 시나리오 스크립트 주입기. docs/02 §5.
@@ -91,6 +98,23 @@ public sealed class ScenarioRunner
                 continue;   // _comment 줄
             }
 
+            if (root.TryGetProperty("world", out JsonElement directive))
+            {
+                string name = directive.GetString()!;
+                string target = root.GetProperty("target").GetString()!;
+
+                steps.Add(new ScenarioStep(
+                    atTick.GetInt64(), null, default, 0, null, new WorldDirective(name, target, On: true)));
+
+                if (root.TryGetProperty("until_tick", out JsonElement until))
+                {
+                    steps.Add(new ScenarioStep(
+                        until.GetInt64(), null, default, 0, null, new WorldDirective(name, target, On: false)));
+                }
+
+                continue;
+            }
+
             steps.Add(ParseStep(root, atTick.GetInt64(), data));
         }
 
@@ -102,6 +126,15 @@ public sealed class ScenarioRunner
             .Select(x => x.Step)];
 
         return new ScenarioRunner(ordered);
+    }
+
+    /// <summary>이미 지난 틱의 줄을 건너뛴다. 되살린 회차가 같은 사건을 두 번 넣지 않게 한다.</summary>
+    public void SkipTo(Tick tick)
+    {
+        while (_next < _steps.Length && _steps[_next].AtTick <= tick.Value && tick.Value > 0)
+        {
+            _next++;
+        }
     }
 
     /// <summary>이 틱에 예약된 것을 전부 주입한다.</summary>
@@ -117,6 +150,17 @@ public sealed class ScenarioRunner
             {
                 _killSwitches.Add(target);
                 Switches.Fire(target);
+                continue;
+            }
+
+            if (step.World is { } directive)
+            {
+                // 조용히 넘기면 공급을 끊은 적 없는 회차가 "끊어도 멀쩡하다" 로 읽힌다.
+                (world.Authority ?? throw new InvalidOperationException(
+                        $"시나리오의 세계 지시 '{directive.Name}' 는 독립 세계(--world)에서만 쓴다."))
+                    .Direct(directive.Name, directive.Target, directive.On, now);
+
+                Injected++;
                 continue;
             }
 

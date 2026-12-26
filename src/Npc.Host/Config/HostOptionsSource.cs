@@ -81,6 +81,8 @@ public static class HostOptionsSource
         new("--snapshot-keep", true),
         new("--memory", true),
         new("--memory-ttl-days", true),
+        new("--world", true),
+        new("--world-state", true),
         new("--restore", true),
         new("--shutdown-timeout-s", true),
         new("--tick-sync-stall-s", true),

@@ -64,7 +64,11 @@ public sealed class InteractionSim
                 return true;
 
             case NpcCommandKind.InventoryChange:
-                ApplyInventory(in command, now);
+                if (_world.Authority?.TryChange(in command, now) != true)
+                {
+                    ApplyInventory(in command, now);
+                }
+
                 return true;
 
             case NpcCommandKind.CombatAction:
@@ -103,6 +107,12 @@ public sealed class InteractionSim
 
             _completeAt[npc] = 0;
 
+            if (_world.Authority is { } authority && authority.TryFinish(npc, correlation, item, now))
+            {
+                Completions++;
+                continue;
+            }
+
             Produce(npc, item, amount, now, correlation);
 
             _world.Emit(new GameEvent
@@ -126,11 +136,23 @@ public sealed class InteractionSim
     private void Begin(in NpcCommand command, Tick now)
     {
         int npc = command.Npc.Value;
+        int amount = command.Amount;
+
+        if (_world.Authority is { } authority && authority.TryBegin(in command, now, out int granted))
+        {
+            if (granted == 0)
+            {
+                _completeAt[npc] = 0;
+                return;
+            }
+
+            amount = granted;
+        }
 
         _correlation[npc] = command.Correlation.Value;
         _item[npc] = command.Item.Value;
-        _amount[npc] = command.Amount;
-        _completeAt[npc] = now.Value + WorkTicks(WorkSecondsFor(command.Item, command.Amount));
+        _amount[npc] = amount;
+        _completeAt[npc] = now.Value + WorkTicks(WorkSecondsFor(command.Item, amount));
     }
 
     /// <summary>레시피면 입력을 소비하고 산출물을 넣는다. 아니면 그 아이템을 그만큼 넣는다.</summary>

@@ -387,6 +387,15 @@ public sealed record HostOptions
     /// </summary>
     public int MemoryTtlDays { get; init; }
 
+    /// <summary>
+    /// 독립 세계의 규칙 파일(<c>npc.world.sim/1</c>). null 이면 세계가 없고 대역의 규칙 그대로다.
+    /// 형식은 <c>docs/v2/DESIGN.md</c> §10 에 있다.
+    /// </summary>
+    public string? World { get; init; }
+
+    /// <summary>독립 세계의 저널과 스냅숏 폴더. null 이면 메모리에만 두고 끝나면 사라진다.</summary>
+    public string? WorldState { get; init; }
+
     /// <summary>복원 정책 (A-01). 기본 <c>auto</c>.</summary>
     public RestoreMode Restore { get; init; } = RestoreMode.Auto;
 
@@ -656,6 +665,24 @@ public sealed record HostOptions
             scenario = found;
         }
 
+        string? world = World;
+
+        if (world is not null)
+        {
+            if (!TryFindFile(world, out string found))
+            {
+                error = $"세계 규칙 파일을 찾지 못했다: {world}";
+                return false;
+            }
+
+            world = found;
+        }
+        else if (WorldState is not null)
+        {
+            error = "--world-state 는 --world 와 같이 쓴다.";
+            return false;
+        }
+
         string? trace = TracePath;
 
         if (trace is not null)
@@ -686,6 +713,15 @@ public sealed record HostOptions
             TracePath = trace,
             DecisionsPath = DecisionsPath is { } decisions ? ToRepoAbsolute(decisions) : null,
             ReportPath = ReportPath is { } report ? ToRepoAbsolute(report) : null,
+            World = world,
+            WorldState = WorldState is { } worldState ? ToRepoAbsolute(worldState) : null,
+
+            // 두 스냅숏이 같은 폴더에 있어야 짝이 갈라지지 않는다. 다른 회차의 ./state 를 집어 오는 일도 없다.
+            SnapshotDir = WorldState is { } paired ? Path.Combine(ToRepoAbsolute(paired), "runtime") : SnapshotDir,
+
+            // 도는 중의 런타임 스냅숏은 짝이 될 수 없다 — 그 뒤로 저널이 앞서 간다. 닫을 때 쓰는 하나만 남긴다.
+            SnapshotEnabled = WorldState is not null || SnapshotEnabled,
+            SnapshotIntervalSeconds = WorldState is null ? SnapshotIntervalSeconds : 86_400,
         };
 
         return true;
@@ -1144,6 +1180,26 @@ public sealed record HostOptions
                     }
 
                     result = result with { MemoryDir = memoryDir };
+                    break;
+
+                case "--world":
+                    if (!TryValue(args, ref i, arg, out string? world, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { World = world };
+                    break;
+
+                case "--world-state":
+                    if (!TryValue(args, ref i, arg, out string? worldState, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { WorldState = worldState };
                     break;
 
                 case "--memory-ttl-days":

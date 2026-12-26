@@ -30,6 +30,7 @@ public sealed class ArchitectureTests
         [
             "Npc.Contracts", "Npc.Core", "Npc.MasterData", "Npc.Planning",
             "Npc.Runtime", "Npc.Llm", "Npc.Memory", "Npc.Gateway", "Npc.Sim", "Npc.Hosting",
+            "Npc.World", "Npc.World.Storage",
         ],
     };
 

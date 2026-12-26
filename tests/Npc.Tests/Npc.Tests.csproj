@@ -28,6 +28,8 @@
     <ProjectReference Include="..\..\src\Npc.Wire\Npc.Wire.csproj" />
     <ProjectReference Include="..\..\src\Npc.WorldSpec\Npc.WorldSpec.csproj" />
     <ProjectReference Include="..\..\src\Npc.Sdk.Sidecar\Npc.Sdk.Sidecar.csproj" />
+    <ProjectReference Include="..\..\src\Npc.World\Npc.World.csproj" />
+    <ProjectReference Include="..\..\src\Npc.World.Storage\Npc.World.Storage.csproj" />
     <ProjectReference Include="..\..\src\Npc.Sim\Npc.Sim.csproj" />
     <ProjectReference Include="..\..\src\Npc.Hosting\Npc.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Npc.Host\Npc.Host.csproj" />

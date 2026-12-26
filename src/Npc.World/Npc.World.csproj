@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    독립 세계의 시계·원장·시장·사회. docs/v2/DESIGN.md §1 · §10.
+    링크의 게임서버 쪽에 선다. 파일 I/O · 벽시계 · 난수 · LLM 이 없다.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Npc.Contracts\Npc.Contracts.csproj" />
+    <ProjectReference Include="..\Npc.Core\Npc.Core.csproj" />
+    <ProjectReference Include="..\Npc.MasterData\Npc.MasterData.csproj" />
+  </ItemGroup>
+
+</Project>

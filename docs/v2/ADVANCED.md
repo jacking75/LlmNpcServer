@@ -11,7 +11,7 @@
 | 명령·결과 | `Npc.Contracts` 의 `NpcCommand` · `GameEvent` | 인프로세스, 또는 `Npc.Wire` | [연동 계약](../reference_link.html) |
 | LLM 제안 | `Npc.Llm`, `Npc.Host/Replan` | 프롬프트 프리픽스와 서픽스 | [프롬프트](../llm/PROMPTS.md) |
 | 기록·설명·비교 | `Npc.Runtime` 의 결정 링, `Npc.WorldSpec/Runs` | `reports/<이름>/` | [설계 계약 §4 · §7](DESIGN.md) |
-| 독립 세계 | `Npc.World` · `Npc.World.Storage` | 저널과 스냅숏 | [설계 계약](DESIGN.md) |
+| 독립 세계 | `Npc.World` · `Npc.World.Storage` | `world.sim.json` · 저널과 스냅숏 | [설계 계약 §10](DESIGN.md) · [저장소](WORLD_STORAGE.md) |
 
 ## 선언으로 바꿀 수 없는 것
 

@@ -1,0 +1,451 @@
+{
+  "$schema": "../docs/schema/pois.schema.json",
+  "version": 1,
+  "pois": [
+    {
+      "id": "house_town_01",
+      "code": 1,
+      "zone": "town_center",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 35.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_town_02",
+      "code": 2,
+      "zone": "town_center",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": -45.0,
+        "y": 0.0,
+        "z": 40.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_town_03",
+      "code": 3,
+      "zone": "town_center",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 7.0,
+        "y": 0.0,
+        "z": -77.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_town_04",
+      "code": 4,
+      "zone": "town_center",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 56.0,
+        "y": 0.0,
+        "z": 73.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_town_05",
+      "code": 5,
+      "zone": "town_center",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": -90.0,
+        "y": 0.0,
+        "z": -30.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_town_06",
+      "code": 6,
+      "zone": "town_center",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 110.0,
+        "y": 0.0,
+        "z": -60.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_farm_01",
+      "code": 7,
+      "zone": "farmlands",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 620.0,
+        "y": 0.0,
+        "z": 300.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_farm_02",
+      "code": 8,
+      "zone": "farmlands",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 700.0,
+        "y": 0.0,
+        "z": 380.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_river_01",
+      "code": 9,
+      "zone": "riverside",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 1500.0,
+        "y": 0.0,
+        "z": 350.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_river_02",
+      "code": 10,
+      "zone": "riverside",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 1580.0,
+        "y": 0.0,
+        "z": 420.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_high_01",
+      "code": 11,
+      "zone": "highland",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 2500.0,
+        "y": 0.0,
+        "z": 900.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "house_high_02",
+      "code": 12,
+      "zone": "highland",
+      "type": "home",
+      "subtype": "house",
+      "pos": {
+        "x": 2580.0,
+        "y": 0.0,
+        "z": 960.0
+      },
+      "capacity": 100,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtHome"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "guardhouse",
+      "code": 13,
+      "zone": "town_center",
+      "type": "workplace",
+      "subtype": "guardhouse",
+      "pos": {
+        "x": 52.0,
+        "y": 0.0,
+        "z": -232.0
+      },
+      "capacity": 200,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtWorkplace"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "bakery",
+      "code": 14,
+      "zone": "town_center",
+      "type": "workplace",
+      "subtype": "bakery",
+      "pos": {
+        "x": -130.0,
+        "y": 0.0,
+        "z": -200.0
+      },
+      "capacity": 200,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtWorkplace"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "market",
+      "code": 15,
+      "zone": "town_center",
+      "type": "market",
+      "subtype": "market_stall",
+      "pos": {
+        "x": 120.0,
+        "y": 0.0,
+        "z": 30.0
+      },
+      "capacity": 1000,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtMarket"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "tavern",
+      "code": 16,
+      "zone": "town_center",
+      "type": "tavern",
+      "subtype": "tavern",
+      "pos": {
+        "x": 150.0,
+        "y": 0.0,
+        "z": -150.0
+      },
+      "capacity": 200,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtTavern"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "temple",
+      "code": 17,
+      "zone": "town_center",
+      "type": "temple",
+      "subtype": "temple",
+      "pos": {
+        "x": -142.0,
+        "y": 0.0,
+        "z": -170.0
+      },
+      "capacity": 200,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtTemple"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "gate",
+      "code": 18,
+      "zone": "town_center",
+      "type": "gate",
+      "subtype": "gatehouse",
+      "pos": {
+        "x": 400.0,
+        "y": 0.0,
+        "z": -20.0
+      },
+      "capacity": 200,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtGate"
+      ],
+      "allowed_archetypes": [],
+      "resources": []
+    },
+    {
+      "id": "wheat_farm",
+      "code": 19,
+      "zone": "farmlands",
+      "type": "field",
+      "subtype": "farm",
+      "pos": {
+        "x": 800.0,
+        "y": 0.0,
+        "z": 520.0
+      },
+      "capacity": 400,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtField"
+      ],
+      "allowed_archetypes": [],
+      "resources": [
+        "wheat",
+        "vegetable"
+      ]
+    },
+    {
+      "id": "vegetable_garden",
+      "code": 20,
+      "zone": "farmlands",
+      "type": "field",
+      "subtype": "pasture",
+      "pos": {
+        "x": 560.0,
+        "y": 0.0,
+        "z": 420.0
+      },
+      "capacity": 400,
+      "open_hours": {
+        "from": "Night",
+        "to": "Night"
+      },
+      "grants": [
+        "AtField"
+      ],
+      "allowed_archetypes": [],
+      "resources": [
+        "vegetable"
+      ]
+    }
+  ]
+}

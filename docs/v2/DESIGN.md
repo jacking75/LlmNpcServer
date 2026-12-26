@@ -156,3 +156,106 @@ while (npc.TryReadCommands(buffer, out int count))
 LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기본 테스트는 네트워크로 나가지 않는다.
 
 사용성 기록은 `docs/measurements/v2/usability.csv` 에 회차마다 한 줄을 남긴다. 표본이 작으므로 방향만 본다.
+
+## 10. 독립 세계 `npc.world.sim/1` (V2-401 ~ V2-505)
+
+`npc-server --world <파일> [--world-state <폴더>]` 로 켠다. 켜지 않으면 대역의 규칙 그대로다. 루프백·정적 로스터에서만 쓴다.
+예는 `samples/worlds/market-town/world.sim.json` 이고 그 폴더의 `masterdata/` 와 같이 돈다.
+
+### 10.1 자리
+
+```text
+틱 루프 ─명령→ SimWorld ─IInteractionAuthority→ StandaloneWorld(Npc.Host/World) → WorldEngine → WorldRecord
+                   ↑                                                                             │ 저장(확정)
+                   └──────────────── 이벤트 ←── 다음 틱의 끝에서, 확정된 기록의 outbox 만 ←──────────┘
+```
+
+- `Npc.Sim.IInteractionAuthority` 가 판정 자리다. `SimWorld.Authority` 가 null 이면 대역의 규칙이다. 이동·욕구·연출은 계속 대역이 한다.
+- `WorldEngine` 은 명령과 틱을 받아 `WorldRecord` 를 만들고, 상태는 **`WorldState.Apply(record)` 로만** 바뀐다. 라이브와 재생이 같은 길이다.
+- `goods` 에 적은 물건만 원장에 오른다. 나머지는 대역의 규칙 그대로다.
+- 결과는 한 틱 늦게 나간다. 틱 T 의 기록이 확정된 것을 T+1 의 끝에서 확인하고 이벤트를 낸다. 저장이 밀리면 세계가 느려지고, 고장나면 그 뒤의 경제 명령을 전부 `Rejected` 로 거절한다.
+
+### 10.2 정의 파일
+
+모르는 항목·없는 이름·빠진 필수 항목은 전부 모아 거절한다. 기본값이 있는 것은 표에 적었다.
+`referencePopulation` 이 있으면 별표(*) 붙은 수량은 `실제 인구 / 기준 인구` 로 늘고 준다(올림).
+
+| 항목 | 내용 |
+|---|---|
+| `schema` · `worldId` | `npc.world.sim/1` · 이름 |
+| `features` | `{economy: true, social: false, history: false}` 가 기본 |
+| `currency` · `goods[]` | 통화 아이템 · 추적할 아이템. 합쳐 64개까지 |
+| `periodMinutes` (60) | 경제 마감 간격(게임 분). 공급·값·목표·운송·이체가 여기서 돈다 |
+| `accounts[]` | `{id, role: market\|workshop\|treasury, places[], coins*, stock{}*, capacity*}`. 한 장소는 한 계정이 맡는다 |
+| `sources[]` | `{id, item, places[], stock*, max*, perDay*}`. 물건이 세계로 들어오는 유일한 자리다 |
+| `recipes[]` | `items.json` 의 레시피 id. 여기 없는 레시피의 산출물은 만들 수 없다 |
+| `markets[]` | `{account, buyPercent (75), goods: [{item, basePrice, minPrice, maxPrice, targetStock*, maxStepPercent (15)}]}` |
+| `traders[]` | `{profession, sells[], outputPerDay (0)}`. 이 직업은 `sells` 를 팔고 나머지는 산다. `outputPerDay` 는 먼 존의 거친 갱신만 읽는다 |
+| `substitutes[]` | 서로 갈음하는 아이템 묶음 |
+| `routes[]` | `{id, from, to, item, batch*, reorderBelow*, travelMinutes}`. 길 하나에 짐 하나다 |
+| `transfers[]` | `{id, from\|fromProfession, to\|toProfession, coins, keep, everyHours}`. `coins` 가 0 이면 `keep` 을 넘는 만큼 |
+| `households` | `{mealHours (12), carryLimit (60)}` |
+| `decisions` | `{rationBelow* (0), rationUrgency (50), panicPercent (1000), relationWeight (5)}` |
+| `social` | `{maxRelations (12), relationTtlDays (14), memoryCapacity (8), memoryTtlDays (7), tradeDelta (3), refusedDelta (-2), talkDelta (2), helpDelta (20), helpThreshold (10), talkCooldownHours (6)}` |
+| `fidelity` | `{focusZones[], localHops (1), remoteHops (2), remoteStepMinutes (240), aggregateStepMinutes (60)}`. 없으면 전원이 활성이다 |
+
+### 10.3 명령의 뜻
+
+명령에는 액션 이름이 실리지 않는다. 그래서 **서 있는 자리의 역할과 직업**이 뜻을 정한다.
+
+| 명령 | 자리 | 뜻 |
+|---|---|---|
+| `Interact(물건, 횟수)` | 레시피의 산출물 | 재료를 자기 것 → 그 자리 일터 순으로 예약하고, 시간이 다 되면 산출한다 |
+| | 공급원이 있는 자리 | 남은 만큼만 거둔다 |
+| `InventoryChange(물건, −n)` | 어디서나 | 소비 |
+| `InventoryChange(물건, +n)` | `market` | 직업이 `sells` 면 팔고, 아니면 산다 |
+| | `workshop` | 들고 있으면 넣고, 없으면 꺼낸다 |
+| | 그 밖 | `PreconditionFailed` |
+
+거래는 **요청 → 예약 → 확정 또는 실패** 다. 예약은 산 쪽의 통화와 판 쪽의 물건을 묶고, 다음 틱에 확정한다.
+성립하지 않은 까닭(`TradeWhy`)은 기록에 남고 런타임에는 `ActionFailReason` 으로 옮겨 알린다.
+
+### 10.4 원장의 규칙
+
+- 분개는 재화마다 합이 0 이다. 초기·생산·소비·폐기는 음수 번호의 경계 계정이다. 그래서 **계정의 합 = 초기 + 생산 − 소비 − 폐기** 다.
+- 어떤 계정도 음수가 되지 않고, 예약은 보유를 넘지 않는다. 깨는 기록은 적용되지 않고 던진다.
+- 멱등 키는 `(epoch, 주민, 상관 ID)` 다. 이미 닫힌 명령이 다시 와도 아무 일도 하지 않는다.
+- 양·값·통화는 전부 정수다. 값은 재고와 못 채운 수요에서만 나오고 한 주기에 `maxStepPercent` 넘게 움직이지 않는다.
+
+### 10.5 저널과 복원
+
+형식·고장 처리·측정은 `docs/v2/WORLD_STORAGE.md` 에 있다. 짝 맞추기만 여기 못 박는다.
+
+- `--world-state <폴더>` 를 주면 런타임 스냅숏도 `<폴더>/runtime/` 에 둔다.
+- 되살리는 것은 **세계 스냅숏의 틱 = 런타임 스냅숏의 틱이고, 그 뒤로 확정된 기록이 하나도 없을 때만** 이다.
+- 아니면 둘 다 버린다. 세계는 저널의 끝까지 재생하고, 런타임은 새로 시드해 같은 틱에서 잇고, 재고 차이를 `NpcInventoryChanged` 로 알린다. 주민은 집에서 시작한다.
+- 정의·마스터데이터·주민·배속 중 하나라도 바뀌면 다른 세계다. 있는 저널 위에서 기동하지 않고 멈춘다.
+
+### 10.6 시나리오의 세계 지시
+
+기존 시나리오 jsonl 에 줄로 적는다. `until_tick` 이 있으면 그 틱에 되돌린다. `--world` 없이 쓰면 회차가 실패한다.
+
+```json
+{"at_tick": 2880, "world": "CloseRoute", "target": "farm_road", "until_tick": 5760}
+```
+
+`StopSource`(공급원) · `CloseRoute`(운송로) · `CloseAccount`(시장·일터) · `FocusZone`(관심 존).
+
+### 10.7 기록의 인자
+
+`WorldRecord.Args` 의 자리다. 번호와 자리를 바꾸면 저장된 저널을 못 읽는다.
+
+| 종류 | 인자 |
+|---|---|
+| `WorkReserved` · `WorkSettled` · `WorkFailed` | 재화, 횟수, 공급원(-1 이면 레시피) |
+| `TradeReserved` · `TradeSettled` · `TradeFailed` | 재화, 수량, 계정, 사는 쪽(1/0), 값, 후보 수, (재화, 파는 계정, 값, 수량, 점수, 까닭)… |
+| `Consumed` · `ConsumeFailed` | 재화, 수량 |
+| `Moved` | 재화, 수량(넣으면 +, 꺼내면 −), 계정 |
+| `Transferred` | 이체 첨자, 합계 |
+| `ShipmentSent` · `ShipmentArrived` | 운송로, 재화, 수량, (걸리는 틱) |
+| `PeriodClosed` | 주기, 시장 수, (시장, 전, 후, 유효 재고)…, 목표 수, (주민, 목표, 급함)… |
+| `Shock` | 종류, 대상, 켜짐 |
+| `Helped` | 재화, 수량. Actor 가 준 쪽이다 |
+| `TierChanged` | 존, 새 등급, 수, 주민… |
+| `RemoteStepped` · `AggregateStepped` | 존, 거른 끼니, 먹은 수, 주민… |
+| `DecisionOpened` · `DecisionClosed` | 요청, (목표 버전, 기한) |

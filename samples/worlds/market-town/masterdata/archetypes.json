@@ -1,0 +1,266 @@
+{
+  "$schema": "../docs/schema/archetypes.schema.json",
+  "version": 1,
+  "archetypes": [
+    {
+      "id": "farmer",
+      "code": 0,
+      "name_key": "npc.farmer",
+      "desc": "농부. 밀을 거두어 농장 곳간에 넘기고 저녁에 장을 본다.",
+      "allowed_actions": [
+        "Eat",
+        "Emote",
+        "Farm",
+        "Flee",
+        "Gather",
+        "Gossip",
+        "MoveTo",
+        "Observe",
+        "Rest",
+        "Sleep",
+        "Talk",
+        "Trade",
+        "Wait",
+        "Wander"
+      ],
+      "home_poi_type": "home",
+      "workplace_poi_type": "farm",
+      "primary_recipes": [],
+      "traits": {
+        "diligence": 70,
+        "sociability": 60,
+        "courage": 45,
+        "greed": 40
+      },
+      "default_goals": [
+        "tend_fields",
+        "sell_produce"
+      ],
+      "initial_inventory": [
+        {
+          "item": "hoe",
+          "count": 1
+        },
+        {
+          "item": "bread",
+          "count": 2
+        },
+        {
+          "item": "coin",
+          "count": 20
+        }
+      ],
+      "fallback_plan": "fb_farmer",
+      "combat_capable": false,
+      "population_weight": 0.2
+    },
+    {
+      "id": "town_guard",
+      "duty_hours": [
+        "Morning",
+        "Noon",
+        "Afternoon"
+      ],
+      "code": 1,
+      "name_key": "npc.town_guard",
+      "desc": "위병. 거리를 지키고 저녁에 장을 본다.",
+      "allowed_actions": [
+        "Attack",
+        "Eat",
+        "Emote",
+        "Flee",
+        "Gossip",
+        "MoveTo",
+        "Observe",
+        "Rest",
+        "Sleep",
+        "Talk",
+        "Trade",
+        "Wait",
+        "Wander"
+      ],
+      "home_poi_type": "home",
+      "workplace_poi_type": "guardhouse",
+      "primary_recipes": [],
+      "traits": {
+        "diligence": 70,
+        "sociability": 60,
+        "courage": 75,
+        "greed": 40
+      },
+      "default_goals": [
+        "stand_watch"
+      ],
+      "initial_inventory": [
+        {
+          "item": "guard_spear",
+          "count": 1
+        },
+        {
+          "item": "bread",
+          "count": 2
+        },
+        {
+          "item": "coin",
+          "count": 40
+        }
+      ],
+      "fallback_plan": "fb_town_guard",
+      "combat_capable": true,
+      "population_weight": 0.1
+    },
+    {
+      "id": "villager",
+      "code": 2,
+      "name_key": "npc.villager",
+      "desc": "주민. 품삯으로 장을 봐서 먹는다. 살 것이 없으면 들에 나가 푸성귀를 뜯는다.",
+      "allowed_actions": [
+        "Eat",
+        "Emote",
+        "Flee",
+        "Gather",
+        "Gossip",
+        "MoveTo",
+        "Observe",
+        "Rest",
+        "Sleep",
+        "Talk",
+        "Trade",
+        "Wait",
+        "Wander"
+      ],
+      "home_poi_type": "home",
+      "workplace_poi_type": null,
+      "primary_recipes": [],
+      "traits": {
+        "diligence": 70,
+        "sociability": 60,
+        "courage": 45,
+        "greed": 40
+      },
+      "default_goals": [
+        "visit_market",
+        "chat"
+      ],
+      "initial_inventory": [
+        {
+          "item": "bread",
+          "count": 2
+        },
+        {
+          "item": "coin",
+          "count": 30
+        }
+      ],
+      "fallback_plan": "fb_villager",
+      "combat_capable": false,
+      "population_weight": 0.55
+    },
+    {
+      "id": "baker",
+      "code": 3,
+      "name_key": "npc.baker",
+      "desc": "제빵사. 밀을 빻아 빵을 굽고 시장에 낸다.",
+      "allowed_actions": [
+        "Eat",
+        "Emote",
+        "Flee",
+        "Gossip",
+        "MoveTo",
+        "Observe",
+        "Rest",
+        "Sleep",
+        "Talk",
+        "Trade",
+        "Wait",
+        "Wander",
+        "Work"
+      ],
+      "home_poi_type": "home",
+      "workplace_poi_type": "bakery",
+      "primary_recipes": [
+        "flour",
+        "bread"
+      ],
+      "traits": {
+        "diligence": 70,
+        "sociability": 60,
+        "courage": 45,
+        "greed": 40
+      },
+      "default_goals": [
+        "bake_daily",
+        "sell_bread"
+      ],
+      "initial_inventory": [
+        {
+          "item": "hoe",
+          "count": 1
+        },
+        {
+          "item": "bread",
+          "count": 2
+        },
+        {
+          "item": "coin",
+          "count": 20
+        }
+      ],
+      "fallback_plan": "fb_baker",
+      "combat_capable": false,
+      "population_weight": 0.05
+    },
+    {
+      "id": "gardener",
+      "code": 4,
+      "name_key": "npc.gardener",
+      "desc": "채소 농부. 푸성귀를 길러 시장에 낸다.",
+      "allowed_actions": [
+        "Eat",
+        "Emote",
+        "Farm",
+        "Flee",
+        "Gather",
+        "Gossip",
+        "MoveTo",
+        "Observe",
+        "Rest",
+        "Sleep",
+        "Talk",
+        "Trade",
+        "Wait",
+        "Wander"
+      ],
+      "home_poi_type": "home",
+      "workplace_poi_type": "pasture",
+      "primary_recipes": [],
+      "traits": {
+        "diligence": 70,
+        "sociability": 60,
+        "courage": 45,
+        "greed": 40
+      },
+      "default_goals": [
+        "grow_greens",
+        "sell_produce"
+      ],
+      "initial_inventory": [
+        {
+          "item": "hoe",
+          "count": 1
+        },
+        {
+          "item": "vegetable",
+          "count": 2
+        },
+        {
+          "item": "coin",
+          "count": 20
+        }
+      ],
+      "fallback_plan": "fb_gardener",
+      "combat_capable": false,
+      "population_weight": 0.1
+    }
+  ]
+}

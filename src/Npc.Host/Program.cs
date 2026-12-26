@@ -13,6 +13,7 @@ using Npc.Host.Observability;
 using Npc.Host.Persistence;
 using Npc.Host.Reload;
 using Npc.Host.Replan;
+using Npc.Host.World;
 using Npc.Hosting;
 using Npc.Llm;
 using Npc.MasterData;
@@ -23,6 +24,8 @@ using Npc.Runtime;
 using Npc.Sim;
 using Npc.Wire;
 using Npc.Wire.V2;
+using Npc.World;
+using Npc.World.Storage;
 
 // ASP.NET 의 Microsoft.Extensions.Hosting.HostOptions 와 이름이 겹친다. 우리 것을 쓴다.
 using HostOptions = Npc.Host.HostOptions;
@@ -163,7 +166,20 @@ if (options.Profile == HostProfile.Dev && !options.DaysSpecified && options.Days
         + "서비스로 띄울 때는 --profile service (--days 0 강제) 를 쓴다.");
 }
 
-await using var host = NpcHost.Create(options, Console.Out);
+NpcHost created;
+
+try
+{
+    created = NpcHost.Create(options, Console.Out);
+}
+catch (Exception e) when (e is WorldDefinitionException or WorldStorageException)
+{
+    // 규칙 파일이나 상태 폴더의 문제다. 사람이 고칠 것이라 호출 스택은 도움이 되지 않는다.
+    Console.Error.WriteLine($"world: {e.Message}");
+    return 2;
+}
+
+await using NpcHost host = created;
 
 // ── 링크 결함 감시 (A-03) ────────────────────────────────────────
 // Faulted 는 사람이 고쳐야 하는 상태다. 그대로 두면 소켓 태스크는 끝나고 틱 루프는 이벤트를
@@ -748,6 +764,9 @@ internal sealed class NpcHost : IAsyncDisposable
     /// <summary>이 회차의 로스터 해시. 회차 요약에 적는다.</summary>
     public string RosterHash { get; init; } = string.Empty;
 
+    /// <summary>독립 세계. <c>--world</c> 를 안 주면 null 이고 대역의 규칙 그대로다.</summary>
+    public StandaloneWorld? World { get; init; }
+
     /// <summary>
     /// 무중단 리로드 (A-07). <c>POST /admin/reload</c> 와 <c>--watch</c> 가 부른다.
     ///
@@ -919,6 +938,9 @@ internal sealed class NpcHost : IAsyncDisposable
             },
             data, log);
 
+        // 독립 세계 (--world). 런타임보다 먼저 연다 — 저널이 끝난 틱에서 시드해야 하기 때문이다.
+        StandaloneWorld? world = StandaloneWorld.Open(options, data, roster, log);
+
         NpcRuntimeCore core = NpcRuntimeCore.Build(
             data,
             rosterPlan,
@@ -930,6 +952,7 @@ internal sealed class NpcHost : IAsyncDisposable
                 Weights = weights,
                 ScanCap = options.ScanCap,
                 DynamicRoster = options.DynamicRoster,
+                StartTick = world?.StartTick ?? 0,
             });
 
         PlanStore plans = core.Plans;
@@ -942,15 +965,20 @@ internal sealed class NpcHost : IAsyncDisposable
         var restorer = new SnapshotRestorer(
             store, clock, zoneStates, core.Correlations, core.IndividualPlans, data);
 
+        // 독립 세계가 있으면 짝이 맞는 스냅숏이 둘 다 있을 때만 되살린다. 고르는 것은 세계다 (docs/v2/DESIGN.md §10.5).
+        string? paired = world?.RuntimeSnapshot(options.ResolveSnapshotDir());
+
         RestoreResult restore = restorer.TryRestore(
-            options.Restore,
-            options.Restore == RestoreMode.File ? options.RestorePath! : options.ResolveSnapshotDir(),
+            world is null ? options.Restore : paired is null ? RestoreMode.None : RestoreMode.File,
+            paired ?? (options.Restore == RestoreMode.File ? options.RestorePath! : options.ResolveSnapshotDir()),
             data.ContentHash,
             rosterHash,
             prefix.Sha256,
             log);
 
         log.WriteLine($"restore: {restore.Detail}");
+
+        world?.Resume(restore.Restored);
 
         // ── 링크 · 게임서버 대역 ──────────────────────────────────
         SimDriver? driver = null;
@@ -1014,11 +1042,17 @@ internal sealed class NpcHost : IAsyncDisposable
         // --link tcp 에서는 시나리오의 KillSwitch 줄도 --dev-control 도 끊을 대상이 없었다.
         // 대역이 있으면 그 시나리오가 쓰는 상태를 그대로 물려받아 <b>한 상태를 둘이 본다</b>.
         // 아무도 발동하지 않으면 전부 켜진 상태 그대로라 기존 동작과 같다.
+        if (world is not null)
+        {
+            driver!.Attach(world);
+        }
+
         KillSwitchState switches = driver?.Scenario.Switches ?? new KillSwitchState();
 
         plans.Switches = switches;
 
-        long totalTicks = options.Days == 0 ? 0 : clock.TicksForGameDays(options.Days);
+        long totalTicks = options.Days == 0
+            ? 0 : clock.TicksForGameDays(options.Days) + (world?.StartTick ?? 0);
 
         NpcServerLoop loop = core.Connect(link, totalTicks);
 
@@ -1054,6 +1088,13 @@ internal sealed class NpcHost : IAsyncDisposable
         }
 
         var alarms = new CooldownAlarmSink(alarmTarget, options.AlarmCooldownSeconds);
+
+        if (world is not null)
+        {
+            world.OnFault = reason => alarms.Raise(new AlarmPayload(
+                AlarmKind.SnapshotFailed, AlarmSeverity.Critical, "world",
+                $"세계 저장소가 고장났다 — {reason}. 지금부터 경제 명령을 전부 거절한다"));
+        }
 
         // ── 기억·관계 저장소 (D-03) ──────────────────────────────
         // 켜지 않으면 null 이고 서픽스에 relationship_band 가 실리지 않는다.
@@ -1171,6 +1212,7 @@ internal sealed class NpcHost : IAsyncDisposable
             Decisions = decisions,
             PrefixSha256 = prefix.Sha256,
             RosterHash = rosterHash,
+            World = world,
 
             // A-07 — 리로드는 기동 때 읽은 것과 같은 경로·같은 프리픽스를 다시 읽는다.
             // 프리픽스를 여기서 다시 만들지 않는 것이 핵심이다: 다시 만들면 그 사이에 바뀐
@@ -1240,7 +1282,10 @@ internal sealed class NpcHost : IAsyncDisposable
             : Task.Run(() => _tcp.RunAsync(workers.Token), CancellationToken.None);
 
         Task pump = Task.Run(() => PumpAsync(ct), CancellationToken.None);
-        Task loop = _loop.RunAsync(ct);
+
+        // 독립 세계는 드라이버가 낸 마지막 틱까지 런타임이 처리하고 멈춰야 두 스냅숏의 틱이 맞는다.
+        // 취소는 드라이버만 받고, 틱 루프는 드라이버가 채널을 닫을 때 끝난다.
+        Task loop = _loop.RunAsync(World is null ? ct : CancellationToken.None);
 
         try
         {
@@ -1269,9 +1314,10 @@ internal sealed class NpcHost : IAsyncDisposable
                     SnapshotWriteResult result = _snapshots.WriteFinal(
                         _clock.Current.Value, _clock.SyncedTick);
 
-                    return Task.FromResult(result.Error is { } error
+                    return Task.FromResult((result.Error is { } error
                         ? $"실패: {error}"
-                        : $"tick {result.Tick} · {result.Bytes}B · {result.ElapsedMs:0}ms");
+                        : $"tick {result.Tick} · {result.Bytes}B · {result.ElapsedMs:0}ms")
+                        + (World is null ? string.Empty : $" · world {World.Close(_clock.Current.Value)}"));
                 }),
             stopWorkers: async _ =>
             {
@@ -1524,10 +1570,13 @@ internal sealed class NpcHost : IAsyncDisposable
         string? issue = RunVerdict.FirstIssue(
             m.Tick.P99Ms, m.Tick.BytesPerTick, m.Link.EventGaps, m.Tick.Overruns,
             s.Link.CommandsDropped, _driver?.CommandsDropped ?? 0,
-            s.TimeoutsSynthesized, s.StepsAdvanced, _options.DropRate == 0);
+            s.TimeoutsSynthesized, s.StepsAdvanced, _options.DropRate == 0)
+            ?? (World?.Fault is { } fault ? $"세계 저장소 고장 ({fault})" : null);
         log.WriteLine(issue is null
             ? $"판정: 정상 — 틱 p99 {m.Tick.P99Ms:0.###}ms (예산 {RunVerdict.TickBudgetMs:0}ms) · 틱 할당 {m.Tick.BytesPerTick}B · 링크 드롭 0 · 이벤트 갭 0"
             : $"판정: 주의 — {issue}");
+
+        World?.Report(log);
 
         if (_options.ReportPath is { } reportPath)
         {
@@ -1565,6 +1614,11 @@ internal sealed class NpcHost : IAsyncDisposable
         {
             await _driver.DisposeAsync().ConfigureAwait(false);
         }
+
+        if (World is { } world)
+        {
+            await world.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -1580,7 +1634,8 @@ internal sealed class NpcHost : IAsyncDisposable
 
         // 벽시계는 호스트 쪽에만 있다. 게임 로직은 여전히 Tick 만 본다 (AGENTS.md §2.3).
         var stopwatch = Stopwatch.StartNew();
-        long tick = 0;
+        long start = World?.StartTick ?? 0;
+        long tick = start;
 
         while (!ct.IsCancellationRequested && (_totalTicks == 0 || tick < _totalTicks))
         {
@@ -1596,7 +1651,11 @@ internal sealed class NpcHost : IAsyncDisposable
             // 기준도 TicksProcessed 가 아니라 TicksCommitted 다 — 처리만 끝나고 명령이 아직
             // 링크 큐에 있는 순간에 세계를 밀면 어떤 명령이 반영되는지가 스레드 스케줄에 달린다.
             // 이 둘이 docs/15 §3 의 "리플레이 100% 일치"가 성립하기 위한 조건이다.
-            TickGate.WaitForCommit(_loop, tick - MaxLeadTicks, running: null, ct);
+            // 이어 하는 세계는 시작 틱보다 앞을 기다리지 않는다 — 그 틱들은 이번 회차에 돌지 않는다.
+            if (tick - MaxLeadTicks > start)
+            {
+                TickGate.WaitForCommit(_loop, tick - MaxLeadTicks, running: null, ct);
+            }
 
             if (_driver is not null)
             {
@@ -1612,7 +1671,7 @@ internal sealed class NpcHost : IAsyncDisposable
                 continue;   // 측정용 — 페이싱 없이 루프 속도에 맞춰 민다
             }
 
-            long due = tick * 1_000 / NpcServerLoop.TickHz;
+            long due = (tick - start) * 1_000 / NpcServerLoop.TickHz;
             long wait = due - stopwatch.ElapsedMilliseconds;
 
             if (wait > 0)
@@ -1873,6 +1932,9 @@ internal sealed class SimDriver : IAsyncDisposable
 
         return _world.DisposeAsync();
     }
+
+    /// <summary>독립 세계를 판정 자리에 끼운다.</summary>
+    public void Attach(StandaloneWorld world) => world.Attach(_world, _movement, _interaction, _needs, _scenario);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

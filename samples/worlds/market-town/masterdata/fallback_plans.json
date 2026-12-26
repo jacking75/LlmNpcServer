@@ -1,0 +1,336 @@
+{
+  "$schema": "../docs/schema/fallback_plans.schema.json",
+  "version": 1,
+  "plans": [
+    {
+      "id": "fb_farmer",
+      "archetype": "farmer",
+      "goal": "gather_and_sell",
+      "steps": [
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$nearest_field"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Farm",
+          "args": {
+            "crop": "wheat",
+            "count": 10
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "wheat",
+            "amount": 10
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "Farm",
+          "args": {
+            "crop": "wheat",
+            "count": 10
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "wheat",
+            "amount": 10
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$market"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "bread",
+            "amount": 1
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$home"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Eat",
+          "args": {},
+          "timeout_s": 300
+        }
+      ],
+      "on_step_fail": "skip",
+      "loop": true
+    },
+    {
+      "id": "fb_town_guard",
+      "archetype": "town_guard",
+      "goal": "walk_the_streets",
+      "steps": [
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$market"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Talk",
+          "args": {
+            "npc": "nearest:villager",
+            "topic": "work"
+          },
+          "timeout_s": 120
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "bread",
+            "amount": 1
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$gate"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Wait",
+          "args": {
+            "duration_s": 600
+          },
+          "timeout_s": 900
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$home"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Eat",
+          "args": {},
+          "timeout_s": 300
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
+        }
+      ],
+      "on_step_fail": "skip",
+      "loop": true
+    },
+    {
+      "id": "fb_villager",
+      "archetype": "villager",
+      "goal": "forage_for_greens",
+      "steps": [
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$nearest_field"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Gather",
+          "args": {
+            "resource": "vegetable",
+            "count": 2
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$home"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Eat",
+          "args": {},
+          "timeout_s": 300
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
+        }
+      ],
+      "on_step_fail": "skip",
+      "loop": true
+    },
+    {
+      "id": "fb_baker",
+      "archetype": "baker",
+      "goal": "bake_and_sell",
+      "steps": [
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$workplace"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Work",
+          "args": {
+            "recipe": "flour",
+            "count": 10
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "Work",
+          "args": {
+            "recipe": "bread",
+            "count": 10
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$market"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "bread",
+            "amount": 15
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "Talk",
+          "args": {
+            "npc": "nearest:villager",
+            "topic": "trade"
+          },
+          "timeout_s": 120
+        },
+        {
+          "action": "Wait",
+          "args": {
+            "duration_s": 600
+          },
+          "timeout_s": 900
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "bread",
+            "amount": 20
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$home"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Eat",
+          "args": {},
+          "timeout_s": 300
+        }
+      ],
+      "on_step_fail": "skip",
+      "loop": true
+    },
+    {
+      "id": "fb_gardener",
+      "archetype": "gardener",
+      "goal": "grow_and_sell",
+      "steps": [
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$nearest_field"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Gather",
+          "args": {
+            "resource": "vegetable",
+            "count": 4
+          },
+          "timeout_s": 3600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$market"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Trade",
+          "args": {
+            "item": "vegetable",
+            "amount": 4
+          },
+          "timeout_s": 600
+        },
+        {
+          "action": "MoveTo",
+          "args": {
+            "poi": "$home"
+          },
+          "timeout_s": 1800
+        },
+        {
+          "action": "Eat",
+          "args": {},
+          "timeout_s": 300
+        },
+        {
+          "action": "Rest",
+          "args": {
+            "duration_s": 3600
+          },
+          "timeout_s": 3600
+        }
+      ],
+      "on_step_fail": "skip",
+      "loop": true
+    }
+  ]
+}

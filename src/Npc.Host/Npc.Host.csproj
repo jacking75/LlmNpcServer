@@ -38,6 +38,8 @@
     <ProjectReference Include="..\Npc.Memory\Npc.Memory.csproj" />
     <ProjectReference Include="..\Npc.Gateway\Npc.Gateway.csproj" />
     <ProjectReference Include="..\Npc.Sim\Npc.Sim.csproj" />
+    <ProjectReference Include="..\Npc.World\Npc.World.csproj" />
+    <ProjectReference Include="..\Npc.World.Storage\Npc.World.Storage.csproj" />
   </ItemGroup>
 
 </Project>
