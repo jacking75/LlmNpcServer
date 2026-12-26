@@ -506,6 +506,22 @@ if (adminAuth.Enabled || options.DevControl)
         return Results.Ok(new AdminResult(true, $"플레이어 {player} 의 기록 {removed}줄을 지웠다", []));
     });
 
+    // 대역의 시계 (V2-405). 틱을 우리가 미는 회차에만 있다 — 게임서버가 붙으면 시간은 게임서버의 것이다.
+    if (host.Play is { } play)
+    {
+        app.MapGet(AdminEndpoints.ClockRoute, () => play.View());
+        app.MapPost(AdminEndpoints.ClockRoute, (HttpContext context, bool? run, int? speed, int? days, string? reason) =>
+        {
+            string? problem = play.Set(run, speed, days);
+            PlayClockView now = play.View();
+
+            audit.Write(new AuditEntry(
+                now.Tick, "clock", $"run={run} speed={speed} days={days}", Client(context), reason ?? "(사유 없음)", problem ?? "ok"));
+
+            return problem is null ? Results.Ok(now) : Results.BadRequest(new AdminResult(false, problem, []));
+        });
+    }
+
     // 호환: 예전 경로를 남긴다. 켜기만 하던 시절의 스크립트가 아직 있다.
     app.MapPost("/control/killswitch", (HttpContext context, string? target) =>
     {
@@ -519,7 +535,8 @@ if (adminAuth.Enabled || options.DevControl)
         $"admin: POST {AdminEndpoints.KillSwitchRoute}?target=T2|T1|PlanStore&state=on|off&reason=..."
         + $" · POST {AdminEndpoints.SnapshotRoute}"
         + $" · POST {AdminEndpoints.ReloadRoute}?scope=planstore|content"
-        + $" · DELETE {AdminEndpoints.ForgetPlayerRoute}?player=N");
+        + $" · DELETE {AdminEndpoints.ForgetPlayerRoute}?player=N"
+        + (host.Play is null ? string.Empty : $" · POST {AdminEndpoints.ClockRoute}?run=true|false&speed=N&days=N"));
 }
 
 await app.StartAsync(CancellationToken.None);
@@ -634,7 +651,8 @@ internal sealed class NpcHost : IAsyncDisposable
             _clock,
             options.TickSyncStallSeconds,
             message => alarms.Raise(new AlarmPayload(
-                AlarmKind.TickSyncStalled, AlarmSeverity.Critical, "tick-sync", message)));
+                AlarmKind.TickSyncStalled, AlarmSeverity.Critical, "tick-sync", message)),
+            held: () => Play?.Held == true);
 
         // 게임서버가 알려준 시각을 시계에 예약한다 (A-10). 반영은 틱 경계에서 한다.
         //
@@ -793,6 +811,12 @@ internal sealed class NpcHost : IAsyncDisposable
 
     /// <summary>처리한 틱 수. 다른 스레드에서 읽어도 된다 — 조금 늦은 값일 뿐이다.</summary>
     public long TicksProcessed => _loop.TicksProcessed;
+
+    /// <summary>
+    /// 대역의 시계. 틱을 우리가 미는 회차에만 있다 — 게임서버가 붙으면 시간은 게임서버의 것이고,
+    /// 재생은 기록에 있는 틱을 그대로 돈다.
+    /// </summary>
+    public PlayClock? Play { get; init; }
 
     /// <summary>
     /// 무중단 리로드 (A-07). <c>POST /admin/reload</c> 와 <c>--watch</c> 가 부른다.
@@ -1240,6 +1264,9 @@ internal sealed class NpcHost : IAsyncDisposable
             PrefixSha256 = prefix.Sha256,
             RosterHash = rosterHash,
             World = world,
+            Play = driver is null && nullLink is null
+                ? null
+                : new PlayClock(world?.StartTick ?? 0, clock.TicksPerGameDay, options.TimeScale, options.MaxSpeed),
 
             // A-07 — 리로드는 기동 때 읽은 것과 같은 경로·같은 프리픽스를 다시 읽는다.
             // 프리픽스를 여기서 다시 만들지 않는 것이 핵심이다: 다시 만들면 그 사이에 바뀐
@@ -1678,13 +1705,11 @@ internal sealed class NpcHost : IAsyncDisposable
     /// </summary>
     private async Task PumpAsync(CancellationToken ct)
     {
-        if (_driver is null && _nullLink is null)
+        if (Play is null)
         {
             return;   // Replay — 채널에 이미 다 들어 있다
         }
 
-        // 벽시계는 호스트 쪽에만 있다. 게임 로직은 여전히 Tick 만 본다 (AGENTS.md §2.3).
-        var stopwatch = Stopwatch.StartNew();
         long start = World?.StartTick ?? 0;
         long tick = start;
 
@@ -1717,20 +1742,7 @@ internal sealed class NpcHost : IAsyncDisposable
                 _nullLink!.PushTick(now);
             }
 
-            if (_options.MaxSpeed)
-            {
-                continue;   // 측정용 — 페이싱 없이 루프 속도에 맞춰 민다
-            }
-
-            long due = (tick - start) * 1_000 / NpcServerLoop.TickHz;
-            long wait = due - stopwatch.ElapsedMilliseconds;
-
-            if (wait > 0)
-            {
-                // 취소를 예외로 내보내지 않는다. 아래에서 채널을 닫지 않고 나가면, 채널이 닫힐 때만 끝나는
-                // 세계 회차의 틱 루프가 종료 신호 뒤에도 영영 기다린다.
-                await Task.Delay((int)wait, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            }
+            await Play.WaitAsync(tick, WhileHeld, ct).ConfigureAwait(false);
         }
 
         // 채널을 닫아야 틱 루프의 WaitToReadAsync 가 풀린다.
@@ -1742,6 +1754,13 @@ internal sealed class NpcHost : IAsyncDisposable
         {
             await _nullLink!.DisposeAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>사람이 세워 둔 동안. 멎은 것이 아니므로 살아 있다고 알리고, 줄 선 질문에 답한다.</summary>
+    private void WhileHeld()
+    {
+        Probe.Hold();
+        World?.AnswerWaiting();
     }
 }
 

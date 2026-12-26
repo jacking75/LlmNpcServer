@@ -64,6 +64,13 @@ public sealed class HealthProbe : ILoopProbe
             Volatile.Write(ref _lastSyncObservedMs, Environment.TickCount64);
         }
     }
+
+    /// <summary>사람이 시계를 세워 두었다. 틱이 가지 않는 것이 고장이 아니므로 기다린 시간을 세지 않는다.</summary>
+    public void Hold()
+    {
+        Beat();
+        Volatile.Write(ref _lastSyncObservedMs, Environment.TickCount64);
+    }
 }
 
 /// <summary>

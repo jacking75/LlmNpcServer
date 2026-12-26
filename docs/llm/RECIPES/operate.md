@@ -48,6 +48,16 @@ POST /admin/killswitch?target=Store
 한 번 켜지면 유지된다. 되돌리려면 `Clear`. 모든 조작은 **감사 로그**에 남는다
 (`state/audit.jsonl` — 시각은 게임 틱이다).
 
+## 시계 (게임서버 없이 돌릴 때)
+
+```
+POST /admin/clock?run=false           # 세운다
+POST /admin/clock?days=1              # 날이 바뀔 때까지 가고 선다
+POST /admin/clock?run=true&speed=20   # 20배 빠르게 간다. 0 은 쉬지 않는다
+```
+
+틱을 미는 때만 바뀐다 — 같은 틱의 세계는 같다. 게임서버가 붙은 회차에는 없다. 규칙은 `docs/v2/DESIGN.md` §10.12.
+
 ## 알람
 
 14종. 쿨다운이 걸리고 웹훅(Slack/Teams)으로 나간다. 예산 임계는 80/95/100%.

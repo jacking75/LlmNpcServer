@@ -421,6 +421,21 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 v1 에서 들여온 세계는 `economy` 를 적지 않고 `world.json` 옆의 `world.sim.json` 을 원천으로 쓴다.
 `simulation.social` · `history` 는 아직 선언에서 켜지 못한다(`W502` · `W503`).
 
+### 10.12 시계를 잡기
+
+게임서버가 붙지 않은 회차는 틱을 우리가 민다. 그 빠르기를 `/admin/clock` 으로 바꾼다. 다른 관리 라우트처럼 토큰이나 `--dev-control` 이 있을 때만 열린다. 게임서버가 붙거나 기록을 재생하는 회차에는 없다(404).
+
+| 요청 | 뜻 |
+|---|---|
+| `GET /admin/clock` | `{running, speed, tick, stopAt, ticksPerDay, timeScale}` |
+| `POST /admin/clock?run=true\|false` | 간다 · 선다 |
+| `POST /admin/clock?speed=N` | 초당 10틱의 N배. 1~1000 이고 0 은 쉬지 않는다 |
+| `POST /admin/clock?days=N` | N번째로 날이 바뀌는 틱까지 가고 선다. 날은 틱 0 부터 세므로 `--days` 로 끝낸 회차와 같은 틱이다 |
+
+- **언제 미는가만 정한다.** 세웠다 가도, 빨리 돌려도 같은 틱의 세계는 쉬지 않고 돌린 회차와 같다. 그래서 화면에서 하루를 밀고 본 수치가 `--max-speed` 회차의 보고서와 같다.
+- 세계의 배속(`--time-scale`)은 바꾸지 못한다. 배속이 다르면 다른 세계다(§10.5).
+- 서 있는 동안에도 읽기 질의에 답하고, 헬스와 틱 정지 경보는 그것을 고장으로 세지 않는다.
+
 ## 11. 시나리오 파일
 
 한 줄에 JSON 객체 하나다. 읽는 코드는 `Npc.MasterData.Scenarios.ScenarioScript` 한 벌이고 게임 대역(`Npc.Sim`)과 채점기(`Npc.WorldSpec`)가 같이 쓴다. **모르는 줄과 모르는 필드는 오류다.** 메모는 이름이 `_` 로 시작하는 필드에 적는다.

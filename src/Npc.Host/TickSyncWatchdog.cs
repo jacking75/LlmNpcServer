@@ -17,6 +17,7 @@ public sealed class TickSyncWatchdog : IDisposable
     private readonly GameClock _clock;
     private readonly TimeSpan _threshold;
     private readonly Action<string> _alarm;
+    private readonly Func<bool>? _held;
     private readonly CancellationTokenSource _stop = new();
     private long _lastTick;
 
@@ -29,7 +30,8 @@ public sealed class TickSyncWatchdog : IDisposable
     /// <param name="clock">감시할 시계.</param>
     /// <param name="thresholdSeconds">이 시간 동안 틱이 안 늘면 경보. 0 이면 끈다.</param>
     /// <param name="alarm">경보 싱크.</param>
-    public TickSyncWatchdog(GameClock clock, int thresholdSeconds, Action<string> alarm)
+    /// <param name="held">사람이 시계를 세워 두었는가. 그동안은 멎은 것으로 세지 않는다.</param>
+    public TickSyncWatchdog(GameClock clock, int thresholdSeconds, Action<string> alarm, Func<bool>? held = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(alarm);
@@ -38,6 +40,7 @@ public sealed class TickSyncWatchdog : IDisposable
         _clock = clock;
         _threshold = TimeSpan.FromSeconds(thresholdSeconds);
         _alarm = alarm;
+        _held = held;
         _lastTick = clock.Current.Value;
     }
 
@@ -72,7 +75,7 @@ public sealed class TickSyncWatchdog : IDisposable
     {
         long tick = _clock.Current.Value;
 
-        if (_lastMovedMs == long.MinValue)
+        if (_lastMovedMs == long.MinValue || _held?.Invoke() == true)
         {
             _lastTick = tick;
             _lastMovedMs = nowMs;

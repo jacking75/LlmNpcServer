@@ -43,6 +43,9 @@ public static class AdminEndpoints
     /// </summary>
     public const string ForgetPlayerRoute = "/admin/memory/forget";
 
+    /// <summary>대역의 시계 경로. 세우고 · 빠르기를 바꾸고 · 하루만 민다.</summary>
+    public const string ClockRoute = "/admin/clock";
+
     /// <summary>
     /// 킬스위치를 켜거나 끈다.
     /// </summary>
