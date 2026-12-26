@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text;
 using Npc.MasterData;
 
 namespace Npc.Cli;
@@ -86,7 +87,27 @@ public static class Program
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        return Run(args, Console.Out, Console.Error);
+        return Run(args, Open(Console.OpenStandardOutput(), Console.Out), Open(Console.OpenStandardError(), Console.Error));
+    }
+
+    /// <summary>
+    /// 콘솔의 코드 페이지를 그대로 쓰되, 거기 없는 글자는 <c>-</c> 로 낸다.
+    /// 한국어 Windows(cp949)에는 줄표(—)가 없어서 그냥 쓰면 물음표가 찍힌다. 코드 페이지를 UTF-8 로 바꾸지 않는다 —
+    /// 콘솔 전체의 설정이라 <c>npc</c> 가 끝난 뒤에도 남고, 출력을 받아 읽는 쪽의 글자가 깨진다.
+    /// </summary>
+    private static TextWriter Open(Stream stream, TextWriter fallback)
+    {
+        int codePage = Console.OutputEncoding.CodePage;
+
+        if (!OperatingSystem.IsWindows() || codePage == Encoding.UTF8.CodePage)
+        {
+            return fallback;
+        }
+
+        Encoding? encoding = CodePagesEncodingProvider.Instance.GetEncoding(
+            codePage, new EncoderReplacementFallback("-"), DecoderFallback.ReplacementFallback);
+
+        return encoding is null ? fallback : new StreamWriter(stream, encoding) { AutoFlush = true };
     }
 
     /// <summary>테스트가 부르는 실체. 표준출력·표준오류를 주입받는다.</summary>
