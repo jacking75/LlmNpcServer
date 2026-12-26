@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Npc.Contracts;
@@ -29,7 +30,8 @@ internal static class RunReport
         long SimCommandsDropped,
         string? Issue,
         DecisionRecorder? Decisions,
-        ReplayGameServerLink? Replay);
+        ReplayGameServerLink? Replay,
+        RunPace? Pace);
 
     /// <summary>파일로 쓴다. 폴더가 없으면 만든다.</summary>
     public static void Write(string path, Inputs inputs)
@@ -93,7 +95,18 @@ internal static class RunReport
         json.WriteNumber("tickMaxMs", metrics.Tick.MaxMs);
         json.WriteNumber("overruns", metrics.Tick.Overruns);
         json.WriteNumber("bytesPerTick", metrics.Tick.BytesPerTick);
+        json.WriteNumber("eventBacklogs", host.EventBacklogs);
+
+        if (inputs.Pace is { MaxSpeed: false } pace)
+        {
+            json.WriteNumber("lateTicks", pace.LateTicks);
+            json.WriteNumber("latestMs", pace.WorstMs);
+            json.WriteNumber("latestTick", pace.WorstTick);
+        }
+
         json.WriteEndObject();
+
+        WriteProcess(json);
 
         if (inputs.Decisions is { } decisions)
         {
@@ -127,6 +140,24 @@ internal static class RunReport
     /// 재생이 기록과 같은 명령을 냈는가. <b>다르면 처음 갈라진 자리를 적는다</b> — 뒤는 전부 그 여파라
     /// 몇 건이 다른지는 원인을 찾는 데 도움이 되지 않는다.
     /// </summary>
+    /// <summary>프로세스 하나가 쓴 것. NPC 틱과 세계 갱신과 대역이 다 들어 있어 어느 하나의 비용이 아니다.</summary>
+    private static void WriteProcess(Utf8JsonWriter json)
+    {
+        using var process = Process.GetCurrentProcess();
+
+        json.WriteStartObject("process");
+        json.WriteNumber("wallMs", (long)(DateTime.Now - process.StartTime).TotalMilliseconds);
+        json.WriteNumber("cpuMs", (long)process.TotalProcessorTime.TotalMilliseconds);
+        json.WriteNumber("peakWorkingSetBytes", process.PeakWorkingSet64);
+        json.WriteNumber("heapBytes", GC.GetTotalMemory(forceFullCollection: false));
+        json.WriteNumber("allocatedBytes", GC.GetTotalAllocatedBytes());
+        json.WriteNumber("gen0", GC.CollectionCount(0));
+        json.WriteNumber("gen1", GC.CollectionCount(1));
+        json.WriteNumber("gen2", GC.CollectionCount(2));
+        json.WriteNumber("gcPauseMs", GC.GetTotalPauseDuration().TotalMilliseconds);
+        json.WriteEndObject();
+    }
+
     private static void WriteReplay(Utf8JsonWriter json, ReplayGameServerLink replay)
     {
         IReadOnlyList<NpcCommand> recorded = replay.RecordedCommands;

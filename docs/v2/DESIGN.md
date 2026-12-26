@@ -174,7 +174,8 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 
 재계획 워커의 채택·거절(`PlanAccepted` · `PlanRejected`)은 `id` 대신 `worker` 번호를 쓴다. 스레드 순서에 따라 달라지는 줄이라 결정 번호와 섞지 않는다.
 
-`summary.json`(`npc.world.summary/1`)은 `conditions` · `counts` · `timing` · `decisions` · `verdict` 다. 같은 입력이면 같은 것은 `counts` 까지이고, `timing` 은 실행마다 다르다.
+`summary.json`(`npc.world.summary/1`)은 `conditions` · `counts` · `timing` · `process` · `decisions` · `verdict` 다. 같은 입력이면 같은 것은 `counts` 까지이고, `timing` · `process` 는 실행마다 다르다.
+`timing` 의 `tick*` 은 NPC 틱 하나의 처리 시간이고 `late*` 는 대역이 10Hz 의 제시각을 지켰는가다(`--max-speed` 면 없다). `process` 는 프로세스 하나가 쓴 CPU·메모리·GC 로, 어느 한 부분의 비용이 아니다.
 
 설명의 `certainty` 는 `confirmed` · `assumed` · `unsupported` · `unknown` 넷이다. 퍼센트를 쓰지 않는다. 런타임은 행동 후보를 견주지 않으므로 `candidates` 에는 항상 `"basis": "definition"` 이 붙는다.
 
@@ -382,6 +383,7 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | 없음 | `proposals` | 모델에게 물은 수, 채택한 수, 까닭마다의 거절(§10.13) |
 | 없음 | `trips` | 날·직업·장소마다 낸 이동 명령의 수. 원장이 바뀌어도 이것이 그대로면 행동은 안 바뀐 것이다 |
 | 없음 | `refusals` · `groups` | 날·직업·물건·까닭마다 거절의 수, 직업마다 가진 것 |
+| 없음 | `tiers` | 처리 등급마다의 주민 수 (§10.10) |
 
 원장 파일(`npc.world.ledger/1`)은 보고서 경로의 확장자를 `.ledger.jsonl` 로 바꾼 자리에 쓴다. 첫 줄은 `{schema, oldest, last}` 이고 나머지는 `/world/ledger` 의 한 줄과 같다. `oldest` 가 1 보다 크면 앞이 잘린 큰 회차다.
 

@@ -57,7 +57,11 @@ internal sealed class PlayClock
         (_tick, _fromTick) = (start, start);
         (_ticksPerDay, _timeScale, _startHour) = (ticksPerDay, timeScale, startHour);
         _speed = unpaced ? 0 : 1;
+        Pace = new RunPace(unpaced);
     }
+
+    /// <summary>제시각을 지켰는가.</summary>
+    public RunPace Pace { get; }
 
     /// <summary>사람이 세워 두었는가. 멈춘 것과 고장난 것을 가르는 데 쓴다.</summary>
     public bool Held
@@ -115,7 +119,7 @@ internal sealed class PlayClock
     /// <param name="cancellationToken">취소.</param>
     public async Task WaitAsync(long tick, Action held, CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        for (bool first = true; !cancellationToken.IsCancellationRequested; first = false)
         {
             bool running;
             long wait;
@@ -133,6 +137,12 @@ internal sealed class PlayClock
                 wait = _speed == 0
                     ? 0
                     : _fromMs + ((tick - _fromTick) * 1_000 / (NpcServerLoop.TickHz * _speed)) - _wall.ElapsedMilliseconds;
+
+                // 처음 한 번만 잰다. 그 뒤는 기다린 시간이지 늦은 시간이 아니다.
+                if (first && running && _speed > 0)
+                {
+                    Pace.Record(tick, -wait);
+                }
             }
 
             if (running && wait <= 0)

@@ -1665,6 +1665,12 @@ internal sealed class NpcHost : IAsyncDisposable
             + $"backlogs {s.EventBacklogs} · llm {s.LlmCalls}"
             + (_options.NoLlm ? " (LLM 꺼짐 — --tier none)" : string.Empty));
 
+        if (Play?.Pace is { MaxSpeed: false, LateTicks: > 0 } pace)
+        {
+            log.WriteLine(
+                $"pace: {pace.LateTicks} 틱이 제시각보다 {RunPace.LateMs}ms 넘게 늦었다 · 가장 늦은 것 {pace.WorstMs}ms (틱 {pace.WorstTick})");
+        }
+
         string? issue = RunVerdict.FirstIssue(
             m.Tick.P99Ms, m.Tick.BytesPerTick, m.Link.EventGaps, m.Tick.Overruns,
             s.Link.CommandsDropped, _driver?.CommandsDropped ?? 0,
@@ -1686,7 +1692,7 @@ internal sealed class NpcHost : IAsyncDisposable
         {
             RunReport.Write(reportPath, new RunReport.Inputs(
                 _options, s, m, _data.ContentHash, _data.StructuralHash, PrefixSha256, RosterHash,
-                _driver?.CommandsDropped ?? 0, issue, Decisions, _link as ReplayGameServerLink));
+                _driver?.CommandsDropped ?? 0, issue, Decisions, _link as ReplayGameServerLink, Play?.Pace));
         }
     }
 
