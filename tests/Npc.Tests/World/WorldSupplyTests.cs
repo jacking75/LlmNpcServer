@@ -2,6 +2,7 @@ using System.Globalization;
 using Npc.Host;
 using Npc.Host.World;
 using Npc.MasterData;
+using Npc.Tests.Runtime;
 using Npc.WorldSpec.Runs;
 using Npc.WorldSpec.Scenarios;
 
@@ -98,6 +99,7 @@ internal sealed record TownDays(
 /// <summary>
 /// V2-404 (P03 · P06) — 공급이 끊기면 재고·값·행동이 정한 방향으로 바뀌고, 열리면 돌아온다.
 /// </summary>
+[Collection(AllocationCollection.Name)]
 public sealed class WorldSupplyTests(SupplyFixture runs) : IClassFixture<SupplyFixture>
 {
     private static readonly string[] s_fields = ["wheat_farm", "vegetable_garden"];

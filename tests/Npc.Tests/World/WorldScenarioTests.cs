@@ -4,6 +4,7 @@ using Npc.Core;
 using Npc.Host;
 using Npc.MasterData;
 using Npc.Sim;
+using Npc.Tests.Runtime;
 
 namespace Npc.Tests.World;
 
@@ -11,6 +12,7 @@ namespace Npc.Tests.World;
 /// V2-401 — 있던 루프백 시나리오가 세계를 끼운 채로도 통과한다. 기본 마스터데이터 위에서 돈다 —
 /// 세계가 표본 마을에서만 서면 어댑터가 아니라 표본에 맞춘 것이다.
 /// </summary>
+[Collection(AllocationCollection.Name)]
 public sealed class WorldScenarioTests : IDisposable
 {
     private const int TicksPerDay = 1_440;

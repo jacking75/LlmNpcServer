@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Npc.Host;
 using Npc.Host.World;
+using Npc.Tests.Runtime;
 using Npc.World;
 using Npc.World.Storage;
 
@@ -11,6 +12,7 @@ namespace Npc.Tests.World;
 /// V2-401 · V2-402 — 진짜 런타임을 물린 세계. 명령과 이벤트만으로 원장과 NPC 의 주머니가 맞아야 한다.
 /// </summary>
 [Trait("Category", "Persistence")]
+[Collection(AllocationCollection.Name)]
 public sealed class WorldHostTests : IDisposable
 {
     private const int People = 100;
