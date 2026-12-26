@@ -45,7 +45,7 @@ internal static partial class WorldShape
             new("helpThreshold", new NumberShape("주는 쪽의 호감이 이만큼이면 굶는 사람에게 나눈다. 기본 10.", 1, 100)),
             new("talkCooldownHours", new NumberShape("같은 사람과의 이야기를 다시 세기까지(게임 시간). 기본 6.", 1, 240)))),
         new("fidelity", new ObjectShape(
-            "주민이 많은 세계에서 관심 구역 가까이만 한 사람씩 돌리고 먼 곳은 셈만 한다. 적지 않으면 전원을 한 사람씩 돌린다.",
+            "주민이 많은 세계에서 관심 구역 가까이만 한 사람씩 돌리고 먼 곳은 셈만 한다. 셈만 하는 구역은 거두고 팔고 먹을 뿐 레시피로 물건을 만들지 않는다(빵을 굽지 않는다). 적지 않으면 전원을 한 사람씩 돌린다.",
             new("focusZones", new ListShape("관심 구역. 여기서 몇 구역 떨어졌는지로 나눈다.", new TextShape("구역의 이름."), Min: 1), Required: true),
             new("localHops", new NumberShape("이만큼 떨어진 구역까지 한 사람씩 돌린다. 기본 1.", 0, 1_000)),
             new("remoteHops", new NumberShape("이만큼 떨어진 구역까지 한 사람씩 셈한다. 그 밖은 구역을 통째로 셈한다. 기본 2.", 0, 1_000)),
