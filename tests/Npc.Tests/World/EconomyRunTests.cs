@@ -40,9 +40,11 @@ public sealed class MarketTownRuns : IAsyncLifetime
     {
         string copy = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
 
-        foreach (string file in Directory.EnumerateFiles(run.Folder))
+        foreach (string file in Directory.EnumerateFiles(run.Folder, "*", SearchOption.AllDirectories))
         {
-            File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+            string target = Path.Combine(copy, Path.GetRelativePath(run.Folder, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
         }
 
         return copy;

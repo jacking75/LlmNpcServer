@@ -152,11 +152,14 @@ else
                 .FirstOrDefault(d => d.Npc is not null && (Npc is null || d.Npc == Npc));
             _npc = Npc ?? shown?.Npc;
 
-            if (_npc is not null && left.Names.TryFind(_npc, out NpcInstanceDef instance))
+            // 인원이 다른 세계끼리는 같은 번호가 다른 사람이다. 이름으로 찾는다.
+            if (_npc is not null
+                && left.Names.TryFind(_npc, out NpcInstanceDef inLeft)
+                && right.Names.TryFind(_npc, out NpcInstanceDef inRight))
             {
-                _leftDay = RunTimeline.Of(left, instance.Id);
-                _rightDay = RunTimeline.Of(right, instance.Id);
-                _divergedAt = shown?.Tick ?? RunComparison.DivergenceOf(left, right, instance.Id)?.Tick;
+                _leftDay = RunTimeline.Of(left, inLeft.Id);
+                _rightDay = RunTimeline.Of(right, inRight.Id);
+                _divergedAt = shown?.Tick ?? RunComparison.DivergenceOf(left, right, _npc)?.Tick;
             }
         }
         catch (Exception ex) when (bag.TryAdd(ex))

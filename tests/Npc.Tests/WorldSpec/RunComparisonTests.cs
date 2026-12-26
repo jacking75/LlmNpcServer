@@ -84,6 +84,53 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
         Assert.Equal(Certainty.Unknown, comparison.FirstDivergence!.Cause.Certainty);
     }
 
+    /// <summary>
+    /// 세계를 고친 뒤에도 고치기 전의 회차와 견준다. 회차가 세계를 가리키기만 하던 때에는 고치는 순간 앞 회차를 읽지 못했다.
+    /// 대장장이를 늘리면 뒤 직업의 번호가 밀리는데, 그래도 농부는 농부와 견준다. 원인은 단정하지 않는다.
+    /// </summary>
+    [Fact]
+    public void Compare_WorksAcrossAnEditOfTheWorld()
+    {
+        using var world = new WorldFixture();
+        world.Build();
+        RunRecord before = Preview(world, "before");
+
+        world.Edit(root =>
+        {
+            root.Set("professions/1/count", "8");
+            root.Set("regions/0/places/6/capacity", "8");
+        });
+        world.Build();
+        RunRecord after = Preview(world, "after");
+
+        Assert.NotEqual(before.Names.Of(31), after.Names.Of(31));
+
+        RunComparison comparison = RunComparison.Of(before, after);
+
+        Assert.Contains(comparison.Conditions, c => c is { Name: "npcs", Left: "60", Right: "62" });
+        Assert.Equal(Certainty.Unknown, comparison.FirstDivergence!.Cause.Certainty);
+        Assert.Equal(62, comparison.Impact.TotalNpcs);
+        Assert.Contains(comparison.Impact.Arrivals, d => d is { Profession: "blacksmith", Name: "smithy" } && d.Right > d.Left);
+        Assert.All(
+            comparison.Impact.FirstAffected.Where(d => d is { Left: not null, Right: not null }),
+            d => Assert.Equal(d.Left!.Npc, d.Right!.Npc));
+
+        // 새로 온 사람은 오른쪽에만 있다.
+        RunDivergence joined = RunComparison.DivergenceOf(before, after, "blacksmith_08")!;
+        Assert.Equal("blacksmith_08", joined.Npc);
+        Assert.Null(joined.Left);
+        Assert.NotNull(joined.Right);
+    }
+
+    private static RunRecord Preview(WorldFixture world, string name)
+    {
+        string folder = Path.Combine(world.Directory, "reports", name);
+        (int code, _, string error) = DiagnosticCatalogTests.Run("world", "preview", world.Directory, "--out", folder);
+        Assert.True(code == 0, error);
+
+        return RunRecord.Open(folder);
+    }
+
     /// <summary>막힌 이동 뒤의 결정을 시장 폐쇄까지 거슬러 설명한다.</summary>
     [Fact]
     public void Explain_TracesTheDecisionToTheClosure()
@@ -226,6 +273,7 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
     {
         string copy = fixture.CopyOf(fixture.Normal, "from-game");
         File.Delete(Path.Combine(copy, RunFiles.Manifest));
+        Directory.Delete(Path.Combine(copy, RunFiles.Definitions), recursive: true);
         string path = Path.Combine(copy, RunFiles.Summary);
         JsonNode summary = JsonNode.Parse(File.ReadAllText(path))!;
         summary["conditions"]!["gameServer"] = true;
@@ -241,6 +289,7 @@ public sealed class RunComparisonTests(WorldRunFixture fixture)
         Assert.Equal("gameServer", Assert.Single(RunComparison.Of(fixture.Normal, run).Conditions, c => c.Name != "scenario").Name);
 
         File.Delete(Path.Combine(copy, RunFiles.Manifest));
+        Directory.Delete(Path.Combine(copy, RunFiles.Definitions), recursive: true);
         summary["conditions"]!["contentHash"] = new string('0', 64);
         File.WriteAllText(path, summary.ToJsonString());
 

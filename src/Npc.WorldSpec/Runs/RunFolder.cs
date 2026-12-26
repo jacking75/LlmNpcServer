@@ -32,7 +32,12 @@ public static class RunFiles
     /// <summary>독립 세계의 원장(<c>npc.world.ledger/1</c>). 서버가 보고서 이름에서 만든다.</summary>
     public const string Ledger = "simulation.ledger.jsonl";
 
-    /// <summary>전부. 다시 쓸 때 지우는 것도 이것뿐이다.</summary>
+    /// <summary>
+    /// 이 회차가 쓴 마스터데이터의 사본(폴더). 세계를 고친 뒤에도 고치기 전의 회차를 읽고 견줄 수 있다.
+    /// </summary>
+    public const string Definitions = "definitions";
+
+    /// <summary>파일 전부. 다시 쓸 때 지우는 것도 이것과 <see cref="Definitions"/> 뿐이다.</summary>
     public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario, Simulation, Ledger];
 }
 
@@ -125,7 +130,7 @@ public sealed class RunRecord
             if (data.ContentHash != manifest.ContentHash)
             {
                 throw Broken(
-                    $"회차를 돌린 뒤에 세계가 바뀌었다. 회차의 콘텐츠 해시는 {manifest.ContentHash[..8]}, "
+                    $"회차가 쓴 세계와 지금 있는 세계가 다르다. 회차의 콘텐츠 해시는 {manifest.ContentHash[..8]}, "
                     + $"지금은 {data.ContentHash[..8]} 다: {masterdata}");
             }
 

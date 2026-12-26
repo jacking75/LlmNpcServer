@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using Npc.Contracts;
+using Npc.MasterData;
 using Npc.MasterData.Scenarios;
 
 namespace Npc.WorldSpec.Runs;
@@ -83,7 +84,7 @@ public sealed record RunComparison(
         var pair = new Pair(new RunEvidence(left), new RunEvidence(right), comparable);
 
         ImmutableArray<LinkRow> leftRows = left.Link.Rows;
-        ImmutableArray<LinkRow> rightRows = right.Link.Rows;
+        ImmutableArray<LinkRow> rightRows = Aligned(left, right);
         RunDivergence? first = pair.FirstOf(leftRows, rightRows);
 
         Dictionary<int, List<LinkRow>> leftByNpc = ByNpc(leftRows);
@@ -122,18 +123,56 @@ public sealed record RunComparison(
             EconomyComparison.Of(left, right));
     }
 
-    /// <summary>한 NPC 가 처음 갈라진 곳. 그 NPC 의 하루가 같으면 null.</summary>
-    public static RunDivergence? DivergenceOf(RunRecord left, RunRecord right, int npc)
+    /// <summary>한 NPC 가 처음 갈라진 곳. 그 NPC 의 하루가 같거나 두 회차에 다 없으면 null.</summary>
+    /// <param name="left">왼쪽 회차.</param>
+    /// <param name="right">오른쪽 회차.</param>
+    /// <param name="name">NPC 이름. 번호는 세계마다 다른 사람일 수 있어 받지 않는다.</param>
+    public static RunDivergence? DivergenceOf(RunRecord left, RunRecord right, string name)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+
+        int npc = left.Names.TryFind(name, out NpcInstanceDef here) ? here.Id
+            : right.Names.TryFind(name, out NpcInstanceDef there) ? -there.Id
+            : 0;
+
+        if (npc == 0)
+        {
+            return null;
+        }
 
         var pair = new Pair(
             new RunEvidence(left), new RunEvidence(right),
             ConditionsOf(left.Manifest, right.Manifest).All(c => c.Name == "scenario"));
 
         return pair.FirstOf(
-            [.. left.Link.Rows.Where(r => r.Npc == npc)], [.. right.Link.Rows.Where(r => r.Npc == npc)]);
+            [.. left.Link.Rows.Where(r => r.Npc == npc)], [.. Aligned(left, right).Where(r => r.Npc == npc)]);
+    }
+
+    /// <summary>
+    /// 오른쪽 기록을 왼쪽의 번호로 옮긴다. 인원을 바꾸면 뒤 직업의 번호가 밀려서, 번호로 짝지으면 농부와 대장장이를 견주게 된다.
+    /// 왼쪽에 없는 이름은 음수로 둔다.
+    /// </summary>
+    private static ImmutableArray<LinkRow> Aligned(RunRecord left, RunRecord right)
+    {
+        if (left.Manifest.RosterHash == right.Manifest.RosterHash)
+        {
+            return right.Link.Rows;
+        }
+
+        var numbers = new Dictionary<int, int> { [0] = 0 };
+
+        return [.. right.Link.Rows.Select(row => row with { Npc = NumberOf(row.Npc) })];
+
+        int NumberOf(int npc)
+        {
+            if (!numbers.TryGetValue(npc, out int number))
+            {
+                numbers[npc] = number = left.Names.TryFind(right.Names.Of(npc), out NpcInstanceDef same) ? same.Id : -npc;
+            }
+
+            return number;
+        }
     }
 
     private static ImmutableArray<ConditionDifference> ConditionsOf(RunManifest left, RunManifest right)
@@ -200,13 +239,15 @@ public sealed record RunComparison(
         int common = Math.Min(left.Count, right.Count);
         int index = 0;
 
-        while (index < common && left[index].Signature == right[index].Signature)
+        while (index < common && KeyOf(left[index]) == KeyOf(right[index]))
         {
             index++;
         }
 
         return index == left.Count && index == right.Count ? -1 : index;
     }
+
+    private static (int, ulong) KeyOf(LinkRow row) => (row.Npc, row.Signature);
 
     private static long? MismatchTick(IReadOnlyList<LinkRow> left, IReadOnlyList<LinkRow> right) =>
         MismatchIndex(left, right) is >= 0 and int index ? TickAt(left, right, index) : null;
@@ -276,7 +317,7 @@ public sealed record RunComparison(
 
             return new RunDivergence(
                 tick,
-                npc == 0 ? null : left.Run.Names.Of(npc),
+                NameOf(npc),
                 View(left, leftRow),
                 View(right, rightRow),
                 found.Cause ?? _shock?.CauseOf(tick) ?? RunCause.Unexplained(comparable
@@ -321,20 +362,20 @@ public sealed record RunComparison(
 
         private static List<LinkRow> OnlyIn(IReadOnlyList<LinkRow> rows, IReadOnlyList<LinkRow> other, int index, long tick)
         {
-            var remaining = new Dictionary<ulong, int>();
+            var remaining = new Dictionary<(int, ulong), int>();
 
             for (int i = index; i < other.Count && other[i].Tick <= tick; i++)
             {
-                remaining[other[i].Signature] = remaining.GetValueOrDefault(other[i].Signature) + 1;
+                remaining[KeyOf(other[i])] = remaining.GetValueOrDefault(KeyOf(other[i])) + 1;
             }
 
             var only = new List<LinkRow>();
 
             for (int i = index; i < rows.Count && rows[i].Tick <= tick; i++)
             {
-                if (remaining.GetValueOrDefault(rows[i].Signature) is > 0 and int left)
+                if (remaining.GetValueOrDefault(KeyOf(rows[i])) is > 0 and int left)
                 {
-                    remaining[rows[i].Signature] = left - 1;
+                    remaining[KeyOf(rows[i])] = left - 1;
                 }
                 else
                 {
@@ -350,12 +391,20 @@ public sealed record RunComparison(
             ? rows.Where(r => r.Npc == row.Npc).Select(r => (LinkRow?)r).FirstOrDefault()
             : rows.Select(r => (LinkRow?)r).FirstOrDefault();
 
-        private static RunRowView? View(RunEvidence evidence, LinkRow? found) => found is not { } row
+        /// <summary>번호는 왼쪽의 것이고, 음수는 오른쪽에만 있는 사람이다 (<see cref="Aligned"/>).</summary>
+        private string? NameOf(int npc) => npc switch
+        {
+            0 => null,
+            > 0 => left.Run.Names.Of(npc),
+            _ => right.Run.Names.Of(-npc),
+        };
+
+        private RunRowView? View(RunEvidence evidence, LinkRow? found) => found is not { } row
             ? null
             : new RunRowView(
                 row.Line,
                 row.Tick,
-                row.Npc == 0 ? null : evidence.Run.Names.Of(row.Npc),
+                NameOf(row.Npc),
                 row.IsCommand ? ((NpcCommandKind)row.Kind).ToString() : ((GameEventKind)row.Kind).ToString(),
                 evidence.Run.PlaceOf(evidence.PlaceOf(row)),
                 row.Is(GameEventKind.NpcActionFailed) ? ((ActionFailReason)row.Code).ToString() : null);

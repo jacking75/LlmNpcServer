@@ -135,7 +135,7 @@ public static class DecisionExplainer
         ImmutableArray<DecisionRow> chain = log.ChainOf(decision);
         RunCause cause = CauseOf(evidence, chain, instance.Archetype);
         LinkRow? command = CommandOf(run, decision);
-        RunDivergence? divergence = against is null ? null : RunComparison.DivergenceOf(against, run, instance.Id);
+        RunDivergence? divergence = against is null ? null : RunComparison.DivergenceOf(against, run, run.Names.Of(instance.Id));
 
         return new DecisionExplanation(
             IdOf(decision.Id),

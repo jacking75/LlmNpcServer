@@ -18,6 +18,7 @@ namespace Npc.WorldSpec.Runs;
 /// <param name="Code">이벤트의 세부 코드.</param>
 /// <param name="Signature">
 /// 내용의 지문. <b>시퀀스와 상관 ID 는 뺀다</b> — 한 번 갈라진 뒤에는 같은 행동에도 다른 번호가 붙는다.
+/// 누구의 것인지도 넣지 않는다. 인원이 바뀐 세계와 견줄 때는 번호가 아니라 이름으로 짝을 짓는다.
 /// </param>
 public readonly record struct LinkRow(
     int Line,
@@ -180,6 +181,12 @@ public sealed class LinkLog
                 continue;
             }
 
+            if (field.SequenceEqual("Npc"u8))
+            {
+                npc = (int)Integer(raw);
+                continue;
+            }
+
             foreach (byte b in raw)
             {
                 signature = (signature ^ b) * 1_099_511_628_211;
@@ -190,10 +197,6 @@ public sealed class LinkLog
             if (field.SequenceEqual("Kind"u8))
             {
                 kind = (byte)Integer(raw);
-            }
-            else if (field.SequenceEqual("Npc"u8))
-            {
-                npc = (int)Integer(raw);
             }
             else if (field.SequenceEqual("IssuedAt"u8) || field.SequenceEqual("OccurredAt"u8))
             {

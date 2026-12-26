@@ -301,7 +301,7 @@ public static class DiagnosticCatalog
             "회차 폴더를 읽지 못했다",
             "`npc world preview` 나 `npc world test` 가 만든 폴더(`run.json` 이 있는 곳)를 가리킨다. "
             + "게임서버에 붙여 돌린 기록이면 먼저 `npc world import-run` 으로 들인다. "
-            + "세계를 고쳤으면 그 회차는 옛 세계의 것이다. 다시 돌린다.");
+            + $"세계 정의의 사본(`{Runs.RunFiles.Definitions}/`)이 없는 옛 회차는 세계를 고친 뒤에 읽을 수 없다. 다시 돌린다.");
 
         Add("W653",
             "회차 폴더가 아닌 곳에 쓰려고 했다",

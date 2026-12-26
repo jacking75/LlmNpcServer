@@ -103,10 +103,11 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 | `summary.json` | 회차 요약 수치 (`--report <경로>`) | 호스트 |
 | `server.log` | 호스트 표준출력 | `Npc.WorldSpec` |
 | `scenario.jsonl` | 쓴 시나리오의 사본. 원본을 고쳐도 이 회차가 무엇을 겪었는지 남는다 | `Npc.WorldSpec` |
+| `definitions/` | 이 회차가 쓴 마스터데이터의 사본. 서버도 이것을 읽고 돈다. 세계를 고친 뒤에도 고치기 전의 회차를 읽고, 고친 뒤의 회차와 견준다. `run.json` 의 `masterdata` 가 가리킨다 | `Npc.WorldSpec` |
 | `simulation.json` | 독립 세계의 보고서 (`--world-report <경로>`, §10.8). 규칙 파일이 있는 세계에만 있다 | 호스트 |
 | `simulation.ledger.jsonl` | 독립 세계의 원장. 보고서와 같이 생긴다 (§10.8) | 호스트 |
 
-NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --decisions decisions.jsonl --report summary.json` 으로 돌리면 `run.json` 만 없는 같은 폴더가 된다. `npc world import-run <기록 폴더> <세계 폴더>` 가 조건을 `summary.json` 에서 읽어 `run.json` 을 더한다. 나머지 파일은 고치지 않는다. 기록이 모자라거나 `contentHash` 가 그 세계의 것과 다르면 들이지 않는다(`W651`).
+NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --decisions decisions.jsonl --report summary.json` 으로 돌리면 `run.json` 과 `definitions/` 만 없는 같은 폴더가 된다. `npc world import-run <기록 폴더> <세계 폴더>` 가 조건을 `summary.json` 에서 읽어 둘을 더한다. 나머지 파일은 고치지 않는다. 기록이 모자라거나 `contentHash` 가 그 세계의 것과 다르면 들이지 않는다(`W651`).
 
 ## 5. 실행 주체 (결정 D4)
 
@@ -181,7 +182,7 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 
 설명의 `certainty` 는 `confirmed` · `assumed` · `unsupported` · `unknown` 넷이다. 퍼센트를 쓰지 않는다. 런타임은 행동 후보를 견주지 않으므로 `candidates` 에는 항상 `"basis": "definition"` 이 붙는다.
 
-읽는 코드는 `Npc.WorldSpec.Runs` 한 벌이다 — `RunRecord.Open`(회차) · `RunComparison.Of`(비교) · `DecisionExplainer.Explain`(설명). CLI · Studio · MCP 가 같이 쓴다. `--json` 의 필드는 `tests/golden/world/{explain,compare}.json` 이 고정한다. 회차를 돌린 뒤에 세계의 콘텐츠 해시가 바뀌었으면 읽지 않는다(`W651`) — 번호에 틀린 이름이 붙는다.
+읽는 코드는 `Npc.WorldSpec.Runs` 한 벌이다 — `RunRecord.Open`(회차) · `RunComparison.Of`(비교) · `DecisionExplainer.Explain`(설명). CLI · Studio · MCP 가 같이 쓴다. `--json` 의 필드는 `tests/golden/world/{explain,compare}.json` 이 고정한다. 두 회차의 사람은 번호가 아니라 이름으로 짝짓는다 — 인원을 바꾸면 뒤 직업의 번호가 밀린다. 회차가 가리키는 정의의 콘텐츠 해시가 회차의 것과 다르면 읽지 않는다(`W651`) — 번호에 틀린 이름이 붙는다.
 
 `npc world explain <회차|세계> --npc <이름> [--decision <번호>] [--against <회차>]`(`npc.world.explain/1`)
 

@@ -84,6 +84,10 @@ public static class WorldRunner
                     .ConfigureAwait(false);
             }
 
+            // 도는 동안 세계를 고쳐도 이 회차가 쓴 것과 남는 사본이 같도록 처음부터 사본으로 돌린다.
+            string definitions = Path.Combine(sandbox, RunFiles.Definitions);
+            CopyFolder(request.Target.Masterdata, definitions);
+
             int timeScale = request.TimeScale ?? request.Scenario?.Script.TimeScale ?? request.Target.TimeScale ?? DefaultTimeScale;
             string log = Path.Combine(output, RunFiles.Log);
             int days = request.Days ?? DaysFor(request.Scenario, timeScale);
@@ -92,7 +96,7 @@ public static class WorldRunner
                 new ServerRun
                 {
                     Server = request.Server,
-                    Arguments = ArgumentsFor(request, output, sandbox, scenario, timeScale, days),
+                    Arguments = ArgumentsFor(request, output, sandbox, definitions, scenario, timeScale, days),
                     WorkingDirectory = sandbox,
                     LogPath = log,
                     IsolateEnvironment = true,
@@ -113,6 +117,7 @@ public static class WorldRunner
                     + $"출력: {log}\n{string.Join('\n', result.Tail)}");
             }
 
+            CopyFolder(definitions, Path.Combine(output, RunFiles.Definitions));
             ManifestOf(request.Target, output, request.Scenario, result.ExitCode)
                 .Write(Path.Combine(output, RunFiles.Manifest));
 
@@ -126,7 +131,7 @@ public static class WorldRunner
 
     /// <summary>
     /// 따로 돌린 서버의 기록을 회차로 들인다. 게임서버에 붙여 돌린 것도 격리 회차와 똑같이 견주고 설명하게 된다.
-    /// 기록은 그대로 두고 <c>run.json</c> 만 더한다.
+    /// 기록은 그대로 두고 <c>run.json</c> 과 세계 정의의 사본만 더한다.
     /// </summary>
     /// <param name="folder"><c>link.jsonl</c> · <c>decisions.jsonl</c> · <c>summary.json</c> 이 있는 폴더.</param>
     /// <param name="target">그 서버가 읽은 세계.</param>
@@ -162,6 +167,9 @@ public static class WorldRunner
                     $"이 기록은 다른 콘텐츠({manifest.ContentHash[..8]})로 돌린 것이다. 돌릴 때의 세계를 준다: {target.Folder}");
             }
 
+            // 먼저 남아 있는 사본은 이 기록의 것이라는 보장이 없다.
+            RefuseStrayDefinitions(output);
+            CopyFolder(target.Masterdata, Path.Combine(output, RunFiles.Definitions));
             manifest.Write(path);
         }
 
@@ -251,7 +259,7 @@ public static class WorldRunner
     }
 
     private static ImmutableArray<string> ArgumentsFor(
-        RunRequest request, string output, string sandbox, string? scenario, int timeScale, int days)
+        RunRequest request, string output, string sandbox, string definitions, string? scenario, int timeScale, int days)
     {
         RunTarget target = request.Target;
         var arguments = ImmutableArray.CreateBuilder<string>();
@@ -261,7 +269,7 @@ public static class WorldRunner
             "--decisions", Path.Combine(output, RunFiles.Decisions));
 
         AddCommon(
-            arguments, sandbox, Path.Combine(output, RunFiles.Summary), target.Masterdata, target.Planstore,
+            arguments, sandbox, Path.Combine(output, RunFiles.Summary), definitions, target.Planstore,
             request.Seed ?? target.Seed ?? 42, request.Npcs ?? target.Npcs ?? 100, timeScale,
             target.StartHour ?? RunTarget.DefaultStartHour, days);
 
@@ -341,7 +349,7 @@ public static class WorldRunner
             StructuralHash = conditions.GetProperty("structuralHash").GetString()!,
             PrefixSha256 = conditions.GetProperty("prefixSha256").GetString()!,
             RosterHash = conditions.GetProperty("rosterHash").GetString()!,
-            Masterdata = Relative(output, target.Masterdata),
+            Masterdata = RunFiles.Definitions,
             Planstore = target.Planstore is { } planstore ? Relative(output, planstore) : null,
             SimulationSha256 = target.Simulation is { } simulation ? RunRecord.HashOf(simulation) : null,
             ServerVersion = summary.RootElement.GetProperty("version").GetString()!,
@@ -364,9 +372,24 @@ public static class WorldRunner
     {
         if (Directory.Exists(output)
             && Directory.EnumerateFileSystemEntries(output)
-                .FirstOrDefault(e => !RunFiles.All.Contains(Path.GetFileName(e), StringComparer.Ordinal)) is { } other)
+                .FirstOrDefault(e => Path.GetFileName(e) != RunFiles.Definitions
+                    && !RunFiles.All.Contains(Path.GetFileName(e), StringComparer.Ordinal)) is { } other)
         {
             throw Fail("W653", $"회차 폴더가 아닌 곳에 쓰지 않는다: {output} 에 {Path.GetFileName(other)} 이 있다.");
+        }
+
+        string definitions = Path.Combine(output, RunFiles.Definitions);
+
+        if (File.Exists(Path.Combine(output, RunFiles.Manifest)))
+        {
+            if (Directory.Exists(definitions))
+            {
+                Directory.Delete(definitions, recursive: true);
+            }
+        }
+        else
+        {
+            RefuseStrayDefinitions(output);
         }
 
         Directory.CreateDirectory(output);
@@ -375,6 +398,17 @@ public static class WorldRunner
         foreach (string name in RunFiles.All)
         {
             File.Delete(Path.Combine(output, name));
+        }
+    }
+
+    /// <summary>회차가 남긴 것인지 알 수 없는 폴더는 지우지도 덮지도 않는다. 회차는 사본 다음에 <c>run.json</c> 을 쓴다.</summary>
+    private static void RefuseStrayDefinitions(string output)
+    {
+        if (Directory.Exists(Path.Combine(output, RunFiles.Definitions)))
+        {
+            throw Fail(
+                "W653",
+                $"{output} 에 {RunFiles.Manifest} 없이 {RunFiles.Definitions} 폴더만 있다. 쓰다 만 회차면 그 폴더를 지우고 다시 돌린다.");
         }
     }
 
