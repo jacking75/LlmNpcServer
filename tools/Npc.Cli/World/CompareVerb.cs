@@ -62,6 +62,11 @@ internal static class CompareVerb
             text.Append("! 시나리오 말고도 다른 조건이 있다. 아래의 차이를 시나리오 탓으로 돌릴 수 없다.\n");
         }
 
+        if (!comparison.Reproducible)
+        {
+            text.Append("! 모델이 답했거나 게임서버에 붙인 회차다. 조건이 같아도 다시 돌리면 달라질 수 있어 차이의 원인을 조건에서 찾지 않는다.\n");
+        }
+
         text.Append(comparison.Conditions.IsEmpty ? "조건이 같다.\n" : "다른 조건\n");
 
         foreach (ConditionDifference condition in comparison.Conditions)
@@ -94,7 +99,36 @@ internal static class CompareVerb
             Append(text, economy, RunTimeline.TicksPerDay(left.Manifest));
         }
 
+        if (comparison.Society is { } society)
+        {
+            Append(text, society);
+        }
+
         return text.ToString().TrimEnd();
+    }
+
+    private static void Append(StringBuilder text, SocietyComparison society)
+    {
+        text.Append($"\n사회  관계 {society.Left.Relations} → {society.Right.Relations}줄 · 달라진 관계 {society.BondsChanged}줄");
+        text.Append($" · 대화 {society.Left.TalksByDay.Values.Sum()} → {society.Right.TalksByDay.Values.Sum()}");
+        text.Append($" · 나눔 {society.Left.HelpsByDay.Values.Sum()} → {society.Right.HelpsByDay.Values.Sum()}\n");
+        Append(text, "고른 까닭", society.Reasons);
+        Append(text, "역사", society.Facts);
+
+        foreach ((string side, ImmutableArray<SocietyFact> facts) in new[] { ("왼쪽", society.OnlyLeft), ("오른쪽", society.OnlyRight) })
+        {
+            if (!facts.IsEmpty)
+            {
+                text.Append($"  {side}에만 있는 사건\n");
+            }
+
+            foreach (SocietyFact fact in facts.Take(Shown))
+            {
+                string who = string.Join(" ↔ ", new[] { fact.Npc, fact.Other }.Where(n => n is not null));
+                string what = fact.Kind == "Befriended" ? who : string.Join(" · ", new[] { fact.What, who }.Where(n => n.Length > 0));
+                text.Append($"    {fact.Tick}틱  {fact.Kind}  {what} · 원장 {fact.Cause}\n");
+            }
+        }
     }
 
     private static void Append(StringBuilder text, EconomyComparison economy, long ticksPerDay)

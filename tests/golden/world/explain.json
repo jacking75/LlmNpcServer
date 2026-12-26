@@ -104,6 +104,45 @@
       }
     ]
   },
+  "choice": {
+    "seq": 9704,
+    "tick": 18150,
+    "npc": 531,
+    "goal": "Routine",
+    "urgency": 7,
+    "wanted": "bread",
+    "got": null,
+    "amount": 1,
+    "from": null,
+    "outcome": "Refused",
+    "because": "Rationed",
+    "candidates": [
+      {
+        "good": "bread",
+        "seller": "market",
+        "price": 12,
+        "amount": 1,
+        "cost": 1500,
+        "why": "Rationed"
+      }
+    ],
+    "affinities": [
+      0
+    ],
+    "upstream": [
+      {
+        "seq": 7477,
+        "tick": 14400,
+        "what": "route:farm_road"
+      }
+    ]
+  },
+  "answer": {
+    "status": "pending",
+    "reason": null,
+    "tick": null
+  },
+  "reproducible": true,
   "decisions": [
     {
       "decisionId": "d-000049",

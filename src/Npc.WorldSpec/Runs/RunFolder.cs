@@ -32,13 +32,22 @@ public static class RunFiles
     /// <summary>독립 세계의 원장(<c>npc.world.ledger/1</c>). 서버가 보고서 이름에서 만든다.</summary>
     public const string Ledger = "simulation.ledger.jsonl";
 
+    /// <summary>주민이 무엇을 왜 골랐는가(<c>npc.world.choices/1</c>).</summary>
+    public const string Choices = "simulation.choices.jsonl";
+
+    /// <summary>독립 세계의 역사(<c>npc.world.history/1</c>).</summary>
+    public const string History = "simulation.history.jsonl";
+
+    /// <summary>끝난 순간의 주민들. 관계와 기억이 여기에 있다(<c>npc.world.residents/1</c>).</summary>
+    public const string Residents = "simulation.residents.jsonl";
+
     /// <summary>
     /// 이 회차가 쓴 마스터데이터의 사본(폴더). 세계를 고친 뒤에도 고치기 전의 회차를 읽고 견줄 수 있다.
     /// </summary>
     public const string Definitions = "definitions";
 
     /// <summary>파일 전부. 다시 쓸 때 지우는 것도 이것과 <see cref="Definitions"/> 뿐이다.</summary>
-    public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario, Simulation, Ledger];
+    public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario, Simulation, Ledger, Choices, History, Residents];
 }
 
 /// <summary>
@@ -48,6 +57,9 @@ public sealed class RunRecord
 {
     private readonly Lazy<EconomyReport?> _economy;
     private readonly Lazy<EconomyLedger?> _ledger;
+    private readonly Lazy<WorldChoices?> _choices;
+    private readonly Lazy<WorldHistory?> _history;
+    private readonly Lazy<WorldResidents?> _residents;
 
     private RunRecord(
         string folder, RunManifest manifest, LinkLog link, DecisionLog? decisions,
@@ -62,6 +74,9 @@ public sealed class RunRecord
         Scenario = scenario;
         _economy = new(() => Optional(RunFiles.Simulation, EconomyReport.Read));
         _ledger = new(() => Optional(RunFiles.Ledger, EconomyLedger.Read));
+        _choices = new(() => Optional(RunFiles.Choices, WorldChoices.Read));
+        _history = new(() => Optional(RunFiles.History, WorldHistory.Read));
+        _residents = new(() => Optional(RunFiles.Residents, WorldResidents.Read));
     }
 
     /// <summary>폴더.</summary>
@@ -93,6 +108,15 @@ public sealed class RunRecord
 
     /// <summary>독립 세계의 원장. 없는 회차면 null. 큰 회차는 뒤의 것만 있다.</summary>
     public EconomyLedger? Ledger => _ledger.Value;
+
+    /// <summary>주민이 무엇을 왜 골랐는가. 없는 회차면 null.</summary>
+    public WorldChoices? Choices => _choices.Value;
+
+    /// <summary>독립 세계의 역사. 없는 회차면 null.</summary>
+    public WorldHistory? History => _history.Value;
+
+    /// <summary>끝난 순간의 주민들. 없는 회차면 null.</summary>
+    public WorldResidents? Residents => _residents.Value;
 
     /// <summary>회차 폴더인가.</summary>
     public static bool IsRunFolder(string folder) => File.Exists(Path.Combine(folder, RunFiles.Manifest));

@@ -27,11 +27,19 @@ public sealed record DecisionRow(
     string? Policy,
     ImmutableArray<string> Flags);
 
-/// <summary>결정 기록(<c>decisions.jsonl</c>)을 읽는다. 재계획 워커의 줄은 번호 체계가 달라 뺀다.</summary>
+/// <summary>재계획 워커가 받은 답 한 건.</summary>
+/// <param name="Tick">반영하거나 버린 틱.</param>
+/// <param name="Npc">NPC. 여럿이 나눠 쓰는 계획이면 0 이다.</param>
+/// <param name="Reason">버린 까닭. 채택했으면 null.</param>
+public sealed record WorkerAnswer(long Tick, int Npc, string? Reason);
+
+/// <summary>결정 기록(<c>decisions.jsonl</c>)을 읽는다. 재계획 워커의 줄은 번호 체계가 달라 따로 둔다.</summary>
 /// <param name="Rows">번호 오름차순.</param>
+/// <param name="Answers">워커가 받은 답. 적힌 순서다.</param>
 /// <param name="Lost">링이 넘쳐 잃은 건수.</param>
 /// <param name="Complete">마지막 줄까지 쓰였는가. 아니면 뒤가 잘린 기록이다.</param>
-public sealed record DecisionLog(ImmutableArray<DecisionRow> Rows, long Lost, bool Complete)
+public sealed record DecisionLog(
+    ImmutableArray<DecisionRow> Rows, ImmutableArray<WorkerAnswer> Answers, long Lost, bool Complete)
 {
     /// <summary>이 기록만으로 "없었다" 고 말할 수 있는가.</summary>
     public bool Whole => Complete && Lost == 0;
@@ -40,6 +48,7 @@ public sealed record DecisionLog(ImmutableArray<DecisionRow> Rows, long Lost, bo
     public static DecisionLog Read(string path)
     {
         var rows = ImmutableArray.CreateBuilder<DecisionRow>();
+        var answers = ImmutableArray.CreateBuilder<WorkerAnswer>();
         long lost = 0;
         bool complete = false;
         int line = 0;
@@ -73,6 +82,13 @@ public sealed record DecisionLog(ImmutableArray<DecisionRow> Rows, long Lost, bo
                     lost = root.GetProperty("lost").GetInt64();
                     complete = true;
                 }
+                else if (root.TryGetProperty("worker", out _))
+                {
+                    answers.Add(new WorkerAnswer(
+                        root.GetProperty("tick").GetInt64(),
+                        root.TryGetProperty("npc", out JsonElement npc) ? npc.GetInt32() : 0,
+                        root.TryGetProperty("reason", out JsonElement reason) ? reason.GetString() : null));
+                }
             }
             catch (Exception e) when (e is JsonException or KeyNotFoundException or ArgumentException)
             {
@@ -80,7 +96,7 @@ public sealed record DecisionLog(ImmutableArray<DecisionRow> Rows, long Lost, bo
             }
         }
 
-        return new DecisionLog(rows.ToImmutable(), lost, complete);
+        return new DecisionLog(rows.ToImmutable(), answers.ToImmutable(), lost, complete);
     }
 
     /// <summary>번호로 찾는다. 잃었거나 없으면 null.</summary>

@@ -34,6 +34,7 @@
   },
   "same": false,
   "comparable": true,
+  "reproducible": true,
   "conditions": [
     {
       "name": "scenario",
@@ -272,5 +273,102 @@
         "right": 138
       }
     ]
+  },
+  "society": {
+    "left": {
+      "relations": 749,
+      "fullest": 12,
+      "maxRelations": 12,
+      "memories": 564,
+      "helpsByDay": {},
+      "talksByDay": {
+        "0": 254,
+        "1": 255,
+        "2": 261,
+        "3": 262,
+        "4": 263,
+        "5": 249
+      },
+      "reputations": []
+    },
+    "right": {
+      "relations": 752,
+      "fullest": 12,
+      "maxRelations": 12,
+      "memories": 563,
+      "helpsByDay": {},
+      "talksByDay": {
+        "0": 254,
+        "1": 255,
+        "2": 227,
+        "3": 162,
+        "4": 251,
+        "5": 245
+      },
+      "reputations": []
+    },
+    "reasons": [
+      {
+        "profession": null,
+        "name": "Bought/Usual",
+        "left": 2047,
+        "right": 1553
+      }
+    ],
+    "facts": [
+      {
+        "profession": null,
+        "name": "Befriended",
+        "left": 286,
+        "right": 248
+      }
+    ],
+    "onlyLeft": [
+      {
+        "tick": 31122,
+        "day": 4,
+        "kind": "Befriended",
+        "npc": "baker_21",
+        "other": "villager_241",
+        "place": "market",
+        "what": "affinity",
+        "cause": 16096
+      }
+    ],
+    "onlyRight": [
+      {
+        "tick": 14400,
+        "day": 2,
+        "kind": "Stopped",
+        "npc": null,
+        "other": null,
+        "place": null,
+        "what": "route:farm_road",
+        "cause": 7477
+      }
+    ],
+    "bondsChanged": 677,
+    "bonds": [
+      {
+        "npc": "baker_21",
+        "other": "villager_401",
+        "left": 13,
+        "right": null
+      }
+    ],
+    "leftProposals": {
+      "asked": 0,
+      "adopted": 0,
+      "rejected": {},
+      "afterClose": 0,
+      "open": 0
+    },
+    "rightProposals": {
+      "asked": 0,
+      "adopted": 0,
+      "rejected": {},
+      "afterClose": 0,
+      "open": 0
+    }
   }
 }

@@ -30,7 +30,7 @@ internal static class PreviewVerb
         RunSummary summary = RunSummary.Of(run);
 
         return context.Complete(
-            new JsonObject { ["run"] = RunOptions.Describe(run), ["summary"] = Describe(summary) },
+            new JsonObject { ["run"] = RunOptions.Describe(run), ["summary"] = Describe(summary), ["society"] = Society(run) },
             Render(run, summary));
     }
 
@@ -50,6 +50,22 @@ internal static class PreviewVerb
             ["failures"] = Counts(p.Failures),
         })]),
     };
+
+    /// <summary>관계와 역사와 고른 까닭의 요약. 기록하지 않은 회차면 null.</summary>
+    private static JsonObject? Society(RunRecord run) => run is not { Economy.Social: { } social, History: { } history, Choices: { } choices }
+        ? null
+        : new JsonObject
+        {
+            ["relations"] = social.Relations,
+            ["talks"] = social.TalksByDay.Values.Sum(),
+            ["helps"] = social.HelpsByDay.Values.Sum(),
+            ["facts"] = Tally(history.Facts.Where(f => f.Kind != "DayPassed").Select(f => f.Kind)),
+            ["reasons"] = Tally(choices.Rows.Select(c => $"{c.Outcome}/{c.Because}")),
+        };
+
+    private static JsonObject Tally(IEnumerable<string> names) =>
+        new(names.CountBy(n => n).OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.Ordinal)
+            .Select(c => KeyValuePair.Create(c.Key, (JsonNode?)c.Value)));
 
     private static JsonObject Counts(ImmutableArray<RunCount> counts) =>
         new(counts.Select(c => KeyValuePair.Create(c.Name, (JsonNode?)c.Count)));
@@ -74,6 +90,14 @@ internal static class PreviewVerb
         }
 
         text.Append($"\n행동 완료 {summary.Completed} · 실패 {summary.Failed} · 결정 {summary.Decisions}\n");
+
+        if (Society(run) is { } society)
+        {
+            text.Append($"사회 관계 {society["relations"]}줄 · 대화 {society["talks"]} · 나눔 {society["helps"]}\n");
+            text.Append($"  고른 까닭  {string.Join(" · ", society["reasons"]!.AsObject().Select(r => $"{r.Key} {r.Value}"))}\n");
+            text.Append($"  역사  {string.Join(" · ", society["facts"]!.AsObject().Select(f => $"{f.Key} {f.Value}"))}\n");
+        }
+
         text.Append($"결과 해시 {manifest.ResultHash}\n");
         text.Append($"회차 {run.Folder}\n");
         text.Append($"다음: npc world explain \"{run.Folder}\" --npc <이름> · npc world compare \"{run.Folder}\" <다른 회차>");

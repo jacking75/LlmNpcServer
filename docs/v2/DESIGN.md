@@ -105,7 +105,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 | `scenario.jsonl` | 쓴 시나리오의 사본. 원본을 고쳐도 이 회차가 무엇을 겪었는지 남는다 | `Npc.WorldSpec` |
 | `definitions/` | 이 회차가 쓴 마스터데이터의 사본. 서버도 이것을 읽고 돈다. 세계를 고친 뒤에도 고치기 전의 회차를 읽고, 고친 뒤의 회차와 견준다. `run.json` 의 `masterdata` 가 가리킨다 | `Npc.WorldSpec` |
 | `simulation.json` | 독립 세계의 보고서 (`--world-report <경로>`, §10.8). 규칙 파일이 있는 세계에만 있다 | 호스트 |
-| `simulation.ledger.jsonl` | 독립 세계의 원장. 보고서와 같이 생긴다 (§10.8) | 호스트 |
+| `simulation.ledger.jsonl` · `simulation.choices.jsonl` · `simulation.history.jsonl` · `simulation.residents.jsonl` | 독립 세계의 원장 · 주민이 고른 것 · 역사 · 끝난 순간의 주민들. 보고서와 같이 생긴다 (§10.8) | 호스트 |
 
 NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --decisions decisions.jsonl --report summary.json` 으로 돌리면 `run.json` 과 `definitions/` 만 없는 같은 폴더가 된다. `npc world import-run <기록 폴더> <세계 폴더>` 가 조건을 `summary.json` 에서 읽어 둘을 더한다. 나머지 파일은 고치지 않는다. 기록이 모자라거나 `contentHash` 가 그 세계의 것과 다르면 들이지 않는다(`W651`).
 
@@ -138,7 +138,9 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | Studio 의 플레이는 `world run` 과 같은 `LiveRun` 이고 주소 파일(`state/server.json`)도 같다. 한 세계에 서버 하나다 | 터미널에서 띄운 서버를 Studio 가 보고, 그 반대도 된다 |
 | Studio 의 견주기(`/runs`)는 세계 폴더의 `reports/` 를 읽고 쓴다. 회차를 돌리고(`WorldRunner`) 견주고(`RunComparison`) 설명하는(`DecisionExplainer`) 것은 전부 `Npc.WorldSpec.Runs` 다. NPC 의 두 하루는 `RunTimeline` 이 `link.jsonl` 에서 뽑는다 | CLI 로 만든 회차를 Studio 가 열고 그 반대도 된다. 같은 결정에 두 답이 나오지 않는다 |
 | Studio 의 경제 화면(`/economy`)은 읽기 모델만 본다. 도는 서버면 `/world/*` 의 답을, 끝난 회차면 `simulation.json` 과 원장 파일을 같은 타입(`EconomyReport` · `EconomyLedger`)으로 읽어 같은 화면이 그린다. 값·재고·합계를 다시 셈하지 않는다 | headless 회차의 보고서와 화면이 다른 수치를 말하지 않는다 |
-| Studio 는 같은 질의를 1초에 한 번만 서버에 보내고 열린 화면끼리 답을 나눈다 | 세계는 틱 하나에 질문 하나만 답한다(§10.8). 화면의 수만큼 물으면 서로 차례를 빼앗는다 |
+| Studio 의 사회 · 역사 화면(`/society`)도 같다. 끝난 회차면 줄 파일 셋(고른 것 · 역사 · 주민들)을, 도는 서버면 `/world/history` · `/world/decisions` · `/world/residents/{npc}` 를 같은 타입으로 읽는다. 관계는 짙은 것부터 60쌍만 그리고, 도는 서버에서는 고른 한 사람의 둘레만 그린다 | 1만 명의 관계는 수만 줄이라 다 그리면 읽을 수 없다. 모두의 관계를 살아 있는 세계에 물으면 그만큼 세계가 밀린다 |
+| Studio 는 같은 질의를 1초에 한 번만 서버에 보내고 열린 화면끼리 답을 나눈다. 서로 다른 질의도 **합쳐서 1초에 4건**(쉬었다면 한꺼번에 8건)까지다. 차례가 2초보다 멀면 보내지 않고 그 자리에서 미뤘다고 말한다 | 세계는 틱 하나에 질문 하나만 답한다(§10.8). 화면의 수만큼 물으면 서로 차례를 빼앗는다. 사람마다 다른 주민을 보면 나눌 답이 없다 |
+| 모델이나 게임서버의 답이 들어간 것은 "다시 돌리면 다를 수 있다", 답이 오기 전에 기록이 끝난 것은 "미확정" 으로 표시한다. 확실성(기록에서 확인 · 가정 기반 …)과 다른 축이다 | 있었던 일이 맞다는 것과 다시 해도 같다는 것은 다르다. 모르는 것을 거절로 세면 없던 일을 말하게 된다 |
 | 예상과 가정은 화면에서 "가정 기반" 으로 표시한다. 하루 미리보기와, 대역이 답한 회차의 결과가 그렇다 | 실제 게임은 다르게 답할 수 있다 |
 | MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_forecast` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
 | MCP 는 서버 실행 파일과 출력 경로를 인자로 받지 않는다. `world_preview` 는 회차의 이름만 받는다 | 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓰는 길을 막는다 |
@@ -194,6 +196,9 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `chosen` | `PlanSwap` · `FailPolicy` · `Interrupt` 만 있다. 실패와 버킷 변경은 고른 것이 아니라 겪은 것이라 null 이다. `target` 은 실제로 나간 명령의 장소다 |
 | `result` | 그 명령에 돌아온 도착 · 완료 · 실패. 회차가 먼저 끝났으면 null. `certainty` 는 게임서버나 독립 세계가 답했으면 `confirmed`, 대역이 답했으면 `assumed` 다 |
 | `divergence` | `--against` 를 준 때만. 그 회차와 이 NPC 가 처음 갈라진 곳 |
+| `answer` | 새 계획을 청한 결정에만. `status` 는 `adopted` · `rejected`(`reason`) · `pending`(**회차가 끝날 때까지 모른다**. 거절이 아니다) · `notAsked`(이 회차는 모델을 부르지 않았다) |
+| `reproducible` | 같은 조건으로 다시 돌려도 이 결정이 나오는가. 모델이 돌면서 세운 계획을 따른 것이면 거짓이다 |
+| `choice` | 그 거래에서 무엇을 왜 골랐나. 그때의 목표와 급한 정도, 파는 이에게 가진 호감, 공급 사슬에서 멈춰 있던 곳(`upstream`). `/world/decisions` 의 한 줄이다 |
 | `trade` | 그 명령이 부른 거래의 원장 줄. `candidates` 는 **세계가 그 순간에 실제로 견준 것**이라 값 때문인지 재고 때문인지 돈 때문인지 나온다. 독립 세계의 회차에만 있다 |
 | `decisions` | 이 NPC 의 결정 목록. `--decision` 을 안 주면 할 일을 정한 마지막 것을 설명한다 — 재계획을 청한 것(`ReplanRequested`)은 행동을 정한 것이 아니라 치지 않는다 |
 
@@ -204,13 +209,15 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | `left` · `right` | 두 회차의 조건. `resultCertainty` 는 그 회차의 이동·행동 결과를 얼마나 믿을 수 있는가다 |
 | `conditions` | 다른 조건. 세계 · 서버 · 시드 순으로 먼저 말한다. 한쪽만 게임서버에 붙였으면 `gameServer` 가 나온다 |
 | `comparable` | 시나리오만 다른가. 아니면 **원인을 말하지 않는다** — 어느 조건 때문인지 가를 수 없다 |
+| `reproducible` | 두 회차 모두 다시 돌려도 같은가. 모델이 한 번이라도 답했거나 게임서버에 붙인 회차가 끼면 거짓이다 |
 | `firstDivergence` | `link.jsonl` 이 처음 달라진 틱의 두 줄과 `cause`. 상관 ID 와 시퀀스는 앞의 차이에 밀려 달라지므로 견주지 않는다 |
 | `impact` | 하루가 달라진 NPC 수, 먼저 달라진 NPC, 직업별 도착 · 행동 · 실패의 차, 구역 사건의 차 |
 | `economy` | 둘 다 독립 세계의 회차일 때만. `shock`(하나만 다른 세계 지시) · `shifts`(달라진 값 · 재고 · 생산 · 소비 · 거래 · 굶은 주민. 먼저 달라진 순서) · `leftDays` · `rightDays` · `trips` · `refusals`. 날은 틱 0 부터 센다 |
+| `society` | 둘 다 관계와 역사를 기록한 회차일 때만. 관계의 크기(`left` · `right`), 고른 까닭마다의 횟수(`reasons`, `Bought/Friend` 꼴), 역사의 종류마다의 횟수(`facts`), 한쪽에만 있는 사건 40건(`onlyLeft` · `onlyRight`. 때는 보지 않는다), 달라진 관계(`bondsChanged` · `bonds`), 모델에게 물은 것(`leftProposals` · `rightProposals`) |
 
 원인은 **그 회차의 시나리오에만 있는 줄**이 그 이벤트를 일으켰을 때만 `confirmed` 다. 두 회차에 다 있는 줄이거나 근거 이벤트 · 부모 결정이 기록에 없으면 `unknown` 이고 "설명 불가" 와 까닭을 적는다. 시기가 맞는다는 이유로 원인을 짓지 않는다.
 
-독립 세계의 지시(`CloseRoute` 등)는 이벤트를 남기지 않는다. 두 회차에서 **다른 것이 그 지시 하나뿐이고** 갈라진 곳이 그 뒤면 그 줄을 원인으로 대고 `assumed` 라고 적는다 — 같은 입력은 같은 결과를 내므로 남은 차이는 거기서 왔다. 다른 지시가 둘 이상이면 가를 수 없어 `unknown` 이다. `shifts` 의 차례는 시간 순서이고 인과의 증명이 아니다.
+독립 세계의 지시(`CloseRoute` 등)는 이벤트를 남기지 않는다. 두 회차에서 **다른 것이 그 지시 하나뿐이고** 갈라진 곳이 그 뒤면 그 줄을 원인으로 대고 `assumed` 라고 적는다 — 같은 입력은 같은 결과를 내므로 남은 차이는 거기서 왔다. 다른 지시가 둘 이상이면 가를 수 없어 `unknown` 이다. `reproducible` 이 거짓이면 이 논법이 서지 않으므로 지시가 하나여도 `unknown` 이다 — 모델이 달리 답한 것인지 지시 때문인지 가를 수 없다. `shifts` 의 차례는 시간 순서이고 인과의 증명이 아니다.
 
 ## 8. Embedded 공개 API (V2-202)
 
@@ -380,9 +387,9 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | `/world/status` | `worldId` · `tick` · `epoch` · `seq` · `stateHash` · `fault` · `snapshot` · `timing` | 어디까지 왔고 저장이 멀쩡한가. `snapshotFailures` 가 늘고 `snapshotTick` 이 서 있으면 스냅숏이 계속 실패하는 것이다. `timing` 은 경제 갱신에 든 벽시계 시간이고 판정에 쓰지 않는다 |
 | `/world/economy` | `economy` · `broken` | 재화마다 초기·생산·소비·폐기·보유, 계정마다 재고, 깨진 규칙 |
 | `/world/series` | `series` | 주기마다 값·재고·생산·소비·거래·거절·굶는 주민 수. 최근 4,096주기 |
-| `/world/history` | `history` | 일어난 사실의 연표(§10.9). 보고서에는 마지막 500줄 |
-| `/world/decisions` | 없음 | 사거나 못 사거나 나눠 받은 결정마다 견준 후보·관계·까닭, 그리고 그 물건의 공급 사슬에서 그때 멈춰 있던 곳. 원인일 수 있는 것이지 증명은 아니다 |
-| `/world/residents/{npc}` | 없음 | 주민 하나의 처리 등급·목표·가진 것·관계·기억. 없는 번호면 404 |
+| `/world/history` | `history` · `simulation.history.jsonl` | 일어난 사실의 연표(§10.9). 보고서에는 마지막 500줄, 파일에는 들고 있는 것 전부 |
+| `/world/decisions` | `simulation.choices.jsonl` | 사거나 못 사거나 나눠 받은 결정마다 견준 후보·관계·까닭, 그리고 그 물건의 공급 사슬에서 그때 멈춰 있던 곳. 원인일 수 있는 것이지 증명은 아니다 |
+| `/world/residents/{npc}` | `simulation.residents.jsonl` | 주민 하나의 처리 등급·목표·가진 것·관계·기억. 없는 번호면 404 |
 | 없음 | `social` | 관계 줄의 수와 한 사람의 최대, 날마다의 대화와 나눔, 세력 사이의 평판 |
 | `/world/ledger` | `simulation.ledger.jsonl` | 저널 한 쪽(최대 500줄). 거래에는 견준 후보와 까닭이 붙는다. 최근 32,768줄이고 그 앞은 저널 파일에만 있다 |
 | 없음 | `proposals` | 모델에게 물은 수, 채택한 수, 까닭마다의 거절(§10.13) |
@@ -390,7 +397,15 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 | 없음 | `refusals` · `groups` | 날·직업·물건·까닭마다 거절의 수, 직업마다 가진 것 |
 | 없음 | `tiers` | 처리 등급마다의 주민 수 (§10.10) |
 
-원장 파일(`npc.world.ledger/1`)은 보고서 경로의 확장자를 `.ledger.jsonl` 로 바꾼 자리에 쓴다. 첫 줄은 `{schema, oldest, last}` 이고 나머지는 `/world/ledger` 의 한 줄과 같다. `oldest` 가 1 보다 크면 앞이 잘린 큰 회차다.
+줄 파일 넷은 보고서 경로의 확장자를 `.ledger.jsonl` · `.choices.jsonl` · `.history.jsonl` · `.residents.jsonl` 로 바꾼 자리에 쓴다. 첫 줄이 형식이고 나머지는 그 질의가 주는 한 줄과 같다.
+
+| 형식 | 첫 줄 |
+|---|---|
+| `npc.world.ledger/1` · `npc.world.choices/1` | `{schema, oldest, last}`. 순번은 둘 다 원장의 것이다. `oldest` 가 1 보다 크면 앞이 잘린 큰 회차다 |
+| `npc.world.history/1` | `{schema, oldest, count, hash}` |
+| `npc.world.residents/1` | `{schema}`. 주민마다 한 줄이다 |
+
+마지막 틱에 적힌 기록은 확정을 기다리다 닫히므로 원장 파일에 없다. 역사가 그 순번을 근거로 댈 수 있다.
 
 ### 10.9 관계 · 기억 · 역사
 

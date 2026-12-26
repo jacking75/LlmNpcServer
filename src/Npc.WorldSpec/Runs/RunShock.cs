@@ -17,11 +17,17 @@ namespace Npc.WorldSpec.Runs;
 /// <param name="Line">시나리오의 줄.</param>
 public sealed record RunShock(string Directive, string Target, long AtTick, long? UntilTick, string? Line)
 {
-    /// <summary>찾는다. 하나가 아니면 null.</summary>
+    /// <summary>찾는다. 하나가 아니거나, 다시 돌리면 달라질 수 있는 회차가 끼면 null.</summary>
     public static RunShock? Between(RunRecord left, RunRecord right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+
+        // 같은 입력이 같은 결과를 내지 않으면 남은 차이가 이 지시에서 왔다고 할 수 없다.
+        if (!left.Manifest.Reproducible || !right.Manifest.Reproducible)
+        {
+            return null;
+        }
 
         HashSet<object> a = [.. left.Scenario.Steps.Select(Key)];
         HashSet<object> b = [.. right.Scenario.Steps.Select(Key)];

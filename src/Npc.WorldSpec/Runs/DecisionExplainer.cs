@@ -43,6 +43,15 @@ public sealed record ExplainedChoice(string Action, string? Target, string? Orig
 /// </param>
 public sealed record ExplainedResult(string Event, string? Reason, long Tick, Certainty Certainty);
 
+/// <summary>새 계획을 청한 결정에 돌아온 답.</summary>
+/// <param name="Status">
+/// <c>adopted</c>(새 계획으로 갈아탔다) · <c>rejected</c>(답을 버렸다) · <c>pending</c>(회차가 끝날 때까지 모른다) ·
+/// <c>notAsked</c>(이 회차는 모델을 부르지 않았다). <b>모르는 것을 거절로 세지 않는다.</b>
+/// </param>
+/// <param name="Reason">버린 까닭.</param>
+/// <param name="Tick">답이 반영되거나 버려진 틱.</param>
+public sealed record ExplainedAnswer(string Status, string? Reason, long? Tick);
+
 /// <summary>다른 회차와 이 NPC 가 갈라진 곳.</summary>
 /// <param name="Against">견준 회차의 이름.</param>
 /// <param name="FirstTick">처음 갈라진 틱.</param>
@@ -61,6 +70,14 @@ public sealed record ExplainedLink(string DecisionId, long Tick, string Kind, st
 /// 이 명령이 부른 거래의 원장 줄. 견준 후보마다 값과 재고와 까닭이 있다. <paramref name="Candidates"/> 와 달리
 /// <b>세계가 그 순간에 실제로 견준 것이다</b>. 거래가 아니었거나 원장이 없는 회차면 null.
 /// </param>
+/// <param name="Choice">
+/// 그 거래에서 무엇을 왜 골랐는가. 그때의 목표와 급한 정도, 파는 이에게 가진 호감, 공급 사슬에서 멈춰 있던 곳이 있다.
+/// 살 것을 고른 거래가 아니면 null.
+/// </param>
+/// <param name="Answer">새 계획을 청한 결정이면 그 답. 아니면 null.</param>
+/// <param name="Reproducible">
+/// 같은 조건으로 다시 돌려도 이 결정이 나오는가. 모델이 돌면서 세운 계획을 따른 것이면 아니다.
+/// </param>
 public sealed record DecisionExplanation(
     string DecisionId,
     string NpcId,
@@ -78,7 +95,10 @@ public sealed record DecisionExplanation(
     ImmutableArray<ExplainedLink> Chain,
     ExplainedDivergence? Divergence,
     Certainty Certainty,
-    LedgerEntry? Trade = null);
+    LedgerEntry? Trade = null,
+    WorldChoice? Choice = null,
+    ExplainedAnswer? Answer = null,
+    bool Reproducible = true);
 
 /// <summary>
 /// 결정 기록과 링크 기록을 이어 한 결정을 설명한다. 없는 것은 null 이나 <c>unknown</c> 이고 짐작으로 채우지 않는다.
@@ -135,6 +155,7 @@ public static class DecisionExplainer
         ImmutableArray<DecisionRow> chain = log.ChainOf(decision);
         RunCause cause = CauseOf(evidence, chain, instance.Archetype);
         LinkRow? command = CommandOf(run, decision);
+        LedgerEntry? trade = command is { } sent ? run.Ledger?.TradeOf(instance.Id, sent.Correlation) : null;
         RunDivergence? divergence = against is null ? null : RunComparison.DivergenceOf(against, run, run.Names.Of(instance.Id));
 
         return new DecisionExplanation(
@@ -154,7 +175,33 @@ public static class DecisionExplainer
             [.. chain.Skip(1).Select(LinkTo)],
             divergence is null ? null : new ExplainedDivergence(against!.Name, divergence.Tick, divergence.Cause.Kind),
             cause.Certainty,
-            command is { } sent ? run.Ledger?.TradeOf(instance.Id, sent.Correlation) : null);
+            trade,
+            trade is null ? null : run.Choices?.Of(trade),
+            AnswerOf(run, log, decision),
+            run.Manifest.LlmCalls == 0 || decision.Origin is not ("Runtime" or "Repaired"));
+    }
+
+    /// <summary>
+    /// 청한 뒤에 처음 온 답. 갈아탄 기록이 먼저면 채택이고 버린 기록이 먼저면 거절이다. 둘 다 없으면 모르는 것이다.
+    /// </summary>
+    private static ExplainedAnswer? AnswerOf(RunRecord run, DecisionLog log, DecisionRow decision)
+    {
+        if (decision.Kind != DecisionKind.ReplanRequested)
+        {
+            return null;
+        }
+
+        long? adopted = log.Rows.FirstOrDefault(d => d.Id > decision.Id && d.Npc == decision.Npc
+            && d is { Kind: DecisionKind.PlanSwap, Cause: DecisionCause.Replan })?.Tick;
+        WorkerAnswer? rejected = log.Answers.FirstOrDefault(
+            a => a.Npc == decision.Npc && a.Tick >= decision.Tick && a.Reason is not null);
+
+        return (adopted, rejected) switch
+        {
+            ({ } at, _) when rejected is null || at <= rejected.Tick => new ExplainedAnswer("adopted", null, at),
+            (_, { } answer) => new ExplainedAnswer("rejected", answer.Reason, answer.Tick),
+            _ => new ExplainedAnswer(run.Manifest.LlmCalls == 0 ? "notAsked" : "pending", null, null),
+        };
     }
 
     private static ExplainedLink LinkTo(DecisionRow decision) =>

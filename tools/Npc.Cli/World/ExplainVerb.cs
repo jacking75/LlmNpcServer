@@ -121,6 +121,27 @@ internal static class ExplainVerb
             }
         }
 
+        if (e.Choice is { } choice)
+        {
+            text.Append($"까닭    {choice.Because} · 목표 {choice.Goal ?? "모름"} · 급한 정도 {choice.Urgency}");
+            text.Append(choice.Affinities.Any(a => a != 0) ? $" · 파는 이에게 가진 호감 {string.Join(" · ", choice.Affinities)}\n" : "\n");
+
+            foreach (StoppedPlace stopped in choice.Upstream)
+            {
+                text.Append($"        그때 {stopped.What} 이 멈춰 있었다 ({stopped.Tick}틱부터). 원인일 수 있는 것이지 증명은 아니다\n");
+            }
+        }
+
+        if (e.Answer is { } answer)
+        {
+            text.Append($"답      {Text(answer)}\n");
+        }
+
+        if (!e.Reproducible)
+        {
+            text.Append("재현    모델이 돌면서 세운 계획이다. 같은 조건으로 다시 돌리면 다른 계획이 올 수 있다\n");
+        }
+
         text.Append($"상태    {string.Join(" · ", e.Facts.Where(f => f.Source == "state").Select(f => f.Fact))}\n");
 
         ExplainedCandidate[] blocked = [.. e.Candidates.Where(c => !c.Allowed)];
@@ -151,6 +172,14 @@ internal static class ExplainVerb
 
         return text.ToString().TrimEnd();
     }
+
+    private static string Text(ExplainedAnswer answer) => answer.Status switch
+    {
+        "adopted" => $"{answer.Tick}틱에 새 계획으로 갈아탔다",
+        "rejected" => $"{answer.Tick}틱에 답을 버렸다 ({answer.Reason})",
+        "notAsked" => "이 회차는 모델을 부르지 않았다. 하던 계획을 그대로 따른다",
+        _ => "미확정 — 회차가 끝날 때까지 답이 오지 않았다. 거절된 것이 아니다",
+    };
 
     private static string Text(ExplainedChoice? chosen) => chosen is null
         ? "없음 — 고른 것이 아니라 겪은 일이다"

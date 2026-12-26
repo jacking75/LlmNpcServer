@@ -58,17 +58,23 @@ public sealed record RunImpact(
 /// </summary>
 /// <param name="Same">기록이 같은가.</param>
 /// <param name="Comparable">시나리오만 다른가. 아니면 차이를 시나리오 탓으로 돌릴 수 없다.</param>
+/// <param name="Reproducible">
+/// 두 회차 모두 다시 돌려도 같은가. 모델이 답한 회차가 끼면 아니고, 그때는 조건이 같아도 차이의 원인을 조건에서 끌어내지 않는다.
+/// </param>
 /// <param name="Conditions">다른 조건. 세계 · 서버 판 · 시드가 앞에 온다.</param>
 /// <param name="FirstDivergence">처음 갈라진 곳. 같으면 null.</param>
 /// <param name="Impact">영향.</param>
 /// <param name="Economy">값과 재고의 차이. 둘 다 독립 세계의 회차가 아니면 null.</param>
+/// <param name="Society">관계와 역사와 고른 까닭의 차이. 둘 다 그것을 기록한 회차가 아니면 null.</param>
 public sealed record RunComparison(
     bool Same,
     bool Comparable,
+    bool Reproducible,
     ImmutableArray<ConditionDifference> Conditions,
     RunDivergence? FirstDivergence,
     RunImpact Impact,
-    EconomyComparison? Economy)
+    EconomyComparison? Economy,
+    SocietyComparison? Society)
 {
     /// <summary>먼저 달라진 NPC 를 몇 명까지 싣는가.</summary>
     private const int ShownNpcs = 10;
@@ -106,6 +112,7 @@ public sealed record RunComparison(
         return new RunComparison(
             first is null,
             comparable,
+            left.Manifest.Reproducible && right.Manifest.Reproducible,
             conditions,
             first,
             new RunImpact(
@@ -120,7 +127,8 @@ public sealed record RunComparison(
                 Differences(leftSummary, rightSummary, p => p.Actions),
                 Differences(leftSummary, rightSummary, p => p.Failures),
                 EventDifferences(leftRows, rightRows)),
-            EconomyComparison.Of(left, right));
+            EconomyComparison.Of(left, right),
+            SocietyComparison.Of(left, right));
     }
 
     /// <summary>한 NPC 가 처음 갈라진 곳. 그 NPC 의 하루가 같거나 두 회차에 다 없으면 null.</summary>
@@ -296,6 +304,7 @@ public sealed record RunComparison(
     /// <summary>원인을 찾을 수 있는 두 회차.</summary>
     private sealed class Pair(RunEvidence left, RunEvidence right, bool comparable)
     {
+        private readonly bool _reproducible = left.Run.Manifest.Reproducible && right.Run.Manifest.Reproducible;
         private readonly RunShock? _shock = comparable ? RunShock.Between(left.Run, right.Run) : null;
 
         public RunDivergence? FirstOf(IReadOnlyList<LinkRow> leftRows, IReadOnlyList<LinkRow> rightRows)
@@ -324,7 +333,9 @@ public sealed record RunComparison(
                 View(left, leftRow),
                 View(right, rightRow),
                 found.Cause ?? _shock?.CauseOf(tick) ?? RunCause.Unexplained(comparable
-                    ? "이 차이를 일으킨 사건이 두 회차의 기록에 없다."
+                    ? _reproducible
+                        ? "이 차이를 일으킨 사건이 두 회차의 기록에 없다."
+                        : "다시 돌리면 달라질 수 있는 회차다. 모델이나 게임서버의 답이 달랐던 것인지 조건 때문인지 가를 수 없다."
                     : "세계 · 서버 · 시드 같은 조건이 달라 어느 것 때문인지 가를 수 없다."));
         }
 

@@ -91,6 +91,13 @@ public sealed record RunManifest
     public Certainty ResultCertainty =>
         GameServer || SimulationSha256 is not null ? Certainty.Confirmed : Certainty.Assumed;
 
+    /// <summary>
+    /// 같은 조건으로 다시 돌리면 같은 결과가 나오는가. 모델이 한 번이라도 답했으면 아니다 — 같은 것을 물어도 다른 답이 온다.
+    /// 게임서버에 붙인 회차도 명령이 닿는 때가 그때그때 달라 아니다. 기록을 재생하면 둘 다 같다.
+    /// </summary>
+    [JsonIgnore]
+    public bool Reproducible => LlmCalls == 0 && !GameServer;
+
     /// <summary>서버의 종료 코드.</summary>
     public required int ExitCode { get; init; }
 

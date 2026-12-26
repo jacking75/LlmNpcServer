@@ -50,6 +50,9 @@ public sealed record RefusalCount(int Day, string Profession, string Good, strin
 /// <summary>직업마다 가진 것의 합.</summary>
 public sealed record GroupState(string Profession, int Residents, ImmutableSortedDictionary<string, int> Holdings, int Hungry);
 
+/// <summary>세계 갱신이 틱에 쓴 벽시계 시간과 할당. 돌릴 때마다 다르므로 판정에 쓰지 않는다.</summary>
+public sealed record WorldTiming(double CostP50Ms, double CostP99Ms, double CostMaxMs, long CostBytesPerTick);
+
 /// <summary>
 /// 독립 세계의 보고서(<c>npc.world.report/1</c>)를 읽은 것. <b>여기서 셈하지 않는다</b> — 값·재고·합계는 전부 세계가 낸 것이다.
 /// </summary>
@@ -75,6 +78,9 @@ public sealed record EconomyReport
     /// <summary>끝난 틱.</summary>
     public required long Tick { get; init; }
 
+    /// <summary>원장의 줄 수.</summary>
+    public long Seq { get; init; }
+
     /// <summary>주민 수.</summary>
     public required int Residents { get; init; }
 
@@ -83,6 +89,9 @@ public sealed record EconomyReport
 
     /// <summary>저장소가 고장났으면 그 까닭.</summary>
     public string? Fault { get; init; }
+
+    /// <summary>처리 등급마다의 주민 수. 끝난 순간의 것이다.</summary>
+    public ImmutableSortedDictionary<string, int> Tiers { get; init; } = ImmutableSortedDictionary<string, int>.Empty;
 
     /// <summary>깨진 원장 규칙. 비어 있어야 정상이다.</summary>
     public required ImmutableArray<string> Broken { get; init; }
@@ -101,6 +110,18 @@ public sealed record EconomyReport
 
     /// <summary>직업마다의 형편.</summary>
     public required ImmutableArray<GroupState> Groups { get; init; }
+
+    /// <summary>관계의 크기와 날마다의 접촉. 사회를 기록하기 전의 서버가 쓴 보고서면 null.</summary>
+    public SocialState? Social { get; init; }
+
+    /// <summary>역사의 마지막 500줄. 전부는 역사 파일에 있다.</summary>
+    public HistorySlice? History { get; init; }
+
+    /// <summary>세계 갱신에 든 시간.</summary>
+    public WorldTiming? Timing { get; init; }
+
+    /// <summary>모델에게 물은 결정. 기록하기 전의 서버가 쓴 보고서면 null.</summary>
+    public ProposalState? Proposals { get; init; }
 
     /// <summary>파일을 읽는다.</summary>
     /// <exception cref="WorldSpecException">모르는 형식이거나 깨졌다.</exception>

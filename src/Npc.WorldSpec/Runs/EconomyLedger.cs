@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Npc.WorldSpec.Diagnostics;
 
 namespace Npc.WorldSpec.Runs;
@@ -62,33 +61,9 @@ public sealed class EconomyLedger
     /// <exception cref="WorldSpecException">모르는 형식이거나 깨졌다.</exception>
     public static EconomyLedger Read(string path)
     {
-        ArgumentException.ThrowIfNullOrEmpty(path);
+        (Header head, ImmutableArray<LedgerEntry> entries) = WorldRows.Read<Header, LedgerEntry>(path, Schema);
 
-        try
-        {
-            using IEnumerator<string> lines = File.ReadLines(path).GetEnumerator();
-            Header head = lines.MoveNext()
-                ? JsonSerializer.Deserialize<Header>(lines.Current, EconomyReport.Json)!
-                : throw EconomyReport.Broke(path, "비어 있다");
-
-            if (head.Schema != Schema)
-            {
-                throw EconomyReport.Broke(path, $"형식이 {Schema} 이 아니라 {head.Schema} 다");
-            }
-
-            var entries = ImmutableArray.CreateBuilder<LedgerEntry>();
-
-            while (lines.MoveNext())
-            {
-                entries.Add(JsonSerializer.Deserialize<LedgerEntry>(lines.Current, EconomyReport.Json)!);
-            }
-
-            return new EconomyLedger(head.Oldest, head.Last, entries.ToImmutable());
-        }
-        catch (JsonException e)
-        {
-            throw EconomyReport.Broke(path, e.Message);
-        }
+        return new EconomyLedger(head.Oldest, head.Last, entries);
     }
 
     /// <summary>한 쪽. 서버의 <c>/world/ledger</c> 와 같은 뜻이다.</summary>
@@ -122,5 +97,5 @@ public sealed class EconomyLedger
     public LedgerEntry? TradeOf(int npc, uint correlation) => Entries.FirstOrDefault(
         e => e.Correlation == correlation && e.Npc == npc && e.Kind is "TradeSettled" or "TradeFailed");
 
-    private sealed record Header(string Schema, long Oldest, long Last);
+    private sealed record Header(long Oldest, long Last);
 }
