@@ -34,8 +34,14 @@ public static class WorldCommand
     /// <summary>하위 명령 표. 사용법도 이 순서로 나온다.</summary>
     public static ImmutableArray<WorldVerb> Verbs { get; } =
     [
+        new("init", "<폴더> [--preset village] [--id <이름>]", "새 세계 폴더를 만든다", InitVerb.Run, Options: ["--preset", "--id"]),
         new("validate", "<폴더>", "선언을 끝까지 검사한다. 아무것도 쓰지 않는다", BuildVerbs.Validate),
         new("build", "<폴더>", "생성물과 잠금을 만든다. 실패하면 앞선 것을 그대로 둔다", BuildVerbs.Build),
+        new("run", "<폴더> [--days N] [--port N] [--no-dashboard] [--max-speed] [--tier t1|t2|all] [-- 서버 옵션]",
+            "만들고 서버를 띄워 지도를 보여 준다. LLM 은 --tier 를 줄 때만 부른다", RunVerb.Run,
+            Options: RunVerb.Options, Flags: RunVerb.Flags, AllowPassThrough: true),
+        new("inspect", "<폴더>", "생성물·플랜·비용과 돌고 있는 서버의 상태", InspectVerb.Run),
+        new("diff", "<폴더>", "지금 빌드하면 무엇이 달라지고 무엇이 무효가 되는가", DiffVerb.Run),
         new("rename", "<폴더> <갈래> <옛 이름> <새 이름>", "번호를 지키면서 이름만 바꾼다", RenameVerb.Run, MinArguments: 4),
         new("schema", "[--out <path>]", "world.json 의 JSON Schema", SchemaVerb.Run, MinArguments: 0, Options: ["--out"]),
         new("codes", "[--out <path>]", "진단 코드 사전", CodesVerb.Run, MinArguments: 0, Options: ["--out"]),
@@ -45,11 +51,15 @@ public static class WorldCommand
     public static string Usage()
     {
         var sb = new StringBuilder("npc world — 세계 선언(world.json)을 검증하고 만들고 실행한다\n\n사용법: npc world <명령> [인자] [옵션]\n\n");
-        int width = Verbs.Max(v => v.Name.Length + v.Syntax.Length) + 3;
+        const int Column = 44;
 
         foreach (WorldVerb verb in Verbs)
         {
-            sb.Append("  ").Append($"{verb.Name} {verb.Syntax}".PadRight(width)).Append(verb.Summary).Append('\n');
+            string call = $"{verb.Name} {verb.Syntax}";
+
+            // 인자가 긴 명령은 설명을 다음 줄에 둔다. 한 명령에 맞추면 나머지 설명이 전부 화면 밖으로 밀린다.
+            sb.Append("  ").Append(call.Length < Column ? call.PadRight(Column) : $"{call}\n{new string(' ', Column + 2)}")
+                .Append(verb.Summary).Append('\n');
         }
 
         sb.Append("\n공통: --json 표준출력에 결과 하나만 낸다 (사람용 문장은 표준오류)\n");

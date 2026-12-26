@@ -59,9 +59,12 @@ public sealed class ServerProcessTests : IDisposable
         Assert.Contains("--npcs", File.ReadAllText(log), StringComparison.Ordinal);
     }
 
-    /// <summary>취소하면 띄운 서버가 남지 않는다. 남으면 다음 실행이 포트를 못 연다.</summary>
+    /// <summary>
+    /// 취소하면 띄운 서버가 드레인하고 끝난다. 콘솔이 없는 곳(Studio·에이전트)에서는 Ctrl+C 가 자식에게 가지 않아
+    /// 강제 종료만 남고, 그러면 마지막 기록을 잃는다.
+    /// </summary>
     [Fact]
-    public async Task Cancel_StopsTheServerItStarted()
+    public async Task Cancel_DrainsTheServerItStarted()
     {
         using var cancel = new CancellationTokenSource();
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -75,8 +78,14 @@ public sealed class ServerProcessTests : IDisposable
                     "--masterdata", TestPaths.At("samples", "worlds", "minimal"), "--planstore", Path.Combine(_root, "planstore"),
                     "--snapshot-dir", Path.Combine(_root, "state"), "--npcs", "10", "--days", "0", "--no-llm", "--no-dashboard",
                 ],
-                Grace = TimeSpan.Zero,
-                OnLine = _ => ready.TrySetResult(),
+                Grace = TimeSpan.FromMinutes(1),
+                OnLine = line =>
+                {
+                    if (line.StartsWith("npcs 10 ", StringComparison.Ordinal))
+                    {
+                        ready.TrySetResult();
+                    }
+                },
             },
             cancel.Token);
 
@@ -85,5 +94,9 @@ public sealed class ServerProcessTests : IDisposable
         ServerResult result = await running;
 
         Assert.True(result.Cancelled);
+        Assert.Equal(0, result.ExitCode);
+
+        // 출력이 UTF-8 로 온다. 한국어 Windows 의 파이프는 cp949 라 그대로 두면 깨진다.
+        Assert.Contains(result.Tail, line => line.StartsWith("판정: ", StringComparison.Ordinal));
     }
 }

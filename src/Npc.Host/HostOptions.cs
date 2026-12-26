@@ -91,6 +91,9 @@ public sealed record HostOptions
     /// <summary>시간 압축. 1=실시간, 60=1초당 게임 1분.</summary>
     public int TimeScale { get; init; } = 60;
 
+    /// <summary>시작 게임 시각 0~23. 게임서버가 시각을 알려 주면 그쪽이 이긴다.</summary>
+    public int StartHour { get; init; } = 6;
+
     /// <summary>돌릴 게임 일수. 0 이면 무제한.</summary>
     public int Days { get; init; } = 1;
 
@@ -1036,6 +1039,16 @@ public sealed record HostOptions
                     }
 
                     result = result with { TimeScale = timeScale };
+                    break;
+
+                case "--start-hour":
+                    if (!TryInt(args, ref i, arg, 0, 23, out int startHour, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { StartHour = startHour };
                     break;
 
                 case "--days":

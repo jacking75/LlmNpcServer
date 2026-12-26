@@ -32,6 +32,17 @@ public sealed class HostOptionsTests
         Assert.DoesNotMatch(InternalId, "T1 과 T2 계층");
     }
 
+    /// <summary>세계가 정한 시작 시각이 시계까지 간다. 안 가면 7시에 시작하는 마을이 6시부터 돈다.</summary>
+    [Fact]
+    public async Task StartHour_SetsTheClock()
+    {
+        Assert.True(HostOptions.TryParse(["--start-hour", "13", "--npcs", "10", "--snapshot-dir", Path.GetTempPath(), "--restore", "none"], out HostOptions options, out _));
+        await using NpcHost host = NpcHost.Create(options with { MasterData = TestPaths.MasterData }, TextWriter.Null);
+
+        Assert.Equal(13, host.Clock.GameHour);
+        Assert.False(HostOptions.TryParse(["--start-hour", "24"], out _, out _));
+    }
+
     [Fact]
     public void HostOptionsDocument_MatchesCatalog()
     {

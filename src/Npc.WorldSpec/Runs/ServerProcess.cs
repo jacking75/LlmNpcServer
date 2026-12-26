@@ -57,6 +57,8 @@ public static class ServerProcess
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
+            RedirectStandardInput = true,
+            Environment = { ["NPCSERVER_SUPERVISED"] = "1" },
         };
 
         if (run.Server.IsAssembly)
@@ -134,6 +136,8 @@ public static class ServerProcess
 
         try
         {
+            // 서버는 표준입력이 닫히면 드레인하고 끝난다. 콘솔이 없는 곳에서는 Ctrl+C 가 자식에게 가지 않는다.
+            process.StandardInput.Close();
             await process.WaitForExitAsync(deadline.Token).ConfigureAwait(false);
             return;
         }

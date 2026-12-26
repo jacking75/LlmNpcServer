@@ -15,9 +15,11 @@ namespace Npc.WorldSpec.Compile;
 /// <param name="Source">원천.</param>
 /// <param name="Lock">번호. 디스크의 잠금과 다를 수 있다 — <see cref="WorldBuilder"/> 만 쓴다.</param>
 /// <param name="Data">생성물을 v1 로더로 읽은 것.</param>
+/// <param name="Instances">NPC 명단.</param>
 /// <param name="Files">마스터데이터 폴더의 파일. 이름의 구분자는 <c>/</c> 다.</param>
 public sealed record CompiledWorld(
-    WorldSource Source, WorldLock Lock, MasterDataSet Data, ImmutableSortedDictionary<string, byte[]> Files);
+    WorldSource Source, WorldLock Lock, MasterDataSet Data, NpcInstanceTable Instances,
+    ImmutableSortedDictionary<string, byte[]> Files);
 
 /// <summary>
 /// 세계 선언 → v1 마스터데이터. 검사를 새로 만들지 않는다 — 만든 것을 v1 의 로더와 검증기에 그대로 통과시키고,
@@ -71,7 +73,9 @@ public static class WorldCompiler
         try
         {
             return Generate(world, staging.FullName, bag) is { } data
-                ? new CompiledWorld(source, @lock, data, ReadBack(staging.FullName))
+                ? new CompiledWorld(
+                    source, @lock, data, NpcInstanceTable.Load(Path.Combine(staging.FullName, "npc_instances.json"), data),
+                    ReadBack(staging.FullName))
                 : null;
         }
         finally

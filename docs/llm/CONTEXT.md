@@ -95,7 +95,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 세계 선언 → 마스터데이터 | `src/Npc.WorldSpec/Compile/WorldResolver.cs`(이름·상한) → `MasterDataWriter.cs`(파일) → `WorldBuilder.cs`(반영) |
 | 행동·장소의 별칭 | `src/Npc.WorldSpec/Compile/AliasRegistry.cs` |
 | 세계 선언의 오류 | `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` (**힌트도 여기에**) |
-| `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 |
+| `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 → 그 줄의 `*Verb.cs`. 서버 띄우기는 `src/Npc.WorldSpec/Runs/ServerProcess.cs` |
 
 ---
 

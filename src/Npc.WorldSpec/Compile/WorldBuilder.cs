@@ -19,7 +19,7 @@ public sealed record WorldBuild(WorldManifest Manifest, ImmutableArray<string> C
 /// </summary>
 public static class WorldBuilder
 {
-    private const string MasterdataFolder = "masterdata";
+    internal const string MasterdataFolder = "masterdata";
 
     private const string PlanstoreFolder = "planstore";
 
@@ -126,10 +126,9 @@ public static class WorldBuilder
         string manifestPath = Path.Combine(generated, WorldManifest.FileName);
         byte[] manifestBytes = Encoding.UTF8.GetBytes(manifest.Render());
         string masterdata = Path.Combine(generated, MasterdataFolder);
-        string[] stale = [.. Existing(masterdata).Where(name => !world.Files.ContainsKey(name))];
-        string[] changed = [.. world.Files.Where(f => !Same(Path.Combine(masterdata, f.Key), f.Value)).Select(f => f.Key).Concat(stale)];
+        ImmutableArray<string> changed = ChangedFiles(masterdata, world.Files);
 
-        if (changed.Length > 0 || !Same(manifestPath, manifestBytes))
+        if (!changed.IsEmpty || !Same(manifestPath, manifestBytes))
         {
             changes.Delete(manifestPath);
 
@@ -153,9 +152,17 @@ public static class WorldBuilder
         changes.Complete();
 
         return new WorldBuild(
-            manifest, [.. changed.Order(StringComparer.Ordinal)],
+            manifest, changed,
             world.Source.Document.Professions.Length * WorldCompiler.BucketsPerProfession);
     }
+
+    /// <summary>폴더가 이 내용이 되려면 바뀌어야 하는 파일. 지울 것도 든다.</summary>
+    internal static ImmutableArray<string> ChangedFiles(string masterdata, ImmutableSortedDictionary<string, byte[]> files) =>
+    [
+        .. files.Where(f => !Same(Path.Combine(masterdata, f.Key), f.Value)).Select(f => f.Key)
+            .Concat(Existing(masterdata).Where(name => !files.ContainsKey(name)))
+            .Order(StringComparer.Ordinal),
+    ];
 
     private static IEnumerable<string> Existing(string directory) => Directory.Exists(directory)
         ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)

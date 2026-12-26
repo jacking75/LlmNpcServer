@@ -62,6 +62,7 @@ internal static class RunReport
         json.WriteNumber("seed", options.Seed);
         json.WriteNumber("npcs", host.Npcs);
         json.WriteNumber("timeScale", options.TimeScale);
+        json.WriteNumber("startHour", options.StartHour);
         json.WriteNumber("days", options.Days);
         json.WriteNumber("failRate", options.FailRate);
         json.WriteNumber("dropRate", options.DropRate);

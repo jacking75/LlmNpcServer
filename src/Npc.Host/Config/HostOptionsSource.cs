@@ -55,6 +55,7 @@ public static class HostOptionsSource
         new("--watch", false),
         new("--npcs", true),
         new("--time-scale", true),
+        new("--start-hour", true),
         new("--days", true),
         new("--tier", true),
         new("--no-llm", false),

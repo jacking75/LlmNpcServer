@@ -63,6 +63,14 @@ public sealed class WorldContext
     /// <summary>진행을 알리는 사람용 한 줄. <c>--json</c> 이면 표준오류로 간다.</summary>
     public void Say(string line) => (Cli.Json ? Error : Cli.Out).WriteLine(line);
 
+    /// <summary>인자가 틀렸다. 봉투를 내지 않는다 — 실행한 것이 없다.</summary>
+    public int BadUsage(string problem)
+    {
+        Error.WriteLine(problem);
+        Error.WriteLine($"사용법: npc world {Verb.Name} {Verb.Syntax}");
+        return Program.BadUsage;
+    }
+
     /// <summary>
     /// 끝낸다. 진단을 내고 종료 코드를 정한다 — 실패가 하나라도 있으면 1 이다.
     /// </summary>

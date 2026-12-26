@@ -67,6 +67,18 @@ if (args.Length > 0 && args[0] == SchemaCommand.Name)
     return SchemaCommand.Run(args[1..], Console.Out);
 }
 
+// npc 와 Studio 가 띄운 서버다. 출력을 UTF-8 로 읽어 가고, 표준입력을 붙들고 있다가 멈추라는 뜻으로 닫는다.
+bool supervised = Environment.GetEnvironmentVariable("NPCSERVER_SUPERVISED") == "1";
+
+if (supervised)
+{
+    // 한국어 Windows 의 파이프는 cp949 다. Console.OutputEncoding 을 바꾸지 않는다 — 콘솔 전체의 설정이라
+    // 띄운 쪽의 글자가 깨진다.
+    var utf8 = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true });
+    Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
+}
+
 // 설정은 세 겹이다 (A-04): CLI > 환경변수(NPC_*) > 설정 파일(npc.settings.json) > 기본값.
 // 배포 시스템이 ConfigMap·시크릿으로 넘길 길이 없으면 옵션 30개가 전부 손으로 친 명령줄이 된다.
 if (!HostOptions.TryParseLayered(args, env: null, out HostOptions options, out string? parseError))
@@ -118,6 +130,30 @@ Console.CancelKeyPress += (_, e) =>
     e.Cancel = true;
     lifetime.Cancel();
 };
+
+// 띄운 쪽이 강제로 죽어도 표준입력은 닫힌다. 그래서 주인 없는 서버가 포트를 잡고 남지 않는다.
+if (supervised)
+{
+    new Thread(() =>
+    {
+        Span<byte> ignored = stackalloc byte[16];
+        using Stream input = Console.OpenStandardInput();
+
+        while (input.Read(ignored) > 0)
+        {
+        }
+
+        try
+        {
+            lifetime.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 이미 끝나는 중이다.
+        }
+    })
+    { IsBackground = true, Name = "supervisor" }.Start();
+}
 
 // --days 기본값 1 은 실험용이다. 배속 60 이면 실시간 24분 뒤 exit 0 으로 조용히 사라진다 (A-02).
 if (options.Profile == HostProfile.Dev && !options.DaysSpecified && options.Days > 0)
@@ -890,6 +926,7 @@ internal sealed class NpcHost : IAsyncDisposable
             new RuntimeCoreOptions
             {
                 TimeScale = options.TimeScale,
+                InitialHour = options.StartHour,
                 Weights = weights,
                 ScanCap = options.ScanCap,
                 DynamicRoster = options.DynamicRoster,
