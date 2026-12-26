@@ -225,7 +225,7 @@ public sealed class LlmOptions
             throw new InvalidDataException($"{path} 에서 엔진을 하나도 읽지 못했다.");
         }
 
-        string localPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, LocalFileName);
+        string localPath = LocalPathFor(path);
         LlmLocalDto? local = File.Exists(localPath)
             ? JsonSerializer.Deserialize(File.ReadAllText(localPath), LlmJsonContext.Default.LlmLocalDto)
             : null;
@@ -252,6 +252,23 @@ public sealed class LlmOptions
                     StringComparer.OrdinalIgnoreCase),
             Engines = [.. engines.Select(e => e.ToOptions())],
         };
+    }
+
+    /// <summary>
+    /// 개인 설정의 자리. 설정 파일 바로 옆이고, 거기 없으면 <see cref="ConfigFolder"/> 의 위 폴더다.
+    /// v1 은 저장소 최상위에 두었다. 이 파일은 저장소에 없으므로 올려받을 때 같이 옮겨지지 않는다 —
+    /// 못 본 척하면 로컬로 돌려 둔 체인이 말없이 저장소의 외부 엔진으로 돌아간다.
+    /// </summary>
+    private static string LocalPathFor(string path)
+    {
+        string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        string beside = Path.Combine(folder, LocalFileName);
+
+        return !File.Exists(beside)
+            && string.Equals(Path.GetFileName(folder), ConfigFolder, StringComparison.OrdinalIgnoreCase)
+            && Path.GetDirectoryName(folder) is { } above
+                ? Path.Combine(above, LocalFileName)
+                : beside;
     }
 
     /// <summary>

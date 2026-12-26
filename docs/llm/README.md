@@ -35,7 +35,7 @@ Ollama의 OpenAI 호환 포트는 `11434`다. 로컬 모델의 속도와 품질�
 
 ## LM Studio와 다른 로컬 서버
 
-LM Studio의 OpenAI 호환 서버를 포트 `1234`에서 켠 뒤, 설치한 모델 ID를 `appsettings.Llm.local.json`에 설정한다. 이 파일은 `appsettings.Llm.json` 바로 옆에 둔다 — 저장소에서는 `config/`, 배포 zip에서는 최상위다. 저장소의 `llamacpp-qwen3-8b`는 같은 포트를 사용하는 시작 예제다. 로컬 덮어쓰기 파일은 gitignore되며 `engines` 항목을 ID로 교체하거나 추가하고 `preferred`·`chains`를 덮어쓴다. 키의 **값**을 JSON에 쓰지 않는다.
+LM Studio의 OpenAI 호환 서버를 포트 `1234`에서 켠 뒤, 설치한 모델 ID를 `appsettings.Llm.local.json`에 설정한다. 이 파일은 `appsettings.Llm.json` 바로 옆에 둔다 — 저장소에서는 `config/`, 배포 zip에서는 최상위다. v1처럼 저장소 최상위에 남아 있어도 `config/`에 없으면 그것을 읽는다. 저장소의 `llamacpp-qwen3-8b`는 같은 포트를 사용하는 시작 예제다. 로컬 덮어쓰기 파일은 gitignore되며 `engines` 항목을 ID로 교체하거나 추가하고 `preferred`·`chains`를 덮어쓴다. 키의 **값**을 JSON에 쓰지 않는다.
 
 ```json
 {

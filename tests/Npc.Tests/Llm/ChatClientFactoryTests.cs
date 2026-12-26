@@ -235,6 +235,31 @@ public sealed class ChatClientFactoryTests
     }
 
     /// <summary>
+    /// v1 은 개인 설정을 저장소 최상위에 두었다. 설정 파일이 <c>config/</c> 로 옮겨 간 뒤 그 파일을 말없이
+    /// 읽지 않아, 로컬로 돌려 둔 체인이 저장소의 외부 엔진으로 돌아갔다. 둘 다 있으면 바로 옆의 것이 이긴다.
+    /// </summary>
+    [Fact]
+    public void LocalConfiguration_LeftAtTheRootIsStillRead()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "npc-llm-root-" + Guid.NewGuid().ToString("N"));
+        string config = Path.Combine(root, LlmOptions.ConfigFolder);
+        Directory.CreateDirectory(config);
+        try
+        {
+            File.Copy(TestPaths.At(LlmOptions.ConfigFolder, LlmOptions.FileName), Path.Combine(config, LlmOptions.FileName));
+            File.WriteAllText(Path.Combine(root, LlmOptions.LocalFileName), """{ "chains": { "t2": ["llamacpp-gemma3-4b"] } }""");
+            Assert.Equal("llamacpp-gemma3-4b", Assert.Single(LlmOptions.LoadDefault(root).Chain("t2")).Id);
+
+            File.WriteAllText(Path.Combine(config, LlmOptions.LocalFileName), """{ "chains": { "t2": ["llamacpp-qwen3-8b"] } }""");
+            Assert.Equal("llamacpp-qwen3-8b", Assert.Single(LlmOptions.LoadDefault(root).Chain("t2")).Id);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>
     /// 제공사 우선순위가 설정에 있고, 그 순서대로 <b>키가 있는 첫 엔진</b>이 골라진다.
     ///
     /// 사용자 지시는 "Poe 를 우선" 이다. 그것을 회차마다 사람이 <c>--model</c> 로
