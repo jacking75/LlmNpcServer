@@ -407,7 +407,7 @@ public enum ProximityChange : byte { Enter = 0, Leave = 1 }</code></pre>
           <tr><td><code>NpcActionCompleted</code></td><td><code>Npc, Correlation, Code</code></td><td>플랜 스텝 전진</td></tr>
           <tr><td><code>NpcActionFailed</code></td><td><code>Npc, Correlation, Code</code>(FailReason)</td><td>폴백 또는 재계획 트리거</td></tr>
           <tr><td><code>NpcVitalsChanged</code></td><td><code>Npc, Hp, Stamina</code></td><td>월드 플래그 갱신 (<code>IsInjured</code>, <code>IsExhausted</code>)</td></tr>
-          <tr><td><code>NpcInventoryChanged</code></td><td><code>Npc, Item, Amount</code></td><td>월드 플래그 갱신 (<code>HasFood</code>, <code>InventoryFull</code>)</td></tr>
+          <tr><td><code>NpcInventoryChanged</code></td><td><code>Npc, Item, Amount</code></td><td>월드 플래그 갱신 (<code>HasFood</code>, <code>InventoryFull</code>). <strong>처음 가진 것은 보내지 않는다</strong> — 양쪽이 직업의 <code>initial_inventory</code> 로 시작한다고 본다. 게임서버가 다르게 주면 먹기 · 마시기가 <code>InsufficientResource</code> 로 실패한다</td></tr>
           <tr><td><code>PlayerProximity</code></td><td><code>Npc, Player, Amount</code>(거리 m), <code>Code</code>(Enter/Leave)</td><td><strong>인지 LOD 등급 결정의 입력</strong> + <code>PlayerNearby</code> 플래그</td></tr>
           <tr><td><code>PlayerInteracted</code></td><td><code>Npc, Player, Code</code></td><td>인터럽트 경로 → 즉시 재계획 큐 최고 점수</td></tr>
           <tr><td><code>CombatStarted</code> / <code>DamageTaken</code></td><td><code>Npc, OtherNpc, Amount</code></td><td>인터럽트 경로 (최우선). <code>ThreatNearby</code>·<code>InCombat</code> 설정</td></tr>
