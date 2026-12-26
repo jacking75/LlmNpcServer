@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -43,6 +45,30 @@ public static class WorldEnvelope
         }
 
         return root.ToJsonString(Json);
+    }
+
+    /// <summary>
+    /// 같은 JSON 을 ASCII 만으로 쓴다. ASCII 밖의 글자는 문자열 안에만 나오므로 <c>\uXXXX</c> 로 바꿔도 뜻이 같다.
+    /// </summary>
+    public static string ToAscii(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+
+        var sb = new StringBuilder(json.Length + 64);
+
+        foreach (char c in json)
+        {
+            if (c < 0x80)
+            {
+                sb.Append(c);
+            }
+            else
+            {
+                sb.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:x4}");
+            }
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>진단 한 건의 JSON. 줄 번호는 싣지 않는다 — 기계는 <c>pointer</c> 를 쓴다.</summary>

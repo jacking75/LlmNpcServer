@@ -34,6 +34,8 @@ public static class WorldCommand
     /// <summary>하위 명령 표. 사용법도 이 순서로 나온다.</summary>
     public static ImmutableArray<WorldVerb> Verbs { get; } =
     [
+        new("rename", "<폴더> <갈래> <옛 이름> <새 이름>", "번호를 지키면서 이름만 바꾼다", RenameVerb.Run, MinArguments: 4),
+        new("schema", "[--out <path>]", "world.json 의 JSON Schema", SchemaVerb.Run, MinArguments: 0, Options: ["--out"]),
         new("codes", "[--out <path>]", "진단 코드 사전", CodesVerb.Run, MinArguments: 0, Options: ["--out"]),
     ];
 

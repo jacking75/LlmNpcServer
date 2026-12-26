@@ -89,6 +89,10 @@ world_flags → items → actions → zones → pois → archetypes
 | 메트릭 | `src/Npc.Host/Metrics/NpcMeter.cs` |
 | 스냅샷·복구 | `src/Npc.Host/Persistence/` |
 | 편집 안전장치 | `src/Npc.MasterData/Authoring/` |
+| 세계 선언(v2)의 항목 | `src/Npc.WorldSpec/Spec/WorldShape.cs`(구조 · 스키마) → `WorldSpecDocument.cs` |
+| 세계 선언의 번호 | `src/Npc.WorldSpec/Locking/WorldLock.cs` · 이름 바꾸기 `WorldRename.cs` |
+| 세계 선언의 오류 | `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` (**힌트도 여기에**) |
+| `npc world` 하위 명령 | `tools/Npc.Cli/World/WorldCommand.cs` 의 표 한 줄 |
 
 ---
 
@@ -116,7 +120,7 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 500 --days 1 -
 | `masterdata/prompt/` 카탈로그 | **생성물**이다. `actions.json` 에서 만들어진다 |
 | `masterdata/npc_instances.json` | **생성물**이다. `tools/gen_npcs.cs` 가 만든다 |
 | `masterdata/poi_distances.bin` | **생성물**이다. `tools/gen_poi_distances.cs` 가 만든다 |
-| `docs/schema/*.json` · `docs/llm/VALIDATION.md` | **생성물**이다. `npc schema` · `npc hints --out` |
+| `docs/schema/*.json` · `docs/llm/VALIDATION.md` · `docs/v2/DIAGNOSTICS.md` | **생성물**이다. `npc schema` · `npc hints --out` · `npc world codes --out` (`world.schema.json` 은 `npc world schema --out`) |
 | `src/Npc.Wire/V1/**` | 와이어 v1 은 **동결**이다. 배포된 게임서버가 읽는다 |
 | `planstore/pinned/**` | **사람이 고친 플랜**이다. 지우면 검수 작업이 날아간다 |
 | `code`·`bit` 번호 | 재배치하면 프리베이크 플랜 2,880개가 통째로 깨진다 |

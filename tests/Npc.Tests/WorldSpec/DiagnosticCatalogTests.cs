@@ -104,6 +104,17 @@ public sealed partial class DiagnosticCatalogTests
         Assert.Contains("W602", error, StringComparison.Ordinal);
     }
 
+    /// <summary>한국어 Windows 의 파이프에서도 같은 값으로 읽힌다. cp949 로 나가면 UTF-8 로 읽는 쪽이 깨진다.</summary>
+    [Fact]
+    public void Ascii_EnvelopeCarriesTheSameValues()
+    {
+        string envelope = WorldEnvelope.Render("validate", ok: true, [], new JsonObject { ["name"] = "마을 — 🙂 \"인용\"" });
+        string ascii = WorldEnvelope.ToAscii(envelope);
+
+        Assert.All(ascii, c => Assert.True(c < 0x80));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(envelope), JsonNode.Parse(ascii)));
+    }
+
     [Theory]
     [InlineData("world")]
     [InlineData("world", "no-such-verb")]

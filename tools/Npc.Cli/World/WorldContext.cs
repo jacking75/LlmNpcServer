@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text;
 using System.Text.Json.Nodes;
 using Npc.WorldSpec;
 using Npc.WorldSpec.Diagnostics;
@@ -79,7 +80,8 @@ public sealed class WorldContext
 
         if (Cli.Json)
         {
-            Cli.Out.WriteLine(WorldEnvelope.Render(Verb.Name, succeeded, Diagnostics.Items, payload));
+            string envelope = WorldEnvelope.Render(Verb.Name, succeeded, Diagnostics.Items, payload);
+            Cli.Out.WriteLine(IsUnicode(Cli.Out.Encoding) ? envelope : WorldEnvelope.ToAscii(envelope));
         }
         else if (text is not null)
         {
@@ -88,4 +90,10 @@ public sealed class WorldContext
 
         return succeeded ? Program.Ok : Program.Failed;
     }
+
+    /// <summary>
+    /// 한국어 Windows 의 파이프는 cp949 다. 그대로 쓰면 JSON 을 읽는 쪽(UTF-8)이 깨진 글자를 받는다.
+    /// </summary>
+    private static bool IsUnicode(Encoding encoding) =>
+        encoding.CodePage is 65001 or 1200 or 1201 or 12000;
 }

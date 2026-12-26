@@ -33,7 +33,7 @@
 **M1 — 단순 CLI + WorldSpec, 지켜야 할 기존 기능 (P0)** · [상세](#m1)
 
 - [ ] V2-101: `npc demo` 한 명령, self-contained packages에서 no-LLM 기본 데모.
-- [ ] V2-102: WorldSpec의 versioned JSON schema 및 normalize, 기본 preset village. 단일 원천과 안정 ID lock. (결정 D1: 원천은 JSON 하나다. 원문의 '사용자 YAML parser' 는 만들지 않는다. 스키마는 세계가 정의하는 상태·액션 절을 포함한다 — D2 · D11)
+- [x] V2-102: WorldSpec의 versioned JSON schema 및 normalize, 기본 preset village. 단일 원천과 안정 ID lock. (결정 D1: 원천은 JSON 하나다. 원문의 '사용자 YAML parser' 는 만들지 않는다. 스키마는 세계가 정의하는 상태·액션 절을 포함한다 — D2 · D11) — **완료 2026-12-26 14:39 KST** · `src/Npc.WorldSpec/Spec/`(구조 규칙 하나에서 검사와 `docs/schema/world.schema.json` 이 나온다) · `src/Npc.WorldSpec/Locking/`(잠금 · `npc world rename`) · `samples/worlds/village/world.json` · `tests/Npc.Tests/WorldSpec/{WorldSpecReader,WorldLock}Tests.cs`. 번호 구멍 확인 결과는 §5.4. 생성물의 바이트 동일은 V2-103 의 시험이 건다
 - [ ] V2-103: 기존 masterdata compiler mapping → 기존 validator/loader/derived generation/폴백 manifest. 임시 출력, atomic commit, unsupported feature/제약 오류. (보충: 내장 별칭 레지스트리와 파생물 생성기의 라이브러리화를 포함한다 — §2.2·§5.3)
 - [ ] V2-104: `world init/validate/build/run/diff/inspect`와 JSON/exit code, 기존 v1 CLI 호환.
 - [ ] V2-105: 기존 v1 세계 import/compare, 재생성 반복 및 원본 파일 보존.
@@ -771,7 +771,7 @@ MyVillage/
 |---|---|---|
 | `world.seed` | `npc_instances.json` 의 `seed`, 격리 실행의 `--seed` | 같은 원천·잠금·seed 면 같은 생성물 |
 | `world.time` | 실행 인자(`--time-scale`)와 시작 시각 | 시간대 경계는 `context_buckets.json` 의 6구간으로 고정이다 |
-| `regions[]` | `zones.json` (`id` · `code` · `adjacent` · `capacity`) | 인접은 대칭이고 그래프는 연결이어야 한다 (V11). 인접을 선언에서 받을지 장소 좌표에서 유도할지는 V2-102 에서 정한다 |
+| `regions[]` | `zones.json` (`id` · `code` · `adjacent` · `capacity`) | 인접은 대칭이고 그래프는 연결이어야 한다 (V11). 인접은 선언(`regions[].adjacent`)에서 받는다 — 좌표로 유도하면 장소 하나를 옮겼을 때 길이 저절로 생기거나 없어진다. 한쪽에만 적어도 양쪽에 적용한다 |
 | `regions[].places[]` | `pois.json` (`type` · `subtype` · `pos` · `capacity` · `open_hours` · `grants`) → `poi_distances.bin` | `kind` 는 별칭 레지스트리로만 풀린다. POI 역할 10종과 위치 계열 코어 플래그는 고정이다 (§2.2). 장소가 세계 정의 상태를 세울 수는 있다. 정원은 V10 |
 | `states[]` (결정 D2) | 그 세계 `world_flags.json` 의 세계 정의 플래그 | 코어 25개와 이름·bit 가 겹치면 실패. 한도 39개. **아이템이나 장소가 세우지 않는 상태는 실행에서 서지 않으므로** 빌드에서 실패시킨다 |
 | `items[]` | `items.json` 의 `items` (`code` · `category` · `grants` · `stack`) | `grants` 는 코어 플래그나 세계가 정의한 상태를 가리킨다. 없는 이름은 참조 오류다 |
@@ -817,7 +817,10 @@ MyVillage/
 - 시각을 적지 않는다. `derived.lock.json` 과 같은 이유다 — 같은 입력이면 같은 파일이어야 diff 로 검토할 수 있다.
 - 직업 번호는 0 부터, 나머지는 1 부터다. v1 의 버킷 키 인덱스가 직업 번호를 0 기준으로 쓴다.
 - 상태의 bit 는 코어 25개와 preset 이 쓰는 자리를 피해 예약 구간부터 채운다 (`CodeAllocator` 의 지금 규칙이다). 코어 플래그는 잠금에 적지 않는다 — 빌드가 정한다. 액션 번호는 내장 액션 뒤에 붙는다.
-- **확인이 필요한 것.** 직업을 지워 번호에 구멍이 났을 때 v1 검증기와 버킷 키 공간이 이를 받아들이는지 확인하지 않았다. 받아들이지 않으면 지운 직업을 인구 0 의 비활성 항목으로 남겨야 한다. V2-102 가 이것부터 확인한다.
+- **번호에 구멍이 났을 때 (V2-102 에서 최소 세계로 돌려 본 결과).**
+  - 직업: 받지 못한다. 직업 0·1·2 에서 1 을 빼면 로더가 `PlanTable` 에서 `IndexOutOfRangeException` 으로 죽는다. 폴백 표와 버킷 키 공간이 직업 **수**로 크기를 잡기 때문이다. 그래서 지운 직업은 **인구 0 의 비활성 항목으로 생성물에 남긴다.** 버킷 72개가 자리만 차지한다.
+  - 장소: 통과하지만 **조용히 틀린다.** 12곳에서 7번을 빼면 검증은 통과하는데 거리표의 첨자가 "code − 1" 이라 8번부터 한 칸씩 어긋나고 12번은 어디서든 무한대가 된다. 거리표의 크기를 장소 수가 아니라 **가장 큰 번호**로 잡게 고친다 (V2-103). 번호가 이어져 있으면 결과가 지금과 바이트까지 같다.
+  - 아이템·구역: 받는다. 배열을 가장 큰 번호로 잡는다. 행동도 같다 — `ActionCatalog.MaxCode`.
 - 잠금은 커밋 대상이다. 잃으면 번호가 다시 배정되고 고정 플랜(`planstore/pinned/`)이 어긋난다.
 
 ### 5.5 진단 코드와 기계 출력 규약 (보충 · 제안)
@@ -1298,6 +1301,6 @@ npc world replay reports/day-cycle/events.jsonl
 - [publish.ps1](../tools/publish.ps1), [중앙 패키지 버전](../src/Directory.Packages.props) — 배포물 구성과 현재 외부 의존 (§12 · D1 · D8)
 - 도입성 보강 계획(`ADOPTION_PLAN.md`, 삭제됨 — 기준 커밋에 남아 있다) — 상단 태스크 목록·의존 표·결정 표의 형식을 여기서 따랐다
 
-대조하지 **않은** 것도 적는다. 직업 번호에 구멍이 났을 때의 검증기 동작(§5.4), `Npc.Studio` 의 `Live.razor` 가 실제로 무엇을 그리는지(§8 표는 파일 이름만 옮겼다), `docs/reference_metrics.html` §14 의 미측정 목록 전문은 읽지 않았다. 결정 반영 때 더한 것 중에는 사용자 정의 액션이 게임 대역과 4단 검증을 데이터만으로 통과하는지(V2-115), 정적 플래그 표를 세계별 표로 옮겼을 때 예제 마을의 해시가 실제로 같게 나오는지(V2-114)를 돌려 보지 않았다 — 둘 다 그 태스크의 첫 일이다. 이 문서의 v2 경로·이름·코드 구간·JSON 형태는 전부 제안이고 실측값은 하나도 새로 만들지 않았다.
+대조하지 **않은** 것도 적는다. `Npc.Studio` 의 `Live.razor` 가 실제로 무엇을 그리는지(§8 표는 파일 이름만 옮겼다), `docs/reference_metrics.html` §14 의 미측정 목록 전문은 읽지 않았다. 결정 반영 때 더한 것 중에는 사용자 정의 액션이 게임 대역과 4단 검증을 데이터만으로 통과하는지(V2-115), 정적 플래그 표를 세계별 표로 옮겼을 때 예제 마을의 해시가 실제로 같게 나오는지(V2-114)를 돌려 보지 않았다 — 둘 다 그 태스크의 첫 일이다. 이 문서의 v2 경로·이름·코드 구간·JSON 형태는 전부 제안이고 실측값은 하나도 새로 만들지 않았다.
 
 이 문서는 위 실제 코드/문서에서 확인된 v1 사실과 v2 신규 제안을 구분한다. 코드·API·테스트·문서의 같은 버전에서 확인된 증거만 완료로 기록한다.

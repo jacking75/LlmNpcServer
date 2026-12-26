@@ -14,4 +14,9 @@
     <EmbeddedResource Include="..\..\docs\v2\CONCEPTS.md" LogicalName="Npc.WorldSpec.concepts.md" />
   </ItemGroup>
 
+  <!-- 내장 preset. 사본을 두지 않는다 — samples/worlds/<이름>/world.json 이 원천이다. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\samples\worlds\village\world.json" LogicalName="Npc.WorldSpec.presets.village.world.json" />
+  </ItemGroup>
+
 </Project>

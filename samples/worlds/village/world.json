@@ -1,0 +1,194 @@
+{
+  "$schema": "./world.schema.json",
+  "schemaVersion": 2,
+  "world": {
+    "id": "village",
+    "seed": 42,
+    "time": { "initialHour": 7, "scale": 60 }
+  },
+  "regions": [
+    {
+      "id": "village",
+      "name": "마을",
+      "capacity": 60,
+      "adjacent": ["farmland"],
+      "places": [
+        { "id": "house_01", "kind": "home", "type": "house", "x": -20, "z": 45, "capacity": 8 },
+        { "id": "house_02", "kind": "home", "type": "house", "x": 0, "z": 50, "capacity": 8 },
+        { "id": "house_03", "kind": "home", "type": "house", "x": 20, "z": 48, "capacity": 8 },
+        { "id": "house_04", "kind": "home", "type": "house", "x": -45, "z": -35, "capacity": 8 },
+        { "id": "house_05", "kind": "home", "type": "house", "x": 55, "z": -30, "capacity": 8 },
+        { "id": "market", "name": "장터", "kind": "market", "x": 0, "z": 0, "capacity": 60 },
+        { "id": "smithy", "name": "대장간", "kind": "workplace", "x": 40, "z": 20, "capacity": 6 },
+        { "id": "bakery", "name": "빵집", "kind": "workplace", "x": -35, "z": 20, "capacity": 8 },
+        { "id": "warehouse", "name": "상인 창고", "kind": "workplace", "x": 15, "z": -12, "capacity": 10 },
+        { "id": "guardhouse", "name": "초소", "kind": "workplace", "x": 80, "z": 12, "capacity": 12 },
+        { "id": "tavern", "name": "주점", "kind": "tavern", "x": 25, "z": -28, "capacity": 40 },
+        { "id": "temple", "name": "사원", "kind": "temple", "x": -60, "z": -10, "capacity": 30 },
+        { "id": "gate", "name": "성문", "kind": "gate", "x": 95, "z": 0, "capacity": 20 }
+      ]
+    },
+    {
+      "id": "farmland",
+      "name": "들녘",
+      "capacity": 30,
+      "places": [
+        { "id": "farmhouse_01", "kind": "home", "type": "farmhouse", "x": -170, "z": 30, "capacity": 12 },
+        { "id": "farmhouse_02", "kind": "home", "type": "farmhouse", "x": -190, "z": -25, "capacity": 12 },
+        { "id": "wheat_field", "name": "밀밭", "kind": "field", "type": "farm", "x": -210, "z": 40, "capacity": 14, "resources": ["wheat"] },
+        { "id": "south_field", "name": "남쪽 밭", "kind": "field", "type": "farm", "x": -230, "z": -40, "capacity": 14, "resources": ["wheat"] }
+      ]
+    }
+  ],
+  "items": [
+    { "id": "seed", "name": "씨앗", "category": "raw", "stackLimit": 99 },
+    { "id": "wheat", "name": "밀", "category": "raw", "stackLimit": 99 },
+    { "id": "bread", "name": "빵", "category": "food", "stackLimit": 20 },
+    { "id": "iron_ore", "name": "철광석", "category": "raw", "stackLimit": 50 },
+    { "id": "horseshoe", "name": "편자", "category": "product", "stackLimit": 20 },
+    { "id": "parcel", "name": "짐 꾸러미", "category": "product", "stackLimit": 20 },
+    { "id": "water", "name": "물", "category": "drink", "stackLimit": 10 },
+    { "id": "coin", "name": "동전", "category": "currency", "stackLimit": 9999 },
+    { "id": "hoe", "name": "괭이", "category": "tool", "stackLimit": 1 },
+    { "id": "smith_hammer", "name": "망치", "category": "tool", "stackLimit": 1 },
+    { "id": "bread_peel", "name": "빵삽", "category": "tool", "stackLimit": 1 },
+    { "id": "merchant_scale", "name": "저울", "category": "tool", "stackLimit": 1 },
+    { "id": "guard_spear", "name": "창", "category": "weapon", "stackLimit": 1 }
+  ],
+  "recipes": [
+    { "id": "grow_wheat", "inputs": { "seed": 1 }, "outputs": { "wheat": 2 }, "gameMinutes": 45 },
+    { "id": "bake_bread", "inputs": { "wheat": 2 }, "outputs": { "bread": 3 }, "gameMinutes": 30 },
+    { "id": "forge_horseshoe", "inputs": { "iron_ore": 1 }, "outputs": { "horseshoe": 2 }, "gameMinutes": 45 },
+    { "id": "pack_parcel", "inputs": { "bread": 2, "horseshoe": 1 }, "outputs": { "parcel": 1 }, "gameMinutes": 60 }
+  ],
+  "professions": [
+    {
+      "id": "farmer",
+      "name": "농부",
+      "desc": "밀을 기르고 장에 내다 판다. 해가 뜨면 들에 나가고 해가 지면 돌아온다.",
+      "count": 24,
+      "home": "farmhouse",
+      "workplace": "farm",
+      "goals": ["tend_fields", "sell_wheat", "rest"],
+      "recipes": ["grow_wheat"],
+      "allowedActions": ["move", "farm", "gather", "trade", "gossip", "eat", "drink", "rest", "sleep", "wait", "wander", "observe", "emote", "flee", "call_for_help"],
+      "traits": { "diligence": 80, "sociability": 50, "courage": 35, "greed": 40 },
+      "inventory": { "hoe": 1, "seed": 20, "bread": 2, "water": 1, "coin": 10 },
+      "fallback": [
+        "go_work",
+        { "action": "farm", "args": { "crop": "wheat", "count": 7 } },
+        { "action": "rest", "args": { "duration_s": 3600 } },
+        { "action": "farm", "args": { "crop": "wheat", "count": 5 } },
+        "go_market",
+        { "action": "trade", "args": { "item": "wheat", "amount": 5 } },
+        "go_tavern",
+        { "action": "gossip", "args": { "npc": "nearest:merchant", "topic": "trade" } },
+        "go_home",
+        "sleep"
+      ]
+    },
+    {
+      "id": "blacksmith",
+      "name": "대장장이",
+      "desc": "편자를 두드려 만든다. 점심에는 장터에서 빵을 사 먹고 저녁까지 화덕을 지킨다.",
+      "count": 6,
+      "home": "house",
+      "workplace": "smithy",
+      "goals": ["fulfill_orders", "restock", "rest"],
+      "recipes": ["forge_horseshoe"],
+      "allowedActions": ["move", "work", "craft", "repair", "trade", "gossip", "eat", "drink", "rest", "sleep", "wait", "wander", "observe", "emote", "retreat", "call_for_help"],
+      "traits": { "diligence": 75, "sociability": 40, "courage": 60, "greed": 50 },
+      "inventory": { "smith_hammer": 1, "iron_ore": 10, "bread": 1, "water": 1, "coin": 20 },
+      "fallback": [
+        "go_work",
+        { "action": "work", "args": { "count": 6 } },
+        "go_market",
+        { "action": "trade", "args": { "item": "bread", "amount": 1 } },
+        "eat",
+        "go_work",
+        { "action": "work", "args": { "count": 7 } },
+        "go_home",
+        { "action": "rest", "args": { "duration_s": 3600 } },
+        "sleep"
+      ]
+    },
+    {
+      "id": "baker",
+      "name": "제빵사",
+      "desc": "밀로 빵을 굽는다. 아침에 구운 것을 장터에 내고 오후에 다시 굽는다. 하루 끝에는 사원에 들른다.",
+      "count": 8,
+      "home": "house",
+      "workplace": "bakery",
+      "goals": ["bake_bread", "supply_market", "rest"],
+      "recipes": ["bake_bread"],
+      "allowedActions": ["move", "work", "craft", "trade", "gossip", "eat", "drink", "pray", "rest", "sleep", "wait", "wander", "observe", "emote", "flee", "call_for_help"],
+      "traits": { "diligence": 85, "sociability": 60, "courage": 30, "greed": 35 },
+      "inventory": { "bread_peel": 1, "wheat": 20, "bread": 2, "water": 1, "coin": 15 },
+      "fallback": [
+        "go_work",
+        { "action": "work", "args": { "count": 10 } },
+        "go_market",
+        { "action": "trade", "args": { "item": "bread", "amount": 10 } },
+        "go_work",
+        { "action": "work", "args": { "count": 8 } },
+        "go_temple",
+        { "action": "pray", "args": { "duration_s": 1800 } },
+        "go_home",
+        "sleep"
+      ]
+    },
+    {
+      "id": "merchant",
+      "name": "상인",
+      "desc": "창고에서 짐을 꾸려 장터에서 판다. 저녁에는 주점에서 소문을 모은다.",
+      "count": 10,
+      "home": "house",
+      "workplace": "warehouse",
+      "goals": ["sell_goods", "gather_rumors", "rest"],
+      "recipes": ["pack_parcel"],
+      "allowedActions": ["move", "work", "craft", "trade", "talk", "gossip", "eat", "drink", "rest", "sleep", "wait", "wander", "observe", "emote", "flee", "call_for_help"],
+      "traits": { "diligence": 60, "sociability": 80, "courage": 30, "greed": 75 },
+      "inventory": { "merchant_scale": 1, "bread": 6, "horseshoe": 3, "water": 1, "coin": 60 },
+      "fallback": [
+        "go_work",
+        { "action": "work", "args": { "count": 4 } },
+        "go_market",
+        { "action": "trade", "args": { "item": "parcel", "amount": 4 } },
+        { "action": "observe", "args": { "target": "nearest:farmer", "duration_s": 3600 } },
+        { "action": "trade", "args": { "item": "bread", "amount": 6 } },
+        "go_tavern",
+        { "action": "gossip", "args": { "npc": "nearest:blacksmith", "topic": "rumor" } },
+        "go_home",
+        "sleep"
+      ]
+    },
+    {
+      "id": "guard",
+      "name": "위병",
+      "desc": "성문을 지키고 장터를 둘러본다. 위협이 보이면 물러서지 않는다.",
+      "count": 12,
+      "home": "house",
+      "workplace": "guardhouse",
+      "goals": ["watch_gate", "patrol_market", "rest"],
+      "allowedActions": ["move", "guard", "patrol", "observe", "talk", "eat", "drink", "rest", "sleep", "wait", "wander", "emote", "attack", "defend", "retreat"],
+      "dutyHours": ["Morning", "Noon", "Afternoon", "Evening"],
+      "traits": { "diligence": 70, "sociability": 45, "courage": 80, "greed": 30 },
+      "combatCapable": true,
+      "inventory": { "guard_spear": 1, "bread": 2, "water": 1, "coin": 10 },
+      "fallback": [
+        "go_gate",
+        { "action": "guard", "args": { "poi": "$gate", "duration_s": 7200 } },
+        { "action": "guard", "args": { "poi": "$gate", "duration_s": 7200 } },
+        "go_market",
+        { "action": "observe", "args": { "target": "nearest:merchant", "duration_s": 3600 } },
+        "go_gate",
+        { "action": "guard", "args": { "poi": "$gate", "duration_s": 7200 } },
+        { "action": "guard", "args": { "poi": "$gate", "duration_s": 7200 } },
+        "go_home",
+        "sleep"
+      ]
+    }
+  ],
+  "simulation": { "economy": false, "social": false, "history": false },
+  "llm": { "profile": "none" }
+}
