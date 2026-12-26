@@ -85,7 +85,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 ## 5. 실행 주체 (결정 D4)
 
-`npc` 와 Studio 는 틱 루프를 돌리지 않고 `npc-server` 프로세스를 띄운다. 찾는 순서는 `--server <경로>` → 환경변수 `NPC_SERVER` → 실행 파일 기준 `../host/npc-server` → 저장소 빌드 산출물(`src/Npc.Host/bin/…`)이다. 못 찾으면 찾아본 자리를 전부 말한다.
+`npc` 와 Studio 는 틱 루프를 돌리지 않고 `npc-server` 프로세스를 띄운다. 찾는 순서는 `--server <경로>` → 환경변수 `NPC_SERVER` → 실행 파일 기준 `../host/npc-server` → 저장소 빌드 산출물(`src/Npc.Host/bin/…`)이다. 못 찾으면 찾아본 자리를 전부 말한다. `world conformance` 가 띄우는 `npc-conformance` 도 옆 폴더와 저장소 산출물에서 같은 식으로 찾는다.
 
 띄울 때 환경변수 `NPCSERVER_SUPERVISED=1` 을 준다. 그러면 서버는 출력을 UTF-8 로 내고, **표준입력이 닫히면 드레인하고 끝난다.** 콘솔이 없는 곳에서는 Ctrl+C 가 자식에게 가지 않고, 띄운 쪽이 강제로 죽으면 주인 없는 서버가 포트를 잡고 남기 때문이다. `server.json` 은 강제 종료 뒤에 남을 수 있으므로 읽는 쪽은 `/status` 로 물어 콘텐츠 해시가 이 세계의 것인지 본다.
 

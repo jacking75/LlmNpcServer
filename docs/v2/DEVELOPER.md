@@ -52,4 +52,7 @@ npc world conformance MyVillage                                   # npc-server �
 | Python 3.10+ | `npc.read_commands()` | `npc.submit(reply.succeeded(command, position))` | `npc.publish_tick(tick)` | [sdk/python](../../sdk/python/README.md) |
 | C++17 | `npc.read_commands()` | `npc.submit(npc::reply::succeeded(command, position))` | `npc.publish_tick(tick)` | [sdk/cpp](../../sdk/cpp/README.md) |
 
+근접·전투·거절·재시작을 전부 다루는 예제는 [samples/sidecar_python](../../samples/sidecar_python/README.md) 이다.
+게임이 무엇을 정하고 NPC 서버가 무엇을 정하는지 표로 나눠 두었다.
+
 두 SDK 는 스레드를 만들지 않는다. 소켓을 두 함수 안에서 돌보므로 **3초 넘게 부르지 않으면 끊긴다.** 무거운 일은 게임의 다른 스레드로 보낸다.

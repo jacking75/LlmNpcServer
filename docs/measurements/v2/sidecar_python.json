@@ -1,0 +1,220 @@
+{
+  "schema": "sidecar-python-scenarios/1",
+  "npcs": 40,
+  "timeScale": 60,
+  "ok": true,
+  "scenarios": [
+    {
+      "scenario": "normal",
+      "ok": true,
+      "checks": [
+        {
+          "check": "두 서버가 같은 NPC 를 안다",
+          "ok": true,
+          "seen": "40명"
+        },
+        {
+          "check": "이벤트 번호에 빈 곳이 없다",
+          "ok": true,
+          "seen": 0
+        },
+        {
+          "check": "버린 명령이 없다",
+          "ok": true,
+          "seen": 0
+        },
+        {
+          "check": "명령이 성공한다",
+          "ok": true,
+          "seen": 146
+        },
+        {
+          "check": "SDK 경고가 없다",
+          "ok": true,
+          "seen": []
+        },
+        {
+          "check": "근접과 전투가 행동을 바꾼다",
+          "ok": true,
+          "seen": {
+            "CombatStarted": 2
+          }
+        }
+      ],
+      "game": {
+        "거절 INSUFFICIENT_RESOURCE": 8,
+        "거절 INTERRUPTED": 10,
+        "성공": 146
+      },
+      "link": {
+        "commandsEnqueued": 186,
+        "commandsFlushed": 186,
+        "commandsDropped": 0,
+        "pendingCommands": 0,
+        "eventsDrained": 1219,
+        "eventGaps": 0,
+        "eventBacklogs": 0,
+        "state": "Connected"
+      }
+    },
+    {
+      "scenario": "timeout",
+      "ok": true,
+      "checks": [
+        {
+          "check": "이벤트 번호에 빈 곳이 없다",
+          "ok": true,
+          "seen": 0
+        },
+        {
+          "check": "답이 없으면 NPC 서버가 시간 초과로 끝낸다",
+          "ok": true,
+          "seen": 34
+        },
+        {
+          "check": "시간 초과를 겪은 NPC 가 다음 결정을 한다",
+          "ok": true,
+          "seen": "24/24명"
+        }
+      ],
+      "game": {
+        "거절 INSUFFICIENT_RESOURCE": 6,
+        "거절 INTERRUPTED": 7,
+        "거절 TARGET_GONE": 1,
+        "답하지 않음": 44,
+        "성공": 194
+      },
+      "silent": 44
+    },
+    {
+      "scenario": "reconnect",
+      "ok": true,
+      "checks": [
+        {
+          "check": "끊긴 것을 안다",
+          "ok": true,
+          "seen": false
+        },
+        {
+          "check": "다시 뜬 NPC 서버가 이어받는다",
+          "ok": true,
+          "seen": 0
+        },
+        {
+          "check": "위치가 같다 (NPC 서버 재시작 뒤)",
+          "ok": true,
+          "seen": 0.0
+        },
+        {
+          "check": "저장한 자리에서 이어 간다",
+          "ok": true,
+          "seen": 0.0
+        },
+        {
+          "check": "위치가 같다 (게임서버 재시작 뒤)",
+          "ok": true,
+          "seen": 0.0
+        }
+      ],
+      "game": {
+        "거절 INSUFFICIENT_RESOURCE": 3,
+        "거절 INTERRUPTED": 1,
+        "성공": 41
+      },
+      "eventGapsAfterGameRestart": 1
+    },
+    {
+      "scenario": "authority",
+      "ok": true,
+      "checks": [
+        {
+          "check": "게임이 옮긴 위치를 NPC 서버가 따른다",
+          "ok": true,
+          "seen": 0.0
+        },
+        {
+          "check": "닫힌 곳에 들어간 NPC 가 없다",
+          "ok": true,
+          "seen": []
+        },
+        {
+          "check": "거절한 이유가 그대로 전해진다",
+          "ok": true,
+          "seen": 8
+        }
+      ],
+      "game": {
+        "거절 INSUFFICIENT_RESOURCE": 8,
+        "거절 INTERRUPTED": 13,
+        "거절 UNREACHABLE": 8,
+        "성공": 151
+      },
+      "closed": [
+        "bakery_001_05",
+        "market_stall_002_03",
+        "mine_007_10",
+        "smithy_001_02",
+        "tailor_shop_001_05",
+        "tannery_002_05"
+      ]
+    },
+    {
+      "scenario": "contract",
+      "ok": true,
+      "checks": [
+        {
+          "check": "이 게임은 규약을 지킨다",
+          "ok": true,
+          "seen": {
+            "C1.handshake": "pass",
+            "C2.ticksync": "pass",
+            "C3.sequence": "pass",
+            "C4.proximity": "pass",
+            "C5.combat": "pass",
+            "C6.response": "pass",
+            "C7.throughput": "pass"
+          }
+        },
+        {
+          "check": "어긴 게임을 잡는다 (proximity)",
+          "ok": true,
+          "seen": {
+            "C1.handshake": "pass",
+            "C2.ticksync": "pass",
+            "C3.sequence": "pass",
+            "C4.proximity": "fail",
+            "C5.combat": "notchecked",
+            "C6.response": "pass",
+            "C7.throughput": "pass"
+          }
+        },
+        {
+          "check": "어긴 게임을 잡는다 (combat)",
+          "ok": true,
+          "seen": {
+            "C1.handshake": "pass",
+            "C2.ticksync": "pass",
+            "C3.sequence": "pass",
+            "C4.proximity": "notchecked",
+            "C5.combat": "fail",
+            "C6.response": "pass",
+            "C7.throughput": "pass"
+          }
+        },
+        {
+          "check": "어긴 게임을 잡는다 (answers)",
+          "ok": true,
+          "seen": {
+            "C1.handshake": "pass",
+            "C2.ticksync": "pass",
+            "C3.sequence": "pass",
+            "C4.proximity": "notchecked",
+            "C5.combat": "notchecked",
+            "C6.response": "fail",
+            "C7.throughput": "pass"
+          }
+        }
+      ]
+    }
+  ]
+}

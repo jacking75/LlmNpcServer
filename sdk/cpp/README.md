@@ -19,7 +19,7 @@ npc.publish_tick(tick);                                        // 사건을 다 
 
 `include/` 를 포함 경로에 넣으면 끝이다. CMake 면 `add_subdirectory(sdk/cpp)` 뒤에 `npc::sidecar` 를 링크한다.
 Windows 에서는 `ws2_32` 가 필요하고, `sidecar.hpp` 를 `windows.h` 보다 먼저 포함한다.
-번들은 `npc export link-bundle --npcs 100 --out bundle.json` 이 만든다. NPC 수·존·샤드와 배속은 NPC 서버와 같아야 한다.
+번들은 `npc world export-link <세계 폴더>` 가 만든다. NPC 서버의 설정도 같이 만들어 NPC 수·존·배속이 어긋나지 않는다.
 
 ## 지킬 것
 

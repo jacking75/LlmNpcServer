@@ -19,7 +19,9 @@ while True:
 ```
 
 설치하지 않고 `sdk/python` 을 `PYTHONPATH` 에 넣어도 되고, `pip install ./sdk/python` 으로 넣어도 된다.
-번들은 `npc export link-bundle --npcs 100 --out bundle.json` 이 만든다. NPC 수·존·샤드와 배속은 NPC 서버와 같아야 한다.
+번들은 `npc world export-link <세계 폴더>` 가 만든다. NPC 서버의 설정도 같이 만들어 NPC 수·존·배속이 어긋나지 않는다.
+
+근접·전투·거절·재시작까지 다루는 예제는 [samples/sidecar_python](../../samples/sidecar_python/README.md) 이다.
 
 ## 지킬 것
 
