@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    게임 프로세스 안에서 NPC 를 돌리는 가장 작은 예제. 별도 서버도 네트워크도 LLM 도 없다.
+
+    저장소 안에서는 소스를, 저장소 밖(배포 zip 이나 자기 프로젝트)에서는 Npc.Sdk 패키지를 참조한다.
+    자기 게임에 옮길 때 필요한 것은 아래 PackageReference 한 줄이다. 버전은 배포 zip 의 Directory.Packages.props 가 정한다.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>EmbeddedGame</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NpcSdkSource>$(MSBuildThisFileDirectory)..\..\src\Npc.Sdk\Npc.Sdk.csproj</NpcSdkSource>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(NpcSdkSource)')">
+    <ProjectReference Include="$(NpcSdkSource)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="!Exists('$(NpcSdkSource)')">
+    <PackageReference Include="Npc.Sdk" />
+  </ItemGroup>
+
+  <!-- 세계는 실행 파일 옆의 world/ 로 간다. 정의는 최소 월드를 쓰고, 정오 계획 둘만 이 예제가 더한다. -->
+  <ItemGroup>
+    <Content Include="..\worlds\minimal\**\*" Exclude="..\worlds\minimal\README.md"
+             Link="world\masterdata\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="world\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Npc.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -54,6 +54,7 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 100 --time-sca
 | 담당 | 시작 명령 또는 예제 | 다음 문서 |
 |---|---|---|
 | 콘텐츠 | `dotnet run --project tools/Npc.Cli -- init <새 폴더>` | [Studio 설명서](docs/npc_studio_manual.html), [마스터데이터](docs/reference_masterdata.html) |
+| C# 게임 (서버 없이) | `dotnet run -c Release --project samples/embedded_game` | [게임 안에서 NPC 돌리기](samples/embedded_game/README.md) |
 | 게임 서버 | `npc export link-bundle --npcs 300 --out bundle.json` | [파이썬 게임 서버](samples/python_gs/README.md), [연동 계약](docs/reference_link.html) |
 | LLM | OpenAI 키·Ollama·LM Studio 중 하나 선택 | [엔진 연결](docs/llm/README.md), [시크릿](docs/security/secrets.md) |
 | 운영 | `deploy/compose.yaml` 또는 `deploy/k8s/` | [도입 가이드](docs/ADOPTION.md), [관측·한계](docs/reference_metrics.html) |

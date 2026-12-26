@@ -86,6 +86,7 @@ world_flags → items → actions → zones → pois → archetypes
 | 링크·와이어 | `src/Npc.Gateway/TcpGameServerLink.cs` · `src/Npc.Wire/` |
 | 기동 조립 | 로스터·런타임·플랜 스토어는 `src/Npc.Hosting/` (SDK 와 공용), 링크·티어·경보·웹은 `src/Npc.Host/Program.cs` |
 | C# SDK (게임이 부르는 API) | `src/Npc.Sdk/NpcWorld.cs` · `WorldCatalog.cs` · `WorldOptions.cs`, 세션은 `src/Npc.Hosting/InProcessSession.cs`, 세계 폴더 찾기는 `src/Npc.Hosting/WorldSource.cs` |
+| Embedded 샘플 게임 | `samples/embedded_game/NpcBridge.cs` (붙이는 자리) · `Village.cs` (게임 규칙) |
 | 옵션 추가 | `HostOptions.cs` → `Config/HostOptionsSource.cs` 표에도 |
 | 메트릭 | `src/Npc.Host/Metrics/NpcMeter.cs` |
 | 스냅샷·복구 | `src/Npc.Host/Persistence/` |

@@ -126,7 +126,7 @@ public sealed class PlanStoreBoot
         double elapsed = Stopwatch.GetElapsedTime(started).TotalSeconds;
 
         log.WriteLine(
-            $"planstore {layout} · 버킷 {report.Total}/{data.Buckets.TotalKeys} "
+            $"planstore {(layout.Shape == PlanStoreShape.Missing ? layout.PinnedRoot : layout.ToString())} · 버킷 {report.Total}/{data.Buckets.TotalKeys} "
             + $"(pinned {report.Pinned}) · 폴백 {plans.FilledFallbacks} · "
             + (prompt is null ? string.Empty : $"프롬프트 {prompt.Version} · ")
             + $"{elapsed:0.###}s");

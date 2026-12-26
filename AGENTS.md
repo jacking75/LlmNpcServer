@@ -168,6 +168,8 @@ testbed/Npc.TestBed.Protocol  ←  Wire
 testbed/Npc.TestGameServer    ←  Sim, MasterData, Wire, Protocol, Memory
 testbed/Npc.TestClient        ←  MasterData, Protocol   (net10.0-windows)
 
+samples/embedded_game ← Npc.Sdk                          v2. Embedded 샘플 게임. 저장소 밖에서는 패키지를 참조한다
+
 tools/Npc.Cli       ←  Contracts, Core, MasterData, Narrative, Planning, Sim, WorldSpec   (npc 명령)
 tools/Npc.Mcp       ←  Npc.Cli, Narrative (+ ModelContextProtocol)
 tools/Npc.Studio    ←  Core, MasterData, Narrative, WorldSpec (+ ASP.NET Core)
