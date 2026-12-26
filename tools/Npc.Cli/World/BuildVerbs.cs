@@ -62,7 +62,7 @@ internal static class BuildVerbs
 
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"만들었다 — {WorldBuilder.GeneratedOf(directory)}\n");
-        text.Append(CultureInfo.InvariantCulture, $"  NPC {manifest.Npcs} · 바뀐 파일 {build.Changed.Length} / {manifest.Artifacts.Count} · 콘텐츠 해시 {manifest.ContentHash[..12]}\n");
+        text.Append(CultureInfo.InvariantCulture, $"  NPC {manifest.Npcs} · 바뀐 파일 {build.Changed.Length} / {manifest.Artifacts.Count + (manifest.Simulation is null ? 0 : 1)} · 콘텐츠 해시 {manifest.ContentHash[..12]}\n");
         text.Append(CultureInfo.InvariantCulture, $"  플랜: 고정 {manifest.Plans.Pinned} · 생성 {manifest.Plans.Generated} · 폴백 {manifest.Plans.Fallback}");
         text.Append(manifest.Plans.Pinned + manifest.Plans.Generated == 0 ? " — 하루는 `fallback` 대로 돈다\n" : "\n");
         text.Append(CultureInfo.InvariantCulture, $"  LLM 으로 전부 구우면 {build.PlanBuckets}건, 예제 마을의 실측 단가로 어림하면 ${PlanCost.Of(build.PlanBuckets).EstimatedUsd:F2} (세계마다 다르다. 보장이 아니다)");

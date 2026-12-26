@@ -23,6 +23,7 @@ public static partial class WorldScaffold
         /.npc/backup/
         /.npc/generated/manifest.json
         /.npc/generated/masterdata/
+        /.npc/generated/world.sim.json
         /.npc/generated/planstore/*
         !/.npc/generated/planstore/pinned/
 
@@ -72,13 +73,16 @@ public static partial class WorldScaffold
             (WorldFolder.SpecFile, spec),
             (WorldFolder.SchemaFile, WorldSpecReader.RenderSchema()),
             (".gitignore", GitIgnore.ReplaceLineEndings("\n")),
+            .. WorldPresets.ScenariosOf(preset).Select(s => ($"{WorldFolder.Scenarios}/{s.Name}", s.Text)),
         ];
 
         Directory.CreateDirectory(root);
 
         foreach ((string name, string text) in files)
         {
-            File.WriteAllText(Path.Combine(root, name), text, new UTF8Encoding(false));
+            string path = Path.Combine(root, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text, new UTF8Encoding(false));
         }
 
         return [.. files.Select(f => f.Name)];

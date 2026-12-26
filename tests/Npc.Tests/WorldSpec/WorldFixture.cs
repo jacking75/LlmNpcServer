@@ -7,10 +7,10 @@ using Npc.WorldSpec.Spec;
 
 namespace Npc.Tests.WorldSpec;
 
-/// <summary>preset village 를 임시 폴더에 두고 고쳐 쓴다. 끝나면 지운다.</summary>
+/// <summary>preset 을 임시 폴더에 두고 고쳐 쓴다. 고르지 않으면 village 다. 끝나면 지운다.</summary>
 internal sealed class WorldFixture : IDisposable
 {
-    public WorldFixture() => Write(WorldPresets.Read(WorldPresets.Default)!);
+    public WorldFixture(string preset = WorldPresets.Default) => Write(WorldPresets.Read(preset)!);
 
     public string Directory { get; } = System.IO.Directory.CreateTempSubdirectory("npc-worldspec-").FullName;
 
@@ -81,6 +81,14 @@ internal static class WorldEdits
         }
 
         return node;
+    }
+
+    /// <summary>항목을 지운다.</summary>
+    public static void Remove(this JsonNode root, string path)
+    {
+        int slash = path.LastIndexOf('/');
+        JsonObject parent = (slash < 0 ? root : root.At(path[..slash])).AsObject();
+        Assert.True(parent.Remove(path[(slash + 1)..]), $"{path} 가 없다.");
     }
 
     /// <summary>값을 바꾸거나 더한다. 값은 JSON 으로 적는다.</summary>

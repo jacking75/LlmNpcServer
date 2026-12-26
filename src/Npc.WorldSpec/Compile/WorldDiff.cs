@@ -63,6 +63,9 @@ public sealed record WorldDiff
         string masterdata = Path.Combine(WorldBuilder.GeneratedOf(worldDirectory), WorldBuilder.MasterdataFolder);
         bool built = File.Exists(Path.Combine(WorldBuilder.GeneratedOf(worldDirectory), WorldManifest.FileName));
         ImmutableArray<string> changed = WorldBuilder.ChangedFiles(masterdata, after.Files);
+        ImmutableArray<string> shown = WorldBuilder.SimulationChanged(WorldBuilder.GeneratedOf(worldDirectory), after.Simulation)
+            ? changed.Add(WorldFolder.SimulationFile)
+            : changed;
         Dictionary<string, int> newIds = Ids(after.Instances, after.Data);
         int buckets = after.Source.Document.Professions.Length * WorldCompiler.BucketsPerProfession;
 
@@ -72,7 +75,7 @@ public sealed record WorldDiff
             {
                 FromContentHash = null,
                 ToContentHash = after.Data.ContentHash,
-                ChangedFiles = changed,
+                ChangedFiles = shown,
                 Names = [],
                 Renumbered = [],
                 FromNpcs = 0,
@@ -92,7 +95,7 @@ public sealed record WorldDiff
         {
             FromContentHash = before.ContentHash,
             ToContentHash = after.Data.ContentHash,
-            ChangedFiles = changed,
+            ChangedFiles = shown,
             Names =
             [
                 .. NamesOf(before, oldIds).Zip(NamesOf(after.Data, newIds), (o, n) => new NameChange(

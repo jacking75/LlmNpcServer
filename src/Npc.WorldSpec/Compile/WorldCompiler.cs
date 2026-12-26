@@ -19,7 +19,11 @@ namespace Npc.WorldSpec.Compile;
 /// <param name="Files">마스터데이터 폴더의 파일. 이름의 구분자는 <c>/</c> 다.</param>
 public sealed record CompiledWorld(
     WorldSource Source, WorldLock Lock, MasterDataSet Data, NpcInstanceTable Instances,
-    ImmutableSortedDictionary<string, byte[]> Files);
+    ImmutableSortedDictionary<string, byte[]> Files)
+{
+    /// <summary>독립 세계의 규칙 <c>world.sim.json</c>. 마스터데이터 폴더와 나란히 놓인다. 경제를 켜지 않았으면 null 이다.</summary>
+    public byte[]? Simulation { get; init; }
+}
 
 /// <summary>
 /// 세계 선언 → v1 마스터데이터. 검사를 새로 만들지 않는다 — 만든 것을 v1 의 로더와 검증기에 그대로 통과시키고,
@@ -86,6 +90,11 @@ public static class WorldCompiler
                 ? new CompiledWorld(
                     source, @lock, data, NpcInstanceTable.Load(Path.Combine(staging.FullName, "npc_instances.json"), data),
                     ReadBack(staging.FullName))
+                {
+                    Simulation = world.Simulation is { } rules
+                        ? Encoding.UTF8.GetBytes(rules.ToJsonString(WorldEnvelope.Json) + "\n")
+                        : null,
+                }
                 : null;
         }
         finally

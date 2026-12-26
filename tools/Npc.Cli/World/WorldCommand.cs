@@ -34,8 +34,8 @@ public static class WorldCommand
     /// <summary>하위 명령 표. 사용법도 이 순서로 나온다.</summary>
     public static ImmutableArray<WorldVerb> Verbs { get; } =
     [
-        new("init", "<폴더> [--preset village] [--id <이름>]", "새 세계 폴더를 만든다", InitVerb.Run, Options: ["--preset", "--id"]),
-        new("demo", "[<폴더>] [--preset village] [--no-llm] [--port N] [--days N] [--no-dashboard]",
+        new("init", "<폴더> [--preset village|village-economy] [--id <이름>]", "새 세계 폴더를 만든다", InitVerb.Run, Options: ["--preset", "--id"]),
+        new("demo", "[<폴더>] [--preset village|village-economy] [--no-llm] [--port N] [--days N] [--no-dashboard]",
             $"준비된 마을을 만들고 띄워 지도를 보여 준다. 폴더를 안 주면 ./{DemoVerb.DefaultFolder}. `npc demo` 와 같다", DemoVerb.Run,
             MinArguments: 0, Options: ["--preset", .. RunVerb.Options], Flags: RunVerb.Flags, AllowPassThrough: true),
         new("validate", "<폴더>", "선언을 끝까지 검사한다. 아무것도 쓰지 않는다", BuildVerbs.Validate),

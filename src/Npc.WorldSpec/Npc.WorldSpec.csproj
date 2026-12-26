@@ -17,6 +17,8 @@
   <!-- 내장 preset. 사본을 두지 않는다 — samples/worlds/<이름>/world.json 이 원천이다. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\samples\worlds\village\world.json" LogicalName="Npc.WorldSpec.presets.village.world.json" />
+    <EmbeddedResource Include="..\..\samples\worlds\village-economy\world.json" LogicalName="Npc.WorldSpec.presets.village-economy.world.json" />
+    <EmbeddedResource Include="..\..\samples\worlds\village-economy\scenarios\*.jsonl" LogicalName="Npc.WorldSpec.presets.village-economy.scenarios.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!--

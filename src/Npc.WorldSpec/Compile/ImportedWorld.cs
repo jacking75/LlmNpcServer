@@ -50,6 +50,15 @@ public static class ImportedWorld
 
         WorldResolver.CheckUnsupported(source, bag);
 
+        string simulation = Path.Combine(worldDirectory, WorldFolder.SimulationFile);
+
+        if (source.Document.Simulation.Economy && !File.Exists(simulation))
+        {
+            bag.Error("W412", "/simulation/economy", $"경제를 켰는데 {WorldFolder.SimulationFile} 이 없다.",
+                $"들여온 세계의 경제 규칙은 `world.json` 옆의 {WorldFolder.SimulationFile} 에 적는다. 본보기는 `samples/worlds/market-town` 이다.",
+                source.LineOf("/simulation/economy"));
+        }
+
         string masterdata = Path.GetFullPath(Path.Combine(worldDirectory, import.Masterdata));
 
         if (Load(masterdata, "/import/masterdata", source.LineOf("/import/masterdata"), bag) is not { } data || bag.HasErrors)
@@ -74,6 +83,9 @@ public static class ImportedWorld
             Npcs = NpcInstanceTable.Load(Path.Combine(masterdata, "npc_instances.json"), data).Count,
             Masterdata = masterdata,
             Planstore = Directory.Exists(planstore) ? planstore : null,
+            Simulation = File.Exists(simulation)
+                ? new SimulationFile(Path.GetFullPath(simulation), WorldManifest.Sha256(File.ReadAllBytes(simulation)))
+                : null,
             StructuralHash = data.StructuralHash,
             ContentHash = data.ContentHash,
             Plans = WorldBuilder.CountPlans(planstore, data.ContentHash, data.Archetypes.Archetypes.Length),

@@ -21,11 +21,23 @@ public static class WorldRename
         new Dictionary<LockSection, References>
         {
             [LockSection.Regions] = new(["regions/*/id", "regions/*/adjacent/*"], []),
-            [LockSection.Places] = new(["regions/*/places/*/id", "professions/*/home", "professions/*/workplace"], []),
+            [LockSection.Places] = new(
+            [
+                "regions/*/places/*/id", "professions/*/home", "professions/*/workplace",
+                "economy/accounts/*/places/*", "economy/sources/*/places/*",
+            ], []),
             [LockSection.Items] = new(
-                ["items/*/id", "regions/*/places/*/resources/*", "actions/*/item", "professions/*/fallback/*/args/*"],
-                ["recipes/*/inputs", "recipes/*/outputs", "professions/*/inventory"]),
-            [LockSection.Professions] = new(["professions/*/id", "professions/*/fallback/*/args/*"], []),
+                [
+                    "items/*/id", "regions/*/places/*/resources/*", "actions/*/item", "professions/*/fallback/*/args/*",
+                    "economy/currency", "economy/sources/*/item", "economy/markets/*/goods/*/item",
+                    "economy/traders/*/sells/*", "economy/substitutes/*/*", "economy/routes/*/item",
+                ],
+                ["recipes/*/inputs", "recipes/*/outputs", "professions/*/inventory", "economy/accounts/*/stock"]),
+            [LockSection.Professions] = new(
+            [
+                "professions/*/id", "professions/*/fallback/*/args/*", "economy/traders/*/profession",
+                "economy/transfers/*/fromProfession", "economy/transfers/*/toProfession",
+            ], []),
             [LockSection.States] = new(
             [
                 "states/*/id", "items/*/grants/*", "regions/*/places/*/grants/*", "actions/*/requires/*",

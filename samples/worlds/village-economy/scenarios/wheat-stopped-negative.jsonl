@@ -1,0 +1,4 @@
+{"_comment": "wheat-stopped 의 대조군. 밀밭이 그대로면 다섯째 날에도 제빵사는 아침 내내 빵집에 있어야 한다."}
+{"control": "negative"}
+{"time_scale": 120}
+{"expect": "CommandTo", "npc": "baker", "place": "market", "from_tick": 28800, "to_tick": 29700}

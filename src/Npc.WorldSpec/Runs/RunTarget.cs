@@ -106,6 +106,7 @@ public sealed record RunTarget
             Folder = folder,
             Masterdata = Under(generated, manifest.Masterdata),
             Planstore = manifest.Planstore is { } plans ? Existing(Under(generated, plans)) : null,
+            Simulation = manifest.Simulation is { } rules ? Under(generated, rules.File) : null,
             SourceSha256 = manifest.SourceSha256,
             Npcs = manifest.Npcs,
             Seed = manifest.Seed,

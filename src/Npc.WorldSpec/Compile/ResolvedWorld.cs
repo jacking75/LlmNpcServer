@@ -18,6 +18,9 @@ internal sealed record ResolvedWorld(
     ImmutableArray<string> BuiltinActions)
 {
     public WorldSpecDocument Document => Source.Document;
+
+    /// <summary>독립 세계의 규칙. 경제를 켜지 않았으면 null 이다.</summary>
+    public JsonObject? Simulation { get; init; }
 }
 
 /// <summary>갈래와 상태가 정해진 아이템.</summary>

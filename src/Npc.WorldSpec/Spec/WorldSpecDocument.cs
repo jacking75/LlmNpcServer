@@ -31,6 +31,9 @@ public sealed record WorldSpecDocument
 
     public SimulationSpec Simulation { get; init; } = new();
 
+    /// <summary>독립 세계의 경제 규칙. 적지 않았으면 null 이다.</summary>
+    public EconomySpec? Economy { get; init; }
+
     public LlmSpec Llm { get; init; } = new();
 
     /// <summary>NPC 수.</summary>

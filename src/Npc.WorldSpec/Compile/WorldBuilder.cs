@@ -103,6 +103,18 @@ public static class WorldBuilder
             }
         }
 
+        if (manifest.Simulation is { } simulation)
+        {
+            string file = Path.Combine(GeneratedOf(worldDirectory), simulation.File);
+
+            if (!File.Exists(file) || WorldManifest.Sha256(File.ReadAllBytes(file)) != simulation.Sha256)
+            {
+                bag.Error("W603", string.Empty, $"생성물 {simulation.File} 이 만든 그대로가 아니다.",
+                    "생성물은 고치지 않는다. `world.json` 의 `economy` 를 고치고 `npc world build <폴더>` 를 한다.");
+                return null;
+            }
+        }
+
         return manifest;
     }
 
@@ -123,6 +135,9 @@ public static class WorldBuilder
             Npcs = world.Source.Document.Population,
             Masterdata = MasterdataFolder,
             Planstore = Directory.Exists(Path.Combine(generated, PlanstoreFolder)) ? PlanstoreFolder : null,
+            Simulation = world.Simulation is { } rules
+                ? new SimulationFile(WorldFolder.SimulationFile, WorldManifest.Sha256(rules))
+                : null,
             StructuralHash = world.Data.StructuralHash,
             ContentHash = world.Data.ContentHash,
             Plans = CountPlans(
@@ -141,10 +156,21 @@ public static class WorldBuilder
         byte[] manifestBytes = Encoding.UTF8.GetBytes(manifest.Render());
         string masterdata = Path.Combine(generated, MasterdataFolder);
         ImmutableArray<string> changed = ChangedFiles(masterdata, world.Files);
+        string simulation = Path.Combine(generated, WorldFolder.SimulationFile);
+        bool simulationChanged = SimulationChanged(generated, world.Simulation);
 
-        if (!changed.IsEmpty || !Same(manifestPath, manifestBytes))
+        if (!changed.IsEmpty || simulationChanged || !Same(manifestPath, manifestBytes))
         {
             changes.Delete(manifestPath);
+
+            if (simulationChanged && world.Simulation is { } simulationBytes)
+            {
+                changes.Write(simulation, simulationBytes);
+            }
+            else if (simulationChanged)
+            {
+                changes.Delete(simulation);
+            }
 
             foreach (string name in changed)
             {
@@ -166,7 +192,7 @@ public static class WorldBuilder
         changes.Complete();
 
         return new WorldBuild(
-            manifest, changed,
+            manifest, simulationChanged ? changed.Add(WorldFolder.SimulationFile) : changed,
             world.Source.Document.Professions.Length * WorldCompiler.BucketsPerProfession);
     }
 
@@ -177,6 +203,11 @@ public static class WorldBuilder
             .Concat(Existing(masterdata).Where(name => !files.ContainsKey(name)))
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>독립 세계의 규칙 파일이 바뀌는가. 경제를 끄면 앞선 파일을 지워야 한다.</summary>
+    internal static bool SimulationChanged(string generated, byte[]? simulation) =>
+        Path.Combine(generated, WorldFolder.SimulationFile) is var path
+        && (simulation is null ? File.Exists(path) : !Same(path, simulation));
 
     private static IEnumerable<string> Existing(string directory) => Directory.Exists(directory)
         ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)

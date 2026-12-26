@@ -175,6 +175,12 @@ public static class LiveRun
             arguments.Add("--max-speed");
         }
 
+        // 저널은 남기지 않는다(`--world-state`). 대역이 처음부터 시작하므로 이어 갈 세계도 없다.
+        if (manifest.Simulation is { } simulation)
+        {
+            arguments.AddRange("--world", Path.Combine(generated, simulation.File));
+        }
+
         arguments.AddRange(request.PassThrough);
 
         return arguments.ToImmutable();

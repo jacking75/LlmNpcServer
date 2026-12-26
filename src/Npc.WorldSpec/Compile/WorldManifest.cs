@@ -12,6 +12,11 @@ namespace Npc.WorldSpec.Compile;
 /// <param name="Fallback">폴백 플랜. 직업당 하나다.</param>
 public sealed record PlanCounts(int Pinned, int Generated, int Fallback);
 
+/// <summary>독립 세계의 규칙 파일.</summary>
+/// <param name="File">파일. manifest 가 있는 폴더 기준이다.</param>
+/// <param name="Sha256">그 바이트의 SHA-256.</param>
+public sealed record SimulationFile(string File, string Sha256);
+
 /// <summary>
 /// <c>.npc/generated/manifest.json</c> — 무엇으로 무엇을 만들었는가. 형식은 <c>docs/v2/DESIGN.md</c> §3 이 정하고
 /// <c>Npc.Hosting</c>·<c>Npc.Sdk</c> 가 읽는다. 시각을 적지 않는다.
@@ -48,6 +53,10 @@ public sealed record WorldManifest
     /// <summary>플랜 폴더. 없으면 null.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? Planstore { get; init; }
+
+    /// <summary>독립 세계의 규칙(<c>npc.world.sim/1</c>). 경제를 켠 세계에만 있다.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SimulationFile? Simulation { get; init; }
 
     public required string StructuralHash { get; init; }
 

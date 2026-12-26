@@ -720,7 +720,7 @@
         },
         "economy": {
           "type": "boolean",
-          "description": "생산·거래·재고."
+          "description": "생산·거래·재고. 켜면 규칙을 `economy` 에 적는다. `npc world run` · `preview` · `test` 가 그 규칙으로 돈다."
         },
         "social": {
           "type": "boolean",
@@ -737,11 +737,488 @@
             "sidecar",
             "standalone"
           ],
-          "description": "누가 세계를 소유하는가."
+          "description": "누가 세계를 소유하는가. `embedded` · `sidecar` 는 연결한 게임이고, 그때는 경제를 켤 수 없다."
         }
       },
       "additionalProperties": false,
       "description": "독립 세계의 기능."
+    },
+    "economy": {
+      "type": "object",
+      "properties": {
+        "_comment": {
+          "description": "메모. 읽지 않는다."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,47}$",
+          "description": "돈으로 쓰는 아이템."
+        },
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "_comment": {
+                "description": "메모. 읽지 않는다."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "계정의 이름."
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "market",
+                  "workshop",
+                  "treasury"
+                ],
+                "description": "`market` 은 사고팔고, `workshop` 은 재료를 쌓아 두고, `treasury` 는 돈만 갖는다."
+              },
+              "places": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "이름."
+                },
+                "description": "이 계정이 맡는 장소. 장소의 이름이나 `type`. `treasury` 가 아니면 하나는 있어야 하고 한 장소는 한 계정만 맡는다."
+              },
+              "coins": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "처음에 가진 돈. `market` 과 `treasury` 는 꼭 적는다."
+              },
+              "stock": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000,
+                  "description": "개수."
+                },
+                "description": "처음 재고. `market` 과 `workshop` 은 비었어도 `{}` 로 적는다."
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000000,
+                "description": "쌓아 둘 수 있는 수. 기본은 백만."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "role"
+            ],
+            "description": "재고와 돈을 갖는 곳 하나."
+          },
+          "minItems": 1,
+          "description": "재고와 돈을 갖는 곳."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "_comment": {
+                "description": "메모. 읽지 않는다."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "공급원의 이름. 시나리오가 이 이름으로 끊는다."
+              },
+              "item": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "나는 아이템."
+              },
+              "places": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "이름."
+                },
+                "minItems": 1,
+                "description": "거두는 장소. 장소의 이름이나 `type`."
+              },
+              "stock": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "처음에 있는 수."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000000,
+                "description": "쌓이는 한도."
+              },
+              "perDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "하루에 새로 나는 수."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "item",
+              "places",
+              "stock",
+              "max",
+              "perDay"
+            ],
+            "description": "물건이 들어오는 자리 하나. 거기서 `farm` · `gather` 로 거둔다."
+          },
+          "minItems": 1,
+          "description": "물건이 세계로 들어오는 자리. 여기 말고는 만들어야 생긴다."
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "이름."
+          },
+          "description": "재료를 따지는 레시피. `recipes` 의 이름이다. 재료와 결과도 같이 재고를 따진다."
+        },
+        "markets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "_comment": {
+                "description": "메모. 읽지 않는다."
+              },
+              "account": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "값을 매기는 계정. `role` 이 `market` 이어야 한다."
+              },
+              "buyPercent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "시장이 사들이는 값의 비율(%). 기본 75."
+              },
+              "goods": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "_comment": {
+                      "description": "메모. 읽지 않는다."
+                    },
+                    "item": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                      "description": "아이템."
+                    },
+                    "basePrice": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000000,
+                      "description": "재고가 `targetStock` 일 때의 값."
+                    },
+                    "minPrice": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000000,
+                      "description": "값의 하한. 기본은 기준가의 절반."
+                    },
+                    "maxPrice": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000000,
+                      "description": "값의 상한. 기본은 기준가의 네 배."
+                    },
+                    "targetStock": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000000,
+                      "description": "알맞은 재고. 시장은 이것의 두 배까지만 사들인다."
+                    },
+                    "maxStepPercent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000,
+                      "description": "한 번 마감할 때 움직일 수 있는 폭(%). 기본 15."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "item",
+                    "basePrice",
+                    "targetStock"
+                  ],
+                  "description": "물건 하나."
+                },
+                "minItems": 1,
+                "description": "사고파는 물건."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "account",
+              "goods"
+            ],
+            "description": "시장 하나의 값."
+          },
+          "minItems": 1,
+          "description": "물건마다의 값. 재고가 `targetStock` 보다 적으면 오르고 많으면 내린다."
+        },
+        "traders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "_comment": {
+                "description": "메모. 읽지 않는다."
+              },
+              "profession": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "직업."
+              },
+              "sells": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "아이템."
+                },
+                "minItems": 1,
+                "description": "파는 아이템."
+              },
+              "outputPerDay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "한 사람이 하루에 내는 수. 멀리 있는 구역을 어림할 때만 쓴다. 기본 0."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "profession",
+              "sells"
+            ],
+            "description": "파는 직업 하나. `trade` 로 이 물건을 꺼내면 팔고, 다른 물건을 꺼내면 산다."
+          },
+          "description": "물건을 파는 직업. 여기 없는 직업은 사기만 한다."
+        },
+        "substitutes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "아이템."
+            },
+            "minItems": 2,
+            "description": "한 묶음."
+          },
+          "description": "서로 갈음하는 아이템의 묶음. 하나가 떨어지거나 비싸면 다른 것을 산다."
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "_comment": {
+                "description": "메모. 읽지 않는다."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "운송로의 이름. 시나리오가 이 이름으로 막는다."
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "보내는 계정."
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "받는 계정."
+              },
+              "item": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "나르는 아이템."
+              },
+              "batch": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000000,
+                "description": "한 번에 나르는 수."
+              },
+              "reorderBelow": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000000,
+                "description": "받는 쪽 재고가 이보다 적으면 보낸다."
+              },
+              "keep": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "보내는 쪽에 남기는 수. 기본 0. 시장에서 보낼 때 적지 않으면 재고가 바닥나 값이 상한까지 오른다."
+              },
+              "travelMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "걸리는 게임 시간(분)."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "from",
+              "to",
+              "item",
+              "batch",
+              "reorderBelow",
+              "travelMinutes"
+            ],
+            "description": "운송로 하나."
+          },
+          "description": "두 계정 사이의 운송로. 길 하나에 짐은 하나다."
+        },
+        "transfers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "_comment": {
+                "description": "메모. 읽지 않는다."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "이체의 이름."
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "보내는 계정."
+              },
+              "fromProfession": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "보내는 직업. 그 직업의 모두가 저마다 낸다."
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "받는 계정."
+              },
+              "toProfession": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "description": "받는 직업. 그 직업의 모두가 저마다 받는다."
+              },
+              "coins": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "옮기는 돈. 직업 쪽이면 한 사람 몫이다. 적지 않으면 `keep` 을 넘는 만큼 전부다."
+              },
+              "keep": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000,
+                "description": "보내는 쪽에 남기는 돈. 기본 0."
+              },
+              "everyHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8760,
+                "description": "간격(게임 시간). 기본 24."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ],
+            "description": "이체 하나. 보내는 쪽과 받는 쪽 가운데 하나는 계정이어야 한다."
+          },
+          "description": "품삯과 세금처럼 거래 없이 오가는 돈."
+        },
+        "periodMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "값·공급·운송·이체를 마감하는 간격(게임 분). 기본 60."
+        },
+        "households": {
+          "type": "object",
+          "properties": {
+            "_comment": {
+              "description": "메모. 읽지 않는다."
+            },
+            "mealHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 240,
+              "description": "이만큼 굶으면 배가 고프다(게임 시간). 기본 12."
+            },
+            "carryLimit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "description": "한 사람이 들 수 있는 수. 기본 60."
+            }
+          },
+          "additionalProperties": false,
+          "description": "살림."
+        },
+        "decisions": {
+          "type": "object",
+          "properties": {
+            "_comment": {
+              "description": "메모. 읽지 않는다."
+            },
+            "rationBelow": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000,
+              "description": "재고가 이보다 적으면 급하지 않은 사람에게 팔지 않는다. 기본 0."
+            },
+            "rationUrgency": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "급하다고 보는 배고픔(0~100). 기본 50."
+            },
+            "panicPercent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "description": "값이 기준가의 이 퍼센트를 넘으면 굶지 않는 사람은 사지 않는다. 기본 1000."
+            },
+            "relationWeight": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "사이가 좋은 장사꾼에게 얹는 점수. 기본 5."
+            }
+          },
+          "additionalProperties": false,
+          "description": "사고팔 때의 판단."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "accounts",
+        "sources",
+        "markets"
+      ],
+      "description": "독립 세계의 경제 규칙. `simulation.economy` 를 켜야 쓰인다. 여기서 이름이 나온 아이템만 재고와 돈을 따지고 나머지는 전처럼 다룬다."
     },
     "llm": {
       "type": "object",

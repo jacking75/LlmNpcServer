@@ -55,4 +55,16 @@ npc world preview MyVillage --scenario market-closed --out reports/market-closed
 npc world compare reports/normal-day reports/market-closed
 ```
 
+## 물건이 정말로 떨어지는 세계
+
+기본 마을에서 빵은 떨어지지 않는다. 재고와 값이 있는 세계는 따로 켠다. 켠 본보기와, 밀밭이 사흘 쉬면 제빵사의 하루가 어떻게 되는지 묻는 시나리오가 같이 온다.
+
+```powershell
+npc world init MyMarket --preset village-economy
+npc world build MyMarket
+npc world test MyMarket
+```
+
+규칙은 `world.json` 의 `economy` 한 곳에 있다. 처음 재고와 돈, 물건이 나는 자리, 값은 내가 정한다. 빠뜨리면 빌드가 그 자리를 짚는다. 전문은 [설계 계약 §10](DESIGN.md)에 있다.
+
 다음 문서: [빠른 시작](QUICKSTART.md) · [게임에 붙이기](DEVELOPER.md) · [고급: 내부 대응표](ADVANCED.md)

@@ -112,7 +112,7 @@ public static class WorldSpecReader
         {
             foreach ((string name, SpecNode value) in root.Members)
             {
-                if (name is "regions" or "states" or "items" or "recipes" or "actions" or "professions")
+                if (name is "regions" or "states" or "items" or "recipes" or "actions" or "professions" or "economy")
                 {
                     bag.Error(
                         "W103", value.Pointer, $"`import` 를 쓰는 세계에는 `{name}` 을 적지 않는다.",
@@ -141,6 +141,14 @@ public static class WorldSpecReader
         Unique(Entries(root, "recipes"), "레시피", bag);
         Unique(Entries(root, "actions"), "행동", bag);
         Unique(Entries(root, "professions"), "직업", bag);
+
+        if (Member(root, "economy") is { } economy)
+        {
+            Unique(Entries(economy, "accounts"), "계정", bag);
+            Unique(Entries(economy, "sources"), "공급원", bag);
+            Unique(Entries(economy, "routes"), "운송로", bag);
+            Unique(Entries(economy, "transfers"), "이체", bag);
+        }
     }
 
     private static void Unique(IEnumerable<SpecNode> entries, string what, DiagnosticBag bag)

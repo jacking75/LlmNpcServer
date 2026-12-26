@@ -26,7 +26,6 @@ internal sealed class WorldResolver
     /// </summary>
     private static readonly (string Code, string Name, Func<SimulationSpec, bool> Enabled)[] s_unsupported =
     [
-        ("W501", "economy", s => s.Economy),
         ("W502", "social", s => s.Social),
         ("W503", "history", s => s.History),
     ];
@@ -84,7 +83,10 @@ internal sealed class WorldResolver
         CheckRaisedStates();
         CheckCapacity(professions);
 
-        return new ResolvedWorld(_source, @lock, items, recipes, professions, UsedActions(professions));
+        return new ResolvedWorld(_source, @lock, items, recipes, professions, UsedActions(professions))
+        {
+            Simulation = EconomyCompiler.Compile(_source, recipes, _bag),
+        };
     }
 
     // ---------------------------------------------------------------- 구역 · 상태 · 장소

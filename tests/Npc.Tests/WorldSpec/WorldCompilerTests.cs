@@ -272,16 +272,17 @@ public sealed class WorldCompilerTests
         { "W407", "items/0/grants && regions/0/places/5/grants", "[\"ShopOpen\"] && [\"ShopOpen\"]", "/items/0/grants/0" },
         { "W409", "professions/1/fallback/8", "\"pray\"", "/professions/1/fallback/8" },
         { "W410", "items/0/grants", "[\"IsNight\"]", "/items/0/grants/0" },
-        { "W501", "simulation/economy", "true", "/simulation/economy" },
+        { "W412", "simulation/economy", "true", "/simulation/economy" },
         { "W502", "simulation/social", "true", "/simulation/social" },
         { "W503", "simulation/history", "true", "/simulation/history" },
     };
 
-    /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이, 경고인 W411 은 <c>CustomActionTests</c> 가 본다.</summary>
+    /// <summary>새 코드를 더하면서 대조군을 빼먹지 않는다. W303 · W308 · W408 은 잠금의 시험이, 경고인 W411 은 <c>CustomActionTests</c> 가, 경제는 그쪽의 표가 본다.</summary>
     [Fact]
     public void InvalidWorlds_CoverEverySemanticCode()
     {
-        var covered = InvalidWorlds().Select(row => (string)row[0]).ToHashSet(StringComparer.Ordinal);
+        var covered = InvalidWorlds().Concat(EconomyDeclarationTests.InvalidEconomies())
+            .Select(row => (string)row[0]).ToHashSet(StringComparer.Ordinal);
 
         Assert.All(
             DiagnosticCatalog.Entries.Select(e => e.Code)

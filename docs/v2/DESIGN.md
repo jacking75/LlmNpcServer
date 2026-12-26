@@ -34,6 +34,7 @@ MyVillage/
   scenarios/<id>.jsonl
   .npc/generated/manifest.json  아래 §3
   .npc/generated/masterdata/    v1 형식 생성물
+  .npc/generated/world.sim.json 독립 세계의 규칙. 경제를 켠 세계에만 있다 (§10.11)
   .npc/generated/planstore/     있을 때만
   .npc/link/                    `world export-link` 가 쓴다. 게임서버가 읽는 `bundle.json` 과 NPC 서버가 읽는 `npc.settings.json`
   state/                        운영 상태 (커밋하지 않는다)
@@ -42,6 +43,8 @@ MyVillage/
   reports/<이름>/               회차 폴더, 아래 §4
   reports/conformance/          `world conformance` 의 마지막 보고서. 회차 폴더가 아니다
 ```
+
+preset 은 `village`(기본)와 `village-economy`(경제를 켠 작은 마을과 시나리오 둘)다.
 
 v1 에서 들여온 세계는 원천이 `masterdata/` 다. `world.json` 에 `world`(이름·씨앗·시간)와 `"import": { "kind": "v1", "masterdata": "masterdata", "planstore": "planstore" }` 만 적고, 생성물 폴더와 잠금을 만들지 않는다 — 번호는 마스터데이터 파일에 있다. 경로는 `world.json` 기준이고 폴더 밖을 가리켜도 된다(`import-v1 --reference`). `npc world build` 는 검사만 한다.
 
@@ -67,6 +70,7 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 ```
 
 `sourceSha256` 이 지금 `world.json` 과 다르면 낡은 생성물이다. 읽는 쪽은 `npc world build` 를 하라고 말하고 멈춘다. `artifacts` 의 이름은 `masterdata` 폴더 기준이고 값은 파일 바이트의 SHA-256 이다. `plans.generated` 는 지금 `contentHash` 로 구운 플랜만 센다.
+경제를 켠 세계에는 `"simulation": { "file": "world.sim.json", "sha256": "…" }` 가 더 있다. 없으면 항목도 없다. 규칙은 마스터데이터 밖이라 `contentHash` 에 들지 않는다 — 값과 재고를 고쳐도 구워 둔 플랜이 산다.
 
 빌드는 임시 폴더에서 전부 만들어 검증한 뒤에 반영한다. 순서는 잠금 → manifest 치우기 → 바뀐 파일 → manifest 다. 반영하다 죽으면 manifest 가 없으므로 읽는 쪽이 멈춘다. `planstore/` 는 건드리지 않는다.
 
@@ -109,7 +113,7 @@ NPC 서버를 **게임서버에 붙여** `--link record --trace link.jsonl --dec
 
 띄울 때 환경변수 `NPCSERVER_SUPERVISED=1` 을 준다. 그러면 서버는 출력을 UTF-8 로 내고, **표준입력이 닫히면 드레인하고 끝난다.** 콘솔이 없는 곳에서는 Ctrl+C 가 자식에게 가지 않고, 띄운 쪽이 강제로 죽으면 주인 없는 서버가 포트를 잡고 남기 때문이다. `server.json` 은 강제 종료 뒤에 남을 수 있으므로 읽는 쪽은 `/status` 로 물어 콘텐츠 해시가 이 세계의 것인지 본다.
 
-`world run` 은 선언이 바뀌었으면 먼저 빌드하고, 게임 쪽은 대역(루프백)이 맡는다. 대역은 늘 처음부터 시작하므로 상태를 복원하지 않는다. 지도를 띄우면 멈출 때까지, `--no-dashboard` 면 게임 하루만 돈다. `--` 뒤의 인자는 서버에 그대로 간다.
+`world run` 은 선언이 바뀌었으면 먼저 빌드하고, 게임 쪽은 대역(루프백)이 맡는다. 대역은 늘 처음부터 시작하므로 상태를 복원하지 않는다. 경제를 켠 세계면 규칙 파일을 `--world` 로 같이 넘기고, 원장도 처음부터 시작하며 저널을 남기지 않는다. 지도를 띄우면 멈출 때까지, `--no-dashboard` 면 게임 하루만 돈다. `--` 뒤의 인자는 서버에 그대로 간다.
 
 띄운 서버는 처리한 틱 수를 표준출력에 `@progress <수>` 한 줄로 알린다(1초마다, 바뀌었을 때만). 사람이 볼 것이 아니라 `server.log` 에 남지 않는다. 격리 회차와 재생은 이 수가 **2분 동안 늘지 않으면** 멎은 것으로 보고 자기가 띄운 서버만 끝낸 뒤 `W659` 로 실패한다. 전체 시간에는 제한이 없다. 이 줄을 한 번도 보내지 않는 서버(옛 판)는 감시하지 않는다.
 
@@ -369,6 +373,24 @@ LLM 을 실제로 부르는 시험은 전부 opt-in 이다. 기본 명령·기�
 - 등급을 바꾸는 기록(`TierChanged`)은 물건을 **옮기기만** 하고 경계 계정을 지나지 않는다. 그래서 몇 번을 오가도 인구·통화·재고의 합이 같다. 등급을 바꾸기 전에 그때까지의 끼니와 산출을 먼저 셈한다.
 - 존 계정에서 나눌 때의 비율은 모일 때 각자 가져온 양이다. 시간이 흐르지 않은 왕복은 한 사람 한 사람의 주머니까지 그대로다.
 - 먼 존의 산출도 공급원에서만 나오고, 팔고 먹는 값도 시장의 지금 값이다. 먼 존에는 새 관계가 생기지 않는다. 있던 관계는 그대로이고 기한만 흐른다.
+
+### 10.11 `world.json` 에서 켜기
+
+`simulation.economy` 를 켜고 `economy` 에 규칙을 적으면 `npc world build` 가 §10.2 의 파일을 만든다. 이름은 같고, 다른 것만 적는다.
+
+| `world.json` | `world.sim.json` | 까닭 |
+|---|---|---|
+| (없음) | `goods[]` | 계정의 재고 · 공급원 · 시장 · 운송과 `recipes` 의 재료 · 결과에 나온 물건을 모은다. 순서는 `items` 를 따른다 |
+| `places` 의 묶음 이름(`type`) | 장소 하나하나 | §10.2 는 장소만 안다 |
+| `recipes[]` 의 레시피 이름 | 그 레시피가 만드는 물건 | v1 의 레시피에는 이름이 없다 |
+| `population` | `referencePopulation` | 적은 양은 선언한 인원에 맞춘 것이다. `--npcs` 로 줄이면 같이 준다 |
+| `simulation` 의 스위치 | `features` | |
+
+**적지 않은 것을 채워 넣지 않는다.** 처음 재고와 돈, 공급의 양, 값의 기준은 빠지면 진단이다(`W412`). 들어오는 길이 없는 물건은 오류, 처음 재고가 전부인 물건은 경고다(`W413`). §10.2 에 기본값이 있는 항목은 비워 두면 비운 채로 넘어가고 값은 `Npc.World` 가 정한다 — 기본값을 두 곳에 적지 않는다.
+
+`mode` 가 `standalone` 일 때만 켤 수 있다. 게임이 붙은 세계에서는 거래의 결과를 게임이 정한다. 게임서버에 붙이는 `export-link` 는 규칙 파일을 넘기지 않는다.
+v1 에서 들여온 세계는 `economy` 를 적지 않고 `world.json` 옆의 `world.sim.json` 을 원천으로 쓴다.
+`simulation.social` · `history` 는 아직 선언에서 켜지 못한다(`W502` · `W503`).
 
 ## 11. 시나리오 파일
 

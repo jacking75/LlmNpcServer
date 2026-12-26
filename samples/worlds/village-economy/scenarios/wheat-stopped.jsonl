@@ -1,0 +1,9 @@
+{"_comment": "둘째 날 아침에 밀밭이 마르고 다섯째 날 아침에 돌아온다. NPC 서버에는 알리지 않는다 — 화덕에 밀이 없어 제빵사가 굽지 못하는 것으로만 드러난다."}
+{"_comment": "배속 120 기준이다. 하루가 7,200틱이고 06시에 시작한다. 제빵사는 07시에 빵집에 가서 10시에 장터로 나선다."}
+{"_comment": "기대: 남은 밀이 있는 셋째 날에는 아침 내내 빵을 굽고, 밀이 떨어진 다섯째 날에는 07시부터 빈손으로 나서고, 밀이 돌아온 일곱째 날에는 다시 굽는다."}
+{"time_scale": 120}
+{"at_tick": 7200, "world": "StopSource", "target": "wheat_field", "until_tick": 28800}
+{"expect_not": "CommandTo", "npc": "baker", "place": "market", "from_tick": 14400, "to_tick": 15300}
+{"expect": "Event", "event": "NpcActionFailed", "code": "InsufficientResource", "npc": "baker", "from_tick": 28800, "to_tick": 29700}
+{"expect": "CommandTo", "npc": "baker", "place": "market", "from_tick": 28800, "to_tick": 29700}
+{"expect_not": "CommandTo", "npc": "baker", "place": "market", "from_tick": 43200, "to_tick": 44100}

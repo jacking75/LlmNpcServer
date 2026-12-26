@@ -12,7 +12,7 @@ namespace Npc.WorldSpec.Spec;
 /// <c>world.json</c> 의 구조. 항목을 더하려면 여기에 더하고 <see cref="WorldSpecDocument"/> 에 받을 자리를 둔다 —
 /// 한쪽만 고치면 <c>WorldSpecReaderTests</c> 가 잡는다.
 /// </summary>
-internal static class WorldShape
+internal static partial class WorldShape
 {
     /// <summary>지금 읽는 판.</summary>
     public const int SchemaVersion = 2;
@@ -65,6 +65,7 @@ internal static class WorldShape
         new("actions", new ListShape("내장 행동에 없는 행동. 내장 행동과 합쳐 40개까지다.", Action())),
         new("professions", new ListShape("직업과 인원.", Profession(), Min: 1)),
         new("simulation", Simulation()),
+        new("economy", Economy()),
         new("llm", Llm()));
 
     /// <summary><c>world.schema.json</c>. 에디터가 자동완성과 밑줄에 쓴다.</summary>
@@ -202,10 +203,10 @@ internal static class WorldShape
 
     private static ObjectShape Simulation() => new(
         "독립 세계의 기능.",
-        new("economy", new FlagShape("생산·거래·재고.")),
+        new("economy", new FlagShape("생산·거래·재고. 켜면 규칙을 `economy` 에 적는다. `npc world run` · `preview` · `test` 가 그 규칙으로 돈다.")),
         new("social", new FlagShape("관계와 평판.")),
         new("history", new FlagShape("세계의 역사.")),
-        new("mode", new TextShape("누가 세계를 소유하는가.") { Allowed = ["embedded", "sidecar", "standalone"] }));
+        new("mode", new TextShape("누가 세계를 소유하는가. `embedded` · `sidecar` 는 연결한 게임이고, 그때는 경제를 켤 수 없다.") { Allowed = ["embedded", "sidecar", "standalone"] }));
 
     private static ObjectShape Llm() => new(
         "LLM 사용. 기본은 쓰지 않는다.",
