@@ -113,15 +113,27 @@ NPC 의 사람용 이름은 `<직업 id>_<두 자리 순번>` 이다(`blacksmith
 
 설명의 `certainty` 는 `confirmed` · `assumed` · `unsupported` · `unknown` 넷이다. 퍼센트를 쓰지 않는다. 런타임은 행동 후보를 견주지 않으므로 `candidates` 에는 항상 `"basis": "definition"` 이 붙는다.
 
-## 8. Embedded 공개 API 초안 (V2-004)
+## 8. Embedded 공개 API (V2-202)
 
 ```csharp
 await using NpcWorld npc = await NpcWorld.OpenAsync("MyVillage", new WorldOptions(), ct);
 
-npc.SubmitEvents(events);           // 틱보다 먼저. 상관·시퀀스는 SDK 가 채운다
+npc.ReportPosition(id, position);   // 게임에서 일어난 일. 다음 틱에 실린다
 npc.PublishTick(tick);              // 기본은 잠금 보조 — 이 틱의 명령이 커밋될 때까지 기다린다 (D6)
-while (npc.TryReadCommands(buffer, out int count)) { /* 게임이 판정하고 결과 이벤트를 만든다 */ }
+
+while (npc.TryReadCommands(buffer, out int count))
+{
+    // 게임이 판정하고 답한다: ReportDone(command) 또는 ReportFailed(command, reason)
+}
 ```
+
+| 정한 것 | 이유 |
+|---|---|
+| 게임의 한 스레드에서만 부른다 | 잠금이 없다. 틱 루프는 따로 돈다 |
+| 한 틱의 이벤트는 틱과 함께 한꺼번에 보인다 | 하나씩 보이면 명령 순서가 스레드 스케줄에 달린다 |
+| `TickSync` · `GameTimeChanged` 는 넣을 수 없다 | 둘 다 `PublishTick` 이 낸다. 두 곳에서 내면 시계가 둘이 된다 |
+| 모르는 번호는 넣는 자리에서 예외다 | 틱 루프까지 가면 어느 줄이 넣었는지 알 수 없다 |
+| 낡은 생성물이면 열지 않는다 | 옛 세계로 조용히 도는 것이 가장 찾기 어렵다 |
 
 표면은 V2-206 에서 스냅숏으로 고정한다. 내부 플랜·배열 첨자·`RunTick` 은 드러내지 않는다.
 

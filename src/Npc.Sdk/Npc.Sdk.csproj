@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    C# 게임이 참조하는 Embedded 공개 API. docs/v2/DESIGN.md §8.
+    공개 표면은 tests/Npc.Tests/Sdk/PublicApi.txt 가 고정한다.
+    LLM · 웹 · DB 를 끌고 오지 않는다 — SdkDependencyTests 가 의존 그래프를 본다.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Npc.Sdk</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Npc.Contracts\Npc.Contracts.csproj" />
+    <ProjectReference Include="..\Npc.Hosting\Npc.Hosting.csproj" />
+  </ItemGroup>
+
+</Project>
