@@ -18,9 +18,12 @@ internal static class RunVerb
 
     public static ImmutableArray<string> Flags { get; } = ["--no-llm", "--no-dashboard", "--max-speed"];
 
-    public static int Run(WorldContext context)
+    public static int Run(WorldContext context) => Run(context, context.Positional[0]);
+
+    /// <summary>그 폴더의 세계를 돌린다. <c>npc demo</c> 도 이것을 부른다.</summary>
+    public static int Run(WorldContext context, string folder)
     {
-        string directory = Path.GetFullPath(context.Positional[0]);
+        string directory = Path.GetFullPath(folder);
         string tier = context.Option("--tier") ?? "none";
 
         if (context.Option("--profile") is { } profile && profile != "local")
@@ -33,6 +36,8 @@ internal static class RunVerb
             return context.BadUsage("--no-llm 과 --tier 를 같이 줄 수 없다.");
         }
 
+        bool first = !Directory.Exists(WorldBuilder.GeneratedOf(directory));
+
         if (WorldBuilder.Build(directory, context.Diagnostics) is not { } build)
         {
             context.Say("선언이 틀려서 띄우지 않았다.");
@@ -41,7 +46,7 @@ internal static class RunVerb
 
         if (!build.Changed.IsEmpty)
         {
-            context.Say($"선언이 바뀌어 다시 만들었다 — 파일 {build.Changed.Length}개");
+            context.Say($"{(first ? "선언에서 서버가 읽을 파일을 만들었다" : "선언이 바뀌어 다시 만들었다")} — 파일 {build.Changed.Length}개");
         }
 
         ServerLocation server = ServerLocator.Find(context.Option("--server"));

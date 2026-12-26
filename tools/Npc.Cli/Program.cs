@@ -31,6 +31,9 @@ public static class Program
 
         사용법: npc <명령> [인자] [옵션]
 
+        처음이면
+          demo [<폴더>]                  준비된 마을을 띄우고 지도 주소를 알려 준다. API 키도 SDK 도 필요 없다
+
         검증·설명
           validate                       V1~V13 + 로더 + 파생물 신선도
           export link-bundle --npcs <N> [--zone a,b | --shard N] [--dynamic-roster] [--out <path>]
@@ -143,6 +146,7 @@ public static class Program
             "review" => Review.ReviewCommand.Run(ctx),
             "perf" => PerfCommand.Run(ctx),
             "world" => World.WorldCommand.Run(ctx, error),
+            "demo" => World.WorldCommand.Run("demo", ctx, error),
 
             // 의존 태스크가 없다. "지원하지 않는다" 와 "아직 없다" 는 다른 말이라 구별해 낸다.
             "serve" => Pending(error, command, "Npc.Host 읽기 전용 질의 API"),

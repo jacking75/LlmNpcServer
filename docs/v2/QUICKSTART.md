@@ -4,7 +4,7 @@
 
 필요한 것은 배포 zip 하나다. API 키, 별도 데이터베이스, .NET SDK 가 필요 없다. 다섯 가지 개념은 [개념 지도](CONCEPTS.md) 한 장에 있다.
 
-1. **본다.** `npc demo` — 준비된 마을이 바로 돌고 지도 주소가 나온다.
+1. **본다.** `npc demo` — 준비된 마을이 바로 돌고 지도 주소가 나온다. 마을은 `npc-demo` 폴더에 남아 그대로 고쳐 쓸 수 있다.
 2. **만든다.** `npc world init MyVillage --preset village`
 3. **고친다.** `MyVillage/world.json` 하나만 고친다.
 4. **확인한다.** `npc world validate MyVillage` — 틀린 곳의 위치와 고치는 법이 나온다.

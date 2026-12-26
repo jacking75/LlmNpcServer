@@ -35,6 +35,9 @@ public static class WorldCommand
     public static ImmutableArray<WorldVerb> Verbs { get; } =
     [
         new("init", "<폴더> [--preset village] [--id <이름>]", "새 세계 폴더를 만든다", InitVerb.Run, Options: ["--preset", "--id"]),
+        new("demo", "[<폴더>] [--preset village] [--no-llm] [--port N] [--days N] [--no-dashboard]",
+            $"준비된 마을을 만들고 띄워 지도를 보여 준다. 폴더를 안 주면 ./{DemoVerb.DefaultFolder}. `npc demo` 와 같다", DemoVerb.Run,
+            MinArguments: 0, Options: ["--preset", .. RunVerb.Options], Flags: RunVerb.Flags, AllowPassThrough: true),
         new("validate", "<폴더>", "선언을 끝까지 검사한다. 아무것도 쓰지 않는다", BuildVerbs.Validate),
         new("build", "<폴더>", "생성물과 잠금을 만든다. 실패하면 앞선 것을 그대로 둔다", BuildVerbs.Build),
         new("run", "<폴더> [--days N] [--port N] [--no-dashboard] [--max-speed] [--tier t1|t2|all] [-- 서버 옵션]",
@@ -89,13 +92,27 @@ public static class WorldCommand
         return sb.ToString();
     }
 
-    /// <summary>실행한다.</summary>
+    /// <summary>실행한다. 첫 인자가 하위 명령의 이름이다.</summary>
     public static int Run(CliContext cli, TextWriter error)
     {
         ArgumentNullException.ThrowIfNull(cli);
+
+        return Run(cli, cli.Args, error);
+    }
+
+    /// <summary>하위 명령 하나를 <c>world</c> 없이 부른다 (<c>npc demo</c>).</summary>
+    public static int Run(string verb, CliContext cli, TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(cli);
+
+        return Run(cli, [verb, .. cli.Args], error);
+    }
+
+    private static int Run(CliContext cli, ImmutableArray<string> args, TextWriter error)
+    {
         ArgumentNullException.ThrowIfNull(error);
 
-        string? name = cli.Arg(0);
+        string? name = args.IsEmpty ? null : args[0];
 
         if (name is null or "help")
         {
@@ -112,7 +129,7 @@ public static class WorldCommand
             return Program.BadUsage;
         }
 
-        if (Parse(verb, cli, error) is not { } context)
+        if (Parse(verb, cli, args, error) is not { } context)
         {
             return Program.BadUsage;
         }
@@ -127,7 +144,7 @@ public static class WorldCommand
         }
     }
 
-    private static WorldContext? Parse(WorldVerb verb, CliContext cli, TextWriter error)
+    private static WorldContext? Parse(WorldVerb verb, CliContext cli, ImmutableArray<string> args, TextWriter error)
     {
         var positional = ImmutableArray.CreateBuilder<string>();
         var options = ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
@@ -135,13 +152,13 @@ public static class WorldCommand
         ImmutableArray<string> passThrough = [];
         string? problem = null;
 
-        for (int i = 1; i < cli.Args.Length && problem is null; i++)
+        for (int i = 1; i < args.Length && problem is null; i++)
         {
-            string argument = cli.Args[i];
+            string argument = args[i];
 
             if (argument == "--" && verb.AllowPassThrough)
             {
-                passThrough = [.. cli.Args[(i + 1)..]];
+                passThrough = args[(i + 1)..];
                 break;
             }
 
@@ -155,9 +172,9 @@ public static class WorldCommand
             }
             else if (!verb.Options.IsDefault && verb.Options.Contains(argument))
             {
-                if (i + 1 < cli.Args.Length)
+                if (i + 1 < args.Length)
                 {
-                    options[argument] = cli.Args[++i];
+                    options[argument] = args[++i];
                 }
                 else
                 {
