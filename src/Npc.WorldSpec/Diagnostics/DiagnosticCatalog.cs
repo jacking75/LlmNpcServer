@@ -294,7 +294,7 @@ public static class DiagnosticCatalog
 
         Add("W607",
             "들여온 v1 세계에는 없는 명령이다",
-            "번호와 이름이 마스터데이터 파일에 있다. 그 파일을 고치고 `npc diff --semantic` · `npc validate` 를 쓴다.");
+            "번호와 이름이 마스터데이터 파일에 있다. 그 파일을 고치고 `npc diff` · `npc validate` 를 쓴다.");
 
         Add("W650",
             "회차가 끝까지 돌지 않았다",
