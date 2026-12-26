@@ -143,8 +143,12 @@ public static class DayForecast
     /// <param name="plan">돌릴 플랜.</param>
     /// <param name="subject">누구의 하루인가.</param>
     /// <param name="bucket">시작 시각·시작 상태를 정하는 버킷.</param>
+    /// <param name="startHour">
+    /// 세계가 시작하는 시각(0~23). <paramref name="bucket"/> 의 시간대 안이면 하루가 거기서 시작한다 — 회차가 그렇게 돈다.
+    /// 그 밖이거나 모르면(v1 폴더에는 없다) 이 개체가 그 시간대로 넘어가는 시각이다.
+    /// </param>
     public static Forecast Run(
-        MasterDataSet data, CompiledPlan plan, in ForecastSubject subject, BucketKey bucket)
+        MasterDataSet data, CompiledPlan plan, in ForecastSubject subject, BucketKey bucket, int? startHour = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(plan);
@@ -154,7 +158,9 @@ public static class DayForecast
         LoopVerdict loop = PlanExplain.LoopOf(data, plan, finalState);
 
         (int fromHour, int _) = data.Buckets.GameHoursOf(bucket.T);
-        int startClock = Wrap((fromHour * 3600) + (subject.ScheduleOffsetMinutes * 60));
+        int startClock = startHour is { } hour && data.Buckets.TimeOfDayAt(hour) == bucket.T
+            ? hour * 3600
+            : Wrap((fromHour * 3600) + (subject.ScheduleOffsetMinutes * 60));
 
         var segments = ImmutableArray.CreateBuilder<ForecastSegment>(plan.Steps.Length * 2);
 
@@ -251,12 +257,14 @@ public static class DayForecast
     /// <param name="data">마스터데이터.</param>
     /// <param name="subject">누구의 하루인가.</param>
     /// <param name="bucket">버킷.</param>
-    public static Forecast? RunFallback(MasterDataSet data, in ForecastSubject subject, BucketKey bucket)
+    /// <param name="startHour">세계가 시작하는 시각. <see cref="Run"/> 과 같다.</param>
+    public static Forecast? RunFallback(
+        MasterDataSet data, in ForecastSubject subject, BucketKey bucket, int? startHour = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
         return data.Fallbacks?.For(subject.Archetype.Code) is { } plan
-            ? Run(data, plan, subject, bucket)
+            ? Run(data, plan, subject, bucket, startHour)
             : null;
     }
 

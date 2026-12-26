@@ -55,8 +55,11 @@ public sealed record StudioForecast(
 /// 20명이 동시에 보기만 해도 회선이 죽는다 — 서버는 키프레임을 한 번 주고,
 /// <c>wwwroot/behavior-preview.js</c> 가 <c>requestAnimationFrame</c> 으로 움직인다.
 /// </summary>
-public sealed class StudioForecastService(StudioWorkspace workspace)
+public sealed class StudioForecastService(StudioWorkspace workspace, StudioWorld world)
 {
+    /// <summary>연 세계가 시작하는 시각. 회차와 같은 시각에 하루를 시작해야 둘을 나란히 읽을 수 있다. v1 폴더에는 없다.</summary>
+    private int? StartHour => world.Active ? world.State().Manifest?.InitialHour : null;
+
     /// <summary>지도 여백 비율. POI 가 테두리에 붙으면 인형이 잘린다.</summary>
     private const float MapPadding = 0.12f;
 
@@ -69,6 +72,7 @@ public sealed class StudioForecastService(StudioWorkspace workspace)
         string archetypeId, int? npcId = null, BucketKey? bucket = null, ArchetypeDef? draft = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(archetypeId);
+        int? start = StartHour;
 
         return workspace.WithData((data, instances) =>
         {
@@ -88,8 +92,8 @@ public sealed class StudioForecastService(StudioWorkspace workspace)
                 return null;
             }
 
-            BucketKey key = bucket ?? plan.Bucket;
-            Forecast forecast = DayForecast.Run(data, plan, subject, key);
+            BucketKey key = bucket ?? (start is { } hour ? plan.Bucket with { T = data.Buckets.TimeOfDayAt(hour) } : plan.Bucket);
+            Forecast forecast = DayForecast.Run(data, plan, subject, key, start);
 
             return Build(data, instances, forecast, subject, def);
         });
@@ -104,6 +108,7 @@ public sealed class StudioForecastService(StudioWorkspace workspace)
     {
         ArgumentException.ThrowIfNullOrEmpty(archetypeId);
         ArgumentNullException.ThrowIfNull(plan);
+        int? start = StartHour;
 
         return workspace.WithData((data, instances) =>
         {
@@ -116,7 +121,7 @@ public sealed class StudioForecastService(StudioWorkspace workspace)
                 ? DayForecast.Of(data, npc)
                 : DayForecast.Representative(data, instances, def.Code);
 
-            return Build(data, instances, DayForecast.Run(data, plan, subject, bucket), subject, def);
+            return Build(data, instances, DayForecast.Run(data, plan, subject, bucket, start), subject, def);
         });
     }
 

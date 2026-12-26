@@ -45,6 +45,8 @@ public static class WorldCommand
             Options: RunVerb.Options, Flags: RunVerb.Flags, AllowPassThrough: true),
         new("inspect", "<폴더>", "생성물·플랜·비용과 돌고 있는 서버의 상태", InspectVerb.Run),
         new("diff", "<폴더>", "지금 빌드하면 무엇이 달라지고 무엇이 무효가 되는가", DiffVerb.Run),
+        new("forecast", "<폴더> --npc <이름|번호> [--horizon 1d] [--bucket <시간대.지역.기후>]",
+            "돌리지 않고 하루를 셈한다. 조건과 가정을 같이 말한다", ForecastVerb.Run, Options: ForecastVerb.Options),
         new("test", "<폴더> [--scenario <이름,…>] [--seed N]", "시나리오를 격리해서 돌리고 기대를 채점한다",
             TestVerb.Run, Options: [.. RunOptions.Options], Flags: ["--no-llm"]),
         new("preview", "<폴더> [--scenario <이름>] [--seed N] [--out <폴더>]", "원본을 건드리지 않고 하루를 돌려 본다",

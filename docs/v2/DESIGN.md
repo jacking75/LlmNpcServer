@@ -139,6 +139,17 @@ Studio(`Npc.Studio --world <폴더>`)와 MCP 는 CLI 와 같은 답을 낸다. �
 | MCP 의 `world_validate` · `world_diff` · `world_inspect` · `world_preview` · `world_test` · `world_compare` · `world_explain` 은 언제나 있다. `world_build` 는 `--allow-write` 에서만 목록에 뜬다 | 읽기 툴은 선언·생성물·운영 상태를 고치지 않는다. `preview` · `test` 는 회차 기록만 그 세계의 `reports/` 에 남긴다 |
 | MCP 는 서버 실행 파일과 출력 경로를 인자로 받지 않는다. `world_preview` 는 회차의 이름만 받는다 | 읽기 툴이 남의 실행 파일을 띄우거나 아무 데나 쓰는 길을 막는다 |
 
+**예상(`npc.world.forecast/1`)** 은 서버를 띄우지 않고 셈한 것이라 전부 `"certainty": "assumed"` 다. 셈은 `Npc.Narrative` 의 `DayForecast` · `ReactionForecast` · `PlacementForecast` 가 하고 `npc forecast` · Studio 와 같은 시간표가 나온다.
+
+| 필드 | 뜻 |
+|---|---|
+| `npc` · `situation` · `plan` | 누구의, 어느 상황(시간대·지역·기후와 시작 상태)에서, 어느 플랜(지금은 늘 직업의 폴백)으로. 하루는 회차와 같이 세계의 `initialHour` 에 시작하고(`situation.startsAt`), 그 시각을 담지 않는 시간대를 `--bucket` 으로 물으면 그 시간대의 처음에 시작한다. `npc forecast` 는 `initialHour` 가 없는 v1 폴더를 보므로 늘 시간대의 처음이다 |
+| `timeline[]` | `at`(게임 시각) · `startSeconds` · `endSeconds` · `step` · `lap` · `kind` · `action` · `place` · `requires` · `statesAfter` · `problem`(건너뛰거나 멈춘 이유) |
+| `candidates[]` · `notAllowed[]` | 직업에 허용된 행동과 조건, 허용되지 않은 행동. `inDay` 는 시간표에 나오는가 |
+| `reactions[]` | 정해 둔 상황마다 걸리는 인터럽트 규칙과 행동 |
+| `placement[]` | 같은 직업이 사는 구역. `expected` 는 어림, `actual` 은 명단에서 센 수 |
+| `assumptions[]` · `limits[]` | 무엇을 놓고 셈했고 어디서 틀릴 수 있는가. `about` 이 `timeline` · `reactions` · `placement` 가운데 어느 예상의 것인지 말한다 |
+
 ## 7. 결정 기록 (결정 D5)
 
 틱 루프는 고정 크기 구조체 링에 종류 · NPC · 틱 · 플랜 · 원인 코드 · 상관 ID 만 적고, 호스트가 루프 밖에서 비운다. 링이 없으면(기본) 비용이 0 이고, 있어도 `bytesPerTick` 은 0 이다. 링이 넘치면 덮어쓰고 **몇 건을 잃었는지** 기록에 남긴다.

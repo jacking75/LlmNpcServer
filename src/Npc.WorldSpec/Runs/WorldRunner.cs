@@ -258,7 +258,7 @@ public static class WorldRunner
         AddCommon(
             arguments, sandbox, Path.Combine(output, RunFiles.Summary), target.Masterdata, target.Planstore,
             request.Seed ?? target.Seed ?? 42, request.Npcs ?? target.Npcs ?? 100, timeScale,
-            target.StartHour ?? 6, days);
+            target.StartHour ?? RunTarget.DefaultStartHour, days);
 
         if (scenario is not null)
         {

@@ -37,6 +37,9 @@ public sealed record RunTarget
     /// <summary>세계가 정한 배속.</summary>
     public int? TimeScale { get; init; }
 
+    /// <summary>세계가 정하지 않았을 때(v1 폴더) 회차와 예상이 시작하는 시각.</summary>
+    public const int DefaultStartHour = 6;
+
     /// <summary>세계가 정한 시작 시각.</summary>
     public int? StartHour { get; init; }
 
