@@ -907,11 +907,11 @@ public enum LinkByeCode : byte
 
     <section class="card" id="v2">
       <div class="shead"><span class="snum">14</span><h2>v2 — SDK 와 독립 세계</h2></div>
-      <p><strong>이 절은 v2 에서 만들 것의 계약이다.</strong> "예정" 이 붙은 줄은 아직 동작하지 않는다. 구현이 끝난 줄은 표시를 "구현됨" 으로 바꾸고 현재형으로 고친다. 파일 형식과 이름의 전문은 <code>docs/v2/DESIGN.md</code> 에 있다.</p>
+      <p><strong>이 절은 v2 가 더한 것의 계약이다.</strong> "구현됨" 은 지금 동작한다. "예정" 이 붙은 줄이 있으면 아직 동작하지 않는다. 파일 형식과 이름의 전문은 <code>docs/v2/DESIGN.md</code> 에 있다.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>항목</th><th>상태</th><th>내용</th></tr></thead>
         <tbody>
-          <tr><td>계약·와이어</td><td><span class="badge warn">예정</span></td><td><strong>바뀌지 않는다.</strong> <code>IGameServerLink</code>·<code>NpcCommand</code>·<code>GameEvent</code>·와이어 v1/v2 는 그대로다. 제품 v2 와 와이어 프로토콜 v2 는 다른 숫자다. 게임이 세계 정의 플래그를 직접 올리고 내리는 이벤트는 넣지 않는다 (결정 D12)</td></tr>
+          <tr><td>계약·와이어</td><td><span class="badge ok">구현됨</span></td><td><strong>바뀌지 않는다.</strong> <code>IGameServerLink</code>·<code>NpcCommand</code>·<code>GameEvent</code>·와이어 v1/v2 는 그대로다. 제품 v2 와 와이어 프로토콜 v2 는 다른 숫자다. 게임이 세계 정의 플래그를 직접 올리고 내리는 이벤트는 넣지 않는다 (결정 D12)</td></tr>
           <tr><td>Embedded SDK <code>Npc.Sdk</code></td><td><span class="badge ok">구현됨</span></td><td>게임 프로세스 안에서 같은 틱 루프를 돌린다. 게임이 <code>PublishTick</code> 으로 틱을 밀고, 기본은 그 틱의 명령이 커밋될 때까지 기다리는 잠금 보조다. 이벤트의 시퀀스와 발생 틱, 시간대 경계의 <code>GameTimeChanged</code> 는 SDK 가 채운다. 이 세계에 없는 번호는 넣는 자리에서 예외다. 인벤토리 변화는 상관 없이 알리면 사실로만 반영하고 진행 중인 스텝을 끝내지 않는다</td></tr>
           <tr><td>Sidecar SDK <code>Npc.Sdk.Sidecar</code></td><td><span class="badge ok">구현됨</span></td><td>게임서버 쪽 클라이언트다. 듣기·핸드셰이크·v1/v2 협상·상호 인증·TLS·시퀀스·상관 번호·프레임 나누기(256건)·하트비트·재접속과 재동기화를 맡는다. 게임은 <code>TryReadCommands</code> 로 명령을 읽고 <code>CommandReply</code> 로 답한 뒤 <code>PublishTick</code> 을 부른다. 이름과 번호는 <code>npc export link-bundle</code> 의 JSON 으로 잇는다. 예제는 <code>samples/sidecar_csharp</code> 이고, 적합성 키트를 와이어 v1·v2 로 통과하는지 <code>SidecarSdkTests</code> 가 지킨다. Python(<code>sdk/python</code>)과 C++17(<code>sdk/cpp</code>, 헤더 온리) SDK 도 같은 일을 하고 같은 낱말을 쓴다. C++ SDK 에는 TLS 가 없고, <strong>MSVC·g++ 빌드 확인은 미실시</strong>다(clang 22 로만 확인했다)</td></tr>
           <tr><td>연동 준비 <code>npc world export-link</code></td><td><span class="badge ok">구현됨</span></td><td>게임서버가 읽는 <code>bundle.json</code>(<code>npc export link-bundle</code> 과 같은 내용)과 NPC 서버가 읽는 <code>npc.settings.json</code> 을 같은 값으로 한 번에 만든다. 시작 시각은 세계의 <code>initialHour</code> 다. 설정의 <code>profiles.service</code> 는 인증과 TLS 를 요구한다. 비밀은 어느 파일에도 적지 않는다</td></tr>
