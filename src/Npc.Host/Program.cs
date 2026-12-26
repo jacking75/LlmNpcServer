@@ -830,6 +830,9 @@ internal sealed class NpcHost : IAsyncDisposable
     /// <summary>독립 세계. <c>--world</c> 를 안 주면 null 이고 대역의 규칙 그대로다.</summary>
     public StandaloneWorld? World { get; init; }
 
+    /// <summary>되살려 이어 도는 회차가 시작한 틱. 처음부터 도는 회차는 0 이다.</summary>
+    public long StartTick { get; init; }
+
     /// <summary>조립된 런타임. 테스트가 가짜 모델을 물릴 때 쓴다.</summary>
     internal NpcRuntimeCore Core { get; }
 
@@ -1125,13 +1128,18 @@ internal sealed class NpcHost : IAsyncDisposable
             driver!.Attach(world);
             world.TakeDesk();
         }
+        else if (restore.Restored)
+        {
+            driver?.Resume(store, restore.Tick);
+        }
 
         KillSwitchState switches = driver?.Scenario.Switches ?? new KillSwitchState();
 
         plans.Switches = switches;
 
-        long totalTicks = options.Days == 0
-            ? 0 : clock.TicksForGameDays(options.Days) + (world?.StartTick ?? 0);
+        // 이어 도는 회차가 시작하는 틱. 새로 시드했으면 0 이다. --days 는 여기서부터 센다.
+        long startTick = world?.StartTick ?? restore.Tick;
+        long totalTicks = options.Days == 0 ? 0 : clock.TicksForGameDays(options.Days) + startTick;
 
         NpcServerLoop loop = core.Connect(link, totalTicks);
 
@@ -1298,9 +1306,10 @@ internal sealed class NpcHost : IAsyncDisposable
             PrefixSha256 = prefix.Sha256,
             RosterHash = rosterHash,
             World = world,
+            StartTick = startTick,
             Play = driver is null && nullLink is null
                 ? null
-                : new PlayClock(world?.StartTick ?? 0, clock.TicksPerGameDay, options.TimeScale, options.StartHour, options.MaxSpeed),
+                : new PlayClock(startTick, clock.TicksPerGameDay, options.TimeScale, options.StartHour, options.MaxSpeed),
 
             // A-07 — 리로드는 기동 때 읽은 것과 같은 경로·같은 프리픽스를 다시 읽는다.
             // 프리픽스를 여기서 다시 만들지 않는 것이 핵심이다: 다시 만들면 그 사이에 바뀐
@@ -1755,7 +1764,7 @@ internal sealed class NpcHost : IAsyncDisposable
             return;   // Replay — 채널에 이미 다 들어 있다
         }
 
-        long start = World?.StartTick ?? 0;
+        long start = StartTick;
         long tick = start;
         Play.Begin();
 
@@ -1773,7 +1782,7 @@ internal sealed class NpcHost : IAsyncDisposable
             // 기준도 TicksProcessed 가 아니라 TicksCommitted 다 — 처리만 끝나고 명령이 아직
             // 링크 큐에 있는 순간에 세계를 밀면 어떤 명령이 반영되는지가 스레드 스케줄에 달린다.
             // 이 둘이 docs/15 §3 의 "리플레이 100% 일치"가 성립하기 위한 조건이다.
-            // 이어 하는 세계는 시작 틱보다 앞을 기다리지 않는다 — 그 틱들은 이번 회차에 돌지 않는다.
+            // 이어 도는 회차는 시작 틱보다 앞을 기다리지 않는다 — 그 틱들은 이번 회차에 돌지 않는다.
             if (tick - MaxLeadTicks > start)
             {
                 TickGate.WaitForCommit(_loop, tick - MaxLeadTicks, running: null, ct);
@@ -1896,10 +1905,12 @@ internal sealed class SimDriver : IAsyncDisposable
     private readonly ScenarioRunner _scenario;
     private readonly CommandRing _inbox;
     private readonly TickBatchReader _events;
+    private readonly ImmutableArray<NpcInstanceDef> _npcs;
     private long _released;
 
     private SimDriver(
         SimWorld world,
+        ImmutableArray<NpcInstanceDef> npcs,
         MovementSim movement,
         InteractionSim interaction,
         TransformEmitter transforms,
@@ -1911,6 +1922,7 @@ internal sealed class SimDriver : IAsyncDisposable
         LoopbackGameServerLink link)
     {
         _world = world;
+        _npcs = npcs;
         _movement = movement;
         _interaction = interaction;
         _transforms = transforms;
@@ -2011,6 +2023,7 @@ internal sealed class SimDriver : IAsyncDisposable
 
         return new SimDriver(
             world,
+            npcs,
             movement,
             interaction,
             new TransformEmitter(world, movement),
@@ -2049,6 +2062,44 @@ internal sealed class SimDriver : IAsyncDisposable
         _events.Complete();
 
         return _world.DisposeAsync();
+    }
+
+    /// <summary>
+    /// 되살린 런타임이 아는 자리 · 소지품 · 기력에서 잇는다.
+    ///
+    /// 대역은 새로 떴으므로 그대로 두면 이벤트 번호를 1 부터 다시 매긴다. 런타임은 이미 반영한 번호로 보고
+    /// 전부 버리고, 모든 명령이 타임아웃이 된다.
+    /// </summary>
+    /// <param name="store">되살린 런타임의 상태.</param>
+    /// <param name="tick">되살린 틱.</param>
+    public void Resume(NpcStore store, long tick)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+
+        // 기동하며 낸 스폰은 런타임이 이미 아는 것이다. 흘리면 전원이 집으로 되돌아간다.
+        while (_world.Events.TryRead(out _))
+        {
+        }
+
+        _released = _world.EventsEmitted;
+        _world.ResumeSequence(store.LastEventSequence.Max());
+
+        // 로스터 해시가 같을 때만 되살리므로 양쪽의 사람은 같다.
+        for (int i = 0; i < _npcs.Length; i++)
+        {
+            int slot = store.SlotOf(_npcs[i].Id);
+            _world.SetSpawned(i, store.StepStatus[slot] != (byte)StepStatus.Unspawned);
+
+            if (store.CurrentPoi[slot] != 0)
+            {
+                _world.MoveTo(i, new PoiId(store.CurrentPoi[slot]));
+            }
+
+            store.InventoryOf(slot).CopyTo(_world.InventoryOf(i));
+            _needs.Resume(i, store.Hp[slot], store.Stamina[slot]);
+        }
+
+        _scenario.SkipTo(new Tick(tick));
     }
 
     /// <summary>독립 세계를 판정 자리에 끼운다.</summary>

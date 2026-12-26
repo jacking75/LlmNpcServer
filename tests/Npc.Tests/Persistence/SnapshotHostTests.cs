@@ -83,6 +83,33 @@ public sealed class SnapshotHostTests : IDisposable
             status => status == (byte)Npc.Runtime.StepStatus.Waiting);
     }
 
+    /// <summary>
+    /// 되살린 회차는 그 자리에서 <c>--days</c> 만큼 더 돌고 끝난다. 세계를 미는 쪽이 틱 0 부터 다시 세어 첫 틱도 못 가고
+    /// 영영 멈춘 적이 있다. 끝나기만 해서는 모자란다 — 대역이 이벤트 번호를 1 부터 다시 매기면 런타임이 답을 전부
+    /// 옛것으로 버리고 타임아웃만 합성한다.
+    /// </summary>
+    [Fact]
+    public async Task RestoredRun_GoesOnForItsDaysAndEnds()
+    {
+        HostOptions options = Options();
+        long day;
+
+        await using (NpcHost first = NpcHost.Create(options, TextWriter.Null))
+        {
+            await first.RunAsync(CancellationToken.None);
+            day = first.Snapshot().Tick;
+        }
+
+        await using NpcHost second = NpcHost.Create(options, TextWriter.Null);
+        Assert.Equal(day, second.Restore.Tick);
+
+        await second.RunAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal((day * 2, day), (second.Snapshot().Tick, second.Loop.TicksProcessed));
+        Assert.Equal(0, second.Snapshot().TimeoutsSynthesized);
+        Assert.Equal(0, second.Metrics.Snapshot().Link.EventGaps);
+    }
+
     [Fact]
     public async Task Restore_None_SeedsFromScratch()
     {
