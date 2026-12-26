@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    v2 — 게임서버가 참조하는 Sidecar 클라이언트. docs/v2/DESIGN.md §1.
+    Contracts·Wire 만 참조한다. 마스터데이터·런타임을 모르고, 이름과 번호는
+    npc export link-bundle 이 만든 JSON 으로 잇는다.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Npc.Sdk.Sidecar</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Npc.Contracts\Npc.Contracts.csproj" />
+    <ProjectReference Include="..\Npc.Wire\Npc.Wire.csproj" />
+  </ItemGroup>
+
+</Project>

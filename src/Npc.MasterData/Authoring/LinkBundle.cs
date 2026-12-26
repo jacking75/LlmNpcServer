@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -31,6 +32,7 @@ public static class LinkBundle
 
         string rosterHash = dynamicRoster
             ? NpcRoster.HashOf(instances.Instances) : roster.Hash;
+        Dictionary<int, string> names = NamesOf(data, instances);
         var commands = new SortedDictionary<string, object>(StringComparer.Ordinal);
         foreach (CommandResponseSpec spec in CommandResponses.All)
         {
@@ -67,6 +69,7 @@ public static class LinkBundle
                 {
                     Slot = slot,
                     NpcId = npc.Id,
+                    Name = names[npc.Id],
                     Archetype = npc.Archetype.Value,
                     Zone = npc.Zone.Value,
                     HomePoi = npc.Home.Value,
@@ -111,5 +114,25 @@ public static class LinkBundle
         };
 
         return JsonSerializer.Serialize(bundle, s_json) + "\n";
+    }
+
+    /// <summary>
+    /// NPC 의 이름(<c>blacksmith_02</c>). 같은 직업 안에서 번호순으로 센다.
+    /// <b>고른 로스터가 아니라 전체 인스턴스로 센다</b> — 로스터 크기가 달라도 이름이 안 바뀐다.
+    /// </summary>
+    private static Dictionary<int, string> NamesOf(MasterDataSet data, NpcInstanceTable instances)
+    {
+        var ordinals = new Dictionary<ushort, int>();
+        var names = new Dictionary<int, string>();
+
+        foreach (NpcInstanceDef npc in instances.Instances.OrderBy(n => n.Id))
+        {
+            int ordinal = ordinals[npc.Archetype.Value] = ordinals.GetValueOrDefault(npc.Archetype.Value) + 1;
+
+            names.Add(npc.Id, string.Create(
+                CultureInfo.InvariantCulture, $"{data.Archetypes[npc.Archetype].Id}_{ordinal:D2}"));
+        }
+
+        return names;
     }
 }

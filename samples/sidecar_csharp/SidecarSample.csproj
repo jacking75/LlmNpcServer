@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    C# 게임서버를 Sidecar SDK 로 npc-server 에 잇는 예제. NpcServer.sln 에 넣지 않는다.
+    게임 부분(MiniGame.cs)은 Npc.Tests 가 같은 파일을 컴파일해 적합성을 시험한다.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SidecarSample</AssemblyName>
+    <RootNamespace>SidecarSample</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Npc.Sdk.Sidecar\Npc.Sdk.Sidecar.csproj" />
+  </ItemGroup>
+
+</Project>

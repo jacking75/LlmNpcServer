@@ -546,7 +546,7 @@ public enum ProximityChange : byte { Enter = 0, Leave = 1 }</code></pre>
       <p><strong>프레임 버전으로 배치를 고른다.</strong> 수신 측은 협상 결과가 아니라 <strong>프레임 헤더의 <code>Ver</code></strong>를 보고 v1/v2 배치를 고른다. 협상 직후의 경계에서 두 버전이 섞여 도착할 수 있고, 그때 협상값으로 읽으면 배치가 어긋나 스트림 전체가 쓰레기가 된다.</p>
 
       <h3>다른 언어로 구현할 때 — <code>docs/wire/</code> (B-03)</h3>
-      <p>먼저 <code>dotnet run --project tools/Npc.Cli -- export link-bundle --npcs 300 --out bundle.json</code>을 실행한다. 게임서버는 이 번들의 구조·내용·로스터 해시, 순서 있는 NPC 목록, 스폰 좌표, 존 마스크, 명령 응답 표를 읽는다. <code>--zone</code>·<code>--shard</code>·<code>--dynamic-roster</code>는 NPC 서버 실행 인자와 같아야 한다. <code>Hello.timeScale</code>도 실행 인자와 같게 지정한다. 해시 계산이나 로스터 선택을 다른 언어에서 다시 구현하지 않는다.</p>
+      <p>먼저 <code>dotnet run --project tools/Npc.Cli -- export link-bundle --npcs 300 --out bundle.json</code>을 실행한다. 게임서버는 이 번들의 구조·내용·로스터 해시, 순서 있는 NPC 목록과 이름(<code>name</code>), 스폰 좌표, 존 마스크, 명령 응답 표를 읽는다. <code>--zone</code>·<code>--shard</code>·<code>--dynamic-roster</code>는 NPC 서버 실행 인자와 같아야 한다. <code>Hello.timeScale</code>도 실행 인자와 같게 지정한다. 해시 계산이나 로스터 선택을 다른 언어에서 다시 구현하지 않는다.</p>
       <p><strong>지금까지의 프로토콜 명세는 사실상 "C# DTO 의 선언 순서" 였다.</strong> C++ 게임서버를 쓰는 팀은 그것을 추측해야 했고, 추측이 틀린 것은 통합 시험에서야 드러난다. v2 부터는 추측할 자리를 없앤다.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>산출물</th><th>무엇</th><th>어떻게 지키나</th></tr></thead>
@@ -912,7 +912,7 @@ public enum LinkByeCode : byte
         <tbody>
           <tr><td>계약·와이어</td><td><span class="badge warn">예정</span></td><td><strong>바뀌지 않는다.</strong> <code>IGameServerLink</code>·<code>NpcCommand</code>·<code>GameEvent</code>·와이어 v1/v2 는 그대로다. 제품 v2 와 와이어 프로토콜 v2 는 다른 숫자다. 게임이 세계 정의 플래그를 직접 올리고 내리는 이벤트는 넣지 않는다 (결정 D12)</td></tr>
           <tr><td>Embedded SDK <code>Npc.Sdk</code></td><td><span class="badge warn">예정</span></td><td>게임 프로세스 안에서 같은 틱 루프를 돌린다. 게임이 <code>TickSync</code> 를 밀고, 기본은 그 틱의 명령이 커밋될 때까지 기다리는 잠금 보조다</td></tr>
-          <tr><td>Sidecar SDK <code>Npc.Sdk.Sidecar</code></td><td><span class="badge warn">예정</span></td><td>게임서버 쪽 클라이언트. 핸드셰이크·협상·시퀀스·상관·배치·재접속을 맡고, 이름과 번호는 <code>npc export link-bundle</code> 의 JSON 으로 잇는다. Python·C++ 는 골든 벡터로 대조한다</td></tr>
+          <tr><td>Sidecar SDK <code>Npc.Sdk.Sidecar</code></td><td><span class="badge ok">구현됨</span></td><td>게임서버 쪽 클라이언트다. 듣기·핸드셰이크·v1/v2 협상·상호 인증·TLS·시퀀스·상관 번호·프레임 나누기(256건)·하트비트·재접속과 재동기화를 맡는다. 게임은 <code>TryReadCommands</code> 로 명령을 읽고 <code>CommandReply</code> 로 답한 뒤 <code>PublishTick</code> 을 부른다. 이름과 번호는 <code>npc export link-bundle</code> 의 JSON 으로 잇는다. 예제는 <code>samples/sidecar_csharp</code> 이고, 적합성 키트를 와이어 v1·v2 로 통과하는지 <code>SidecarSdkTests</code> 가 지킨다. Python·C++ SDK 는 <span class="badge warn">예정</span></td></tr>
           <tr><td>독립 세계 <code>Npc.World</code></td><td><span class="badge warn">예정</span></td><td>링크의 게임서버 쪽에 서서 재고·거래·가격·관계를 판정하고 결과를 기존 이벤트로만 알린다. 세계 상태가 NPC 에 닿는 통로는 인벤토리 → 플래그, 존 상태, 명령 결과, 재계획 컨텍스트뿐이다</td></tr>
           <tr><td>소유권 이전</td><td><span class="badge warn">예정</span></td><td>정적 샤딩 위에 존 단위 소유권 이전을 더한다. epoch 와 워터마크로 두 소유자를 막고 이전은 멱등이다</td></tr>
         </tbody>

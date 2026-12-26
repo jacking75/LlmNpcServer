@@ -27,6 +27,7 @@
     <!-- P6 와이어 프로토콜 (docs/20 §4). Npc.TestClient 는 참조하지 않는다 — net10.0-windows 로 끌려간다. -->
     <ProjectReference Include="..\..\src\Npc.Wire\Npc.Wire.csproj" />
     <ProjectReference Include="..\..\src\Npc.WorldSpec\Npc.WorldSpec.csproj" />
+    <ProjectReference Include="..\..\src\Npc.Sdk.Sidecar\Npc.Sdk.Sidecar.csproj" />
     <ProjectReference Include="..\..\src\Npc.Sim\Npc.Sim.csproj" />
     <ProjectReference Include="..\..\src\Npc.Hosting\Npc.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Npc.Host\Npc.Host.csproj" />
@@ -45,6 +46,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 예제의 게임 부분을 그대로 컴파일해 적합성을 시험한다. 예제가 썩지 않는다. -->
+    <Compile Include="..\..\samples\sidecar_csharp\MiniGame.cs" Link="Sidecar\MiniGame.cs" />
   </ItemGroup>
 
 </Project>
