@@ -26,8 +26,11 @@ public static class RunFiles
     /// <summary>쓴 시나리오의 사본. 원본을 고쳐도 이 회차가 무엇을 겪었는지 남는다.</summary>
     public const string Scenario = "scenario.jsonl";
 
+    /// <summary>독립 세계의 보고서(<c>npc.world.report/1</c>). 규칙 파일이 있는 세계에만 있다.</summary>
+    public const string Simulation = "simulation.json";
+
     /// <summary>전부. 다시 쓸 때 지우는 것도 이것뿐이다.</summary>
-    public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario];
+    public static readonly string[] All = [Manifest, Link, Decisions, Summary, Log, Scenario, Simulation];
 }
 
 /// <summary>

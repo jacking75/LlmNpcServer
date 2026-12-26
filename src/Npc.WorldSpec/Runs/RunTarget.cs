@@ -22,6 +22,9 @@ public sealed record RunTarget
     /// <summary>플랜 스토어 폴더. 없으면 폴백만 쓴다.</summary>
     public string? Planstore { get; init; }
 
+    /// <summary>독립 세계의 규칙 파일(<c>npc.world.sim/1</c>). 있으면 회차가 재고와 거래를 세계에 맡긴다.</summary>
+    public string? Simulation { get; init; }
+
     /// <summary>세계 선언의 SHA-256. v1 폴더면 null 이고 콘텐츠 해시가 대신한다.</summary>
     public string? SourceSha256 { get; init; }
 
@@ -64,6 +67,7 @@ public sealed record RunTarget
             Folder = full,
             Masterdata = full,
             Planstore = Directory.Exists(planstore) ? planstore : null,
+            Simulation = SimulationOf(Path.GetDirectoryName(full)!),
         };
     }
 
@@ -82,6 +86,7 @@ public sealed record RunTarget
                 Folder = folder,
                 Masterdata = Under(folder, Text(import, "masterdata") ?? "masterdata"),
                 Planstore = planstore is null ? null : Existing(Under(folder, planstore)),
+                Simulation = SimulationOf(folder),
                 SourceSha256 = RunRecord.HashOf(spec),
             };
         }
@@ -122,6 +127,9 @@ public sealed record RunTarget
     }
 
     private static string Under(string folder, string relative) => Path.GetFullPath(Path.Combine(folder, relative));
+
+    private static string? SimulationOf(string folder) =>
+        Path.Combine(folder, WorldFolder.SimulationFile) is var path && File.Exists(path) ? path : null;
 
     private static string? Existing(string folder) => Directory.Exists(folder) ? folder : null;
 

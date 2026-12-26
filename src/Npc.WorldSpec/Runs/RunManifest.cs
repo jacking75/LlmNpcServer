@@ -45,6 +45,9 @@ public sealed record RunManifest
     /// <summary>플랜 스토어 폴더. 없으면 폴백만 쓴 회차다.</summary>
     public string? Planstore { get; init; }
 
+    /// <summary>독립 세계 규칙 파일의 SHA-256. 없으면 대역의 규칙으로 돈 회차다.</summary>
+    public string? SimulationSha256 { get; init; }
+
     /// <summary>회차를 돌린 서버의 판. 판이 다르면 같은 조건이라도 결과가 다를 수 있다.</summary>
     public required string ServerVersion { get; init; }
 

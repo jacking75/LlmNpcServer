@@ -1,0 +1,9 @@
+{"_comment": "셋째 날 아침에 농장 길이 막히고 다섯째 날 아침에 열린다. NPC 서버에는 알리지 않는다 — 밀이 안 들어와 빵이 떨어지고, 사러 간 주민이 빈손으로 돌아서는 것으로만 드러난다."}
+{"_comment": "배속 120 기준이다. 하루가 7,200틱이고 06시에 시작한다. 6일을 돌린다: --days 6"}
+{"_comment": "기대: 막히기 전에는 장보기 시간(13시 반~21시)에 들로 나가는 주민이 없고, 막힌 다음 날에는 있고, 열린 다음 날에는 다시 없다."}
+{"time_scale": 120}
+{"at_tick": 14400, "world": "CloseRoute", "target": "farm_road", "until_tick": 28800}
+{"expect_not": "CommandTo", "npc": "villager", "place": "field", "from_tick": 9450, "to_tick": 11700}
+{"expect": "Event", "event": "NpcActionFailed", "code": "InsufficientResource", "npc": "villager", "from_tick": 23850, "to_tick": 26100}
+{"expect": "CommandTo", "npc": "villager", "place": "field", "from_tick": 23850, "to_tick": 26100}
+{"expect_not": "CommandTo", "npc": "villager", "place": "field", "from_tick": 38250, "to_tick": 40500}

@@ -12,6 +12,9 @@ public static class WorldFolder
     /// <summary>입력 스키마. 생성물이다.</summary>
     public const string SchemaFile = "world.schema.json";
 
+    /// <summary>독립 세계의 규칙(<c>npc.world.sim/1</c>). 마스터데이터 폴더와 나란히 놓인다.</summary>
+    public const string SimulationFile = "world.sim.json";
+
     /// <summary>시나리오 폴더.</summary>
     public const string Scenarios = "scenarios";
 

@@ -1,0 +1,4 @@
+{"_comment": "road-closed 의 대조군. 길을 막지 않으면 같은 기대가 깨져야 한다. 6일을 돌린다: --days 6"}
+{"control": "negative"}
+{"time_scale": 120}
+{"expect": "CommandTo", "npc": "villager", "place": "field", "from_tick": 23850, "to_tick": 26100}

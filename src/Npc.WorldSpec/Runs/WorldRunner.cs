@@ -183,6 +183,12 @@ public static class WorldRunner
             arguments.AddRange("--scenario", scenario);
         }
 
+        // 재생에는 주지 않는다. 세계가 낸 결과는 이미 기록의 이벤트로 들어 있다.
+        if (target.Simulation is { } simulation)
+        {
+            arguments.AddRange("--world", simulation, "--world-report", Path.Combine(output, RunFiles.Simulation));
+        }
+
         return arguments.ToImmutable();
     }
 
@@ -251,6 +257,7 @@ public static class WorldRunner
             RosterHash = conditions.GetProperty("rosterHash").GetString()!,
             Masterdata = Relative(output, request.Target.Masterdata),
             Planstore = request.Target.Planstore is { } planstore ? Relative(output, planstore) : null,
+            SimulationSha256 = request.Target.Simulation is { } simulation ? RunRecord.HashOf(simulation) : null,
             ServerVersion = summary.RootElement.GetProperty("version").GetString()!,
             Seed = conditions.GetProperty("seed").GetInt32(),
             Npcs = conditions.GetProperty("npcs").GetInt32(),
