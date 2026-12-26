@@ -15,7 +15,7 @@ namespace Npc.Tests.Wire;
 /// </para>
 ///
 /// <para>
-/// <b>여기서는 컴파일하지 않는다.</b> 이 저장소 환경에는 C++ 컴파일러가 없다(미실시).
+/// <b>여기서는 컴파일하지 않는다.</b> C++ 컴파일러는 이 저장소의 빌드 의존이 아니다.
 /// 대신 <b>숫자를 대조한다</b> — 크기 상수와 디코더의 오프셋 리터럴이 표와 같아야 한다.
 /// 문법 오류는 못 잡지만, 프로토콜이 어긋나는 것은 여기서 잡힌다.
 /// <c>tools/check_wire_reference.ps1</c> 이 도구가 있는 기계에서 컴파일·실행까지 한다.
@@ -166,6 +166,20 @@ public sealed partial class WireReferenceTests
         Assert.Contains("vectors_v2", Python, StringComparison.Ordinal);
         Assert.Contains("command_batch_v2", Python, StringComparison.Ordinal);
         Assert.Contains("sys.exit(self_test())", Python, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// SDK 가 싣고 다니는 코덱은 참조 코덱의 사본이다. 한쪽만 고치면 표와 대조한 것은 참조인데
+    /// 게임이 쓰는 것은 옛 사본이다.
+    /// </summary>
+    [Theory]
+    [InlineData("npc_wire.py", "python", "npc_sidecar")]
+    [InlineData("npc_wire.h", "cpp", "include", "npc")]
+    public void SdkCodec_IsACopyOfTheReference(string file, params string[] folder)
+    {
+        Assert.Equal(
+            File.ReadAllText(TestPaths.At("docs", "wire", "reference", file)).ReplaceLineEndings("\n"),
+            File.ReadAllText(TestPaths.At(["sdk", .. folder, file])).ReplaceLineEndings("\n"));
     }
 
     /// <summary><c>decode(const std::uint8_t* p, T&amp; x)</c> 의 본문.</summary>

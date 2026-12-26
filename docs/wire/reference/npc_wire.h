@@ -12,8 +12,9 @@
 //      그대로 나간다. 구조체의 pad_* 멤버가 그것이며 **쓰는 쪽은 0 으로 채운다.**
 //   3. 배치는 int32 접두 + 고정 크기 원소다. 접두가 음수면 null 배열이고 빈 배치와 다르다.
 //
-// 검증 상태: 이 저장소 환경에는 C++ 컴파일러가 없어 **컴파일 확인 미실시**다.
-// tools/check_wire_reference.ps1 이 컴파일러가 있으면 컴파일만 해 본다.
+// 검증 상태: clang 22(zig c++, x86_64-windows-gnu)로 컴파일하고 골든 벡터를 되읽어 썼다.
+// **MSVC 와 g++ 로는 미실시다.** tools/check_wire_reference.ps1 이 g++ 나 clang++ 가 있으면
+// sdk/cpp/tests/golden.cpp 를 빌드해 돌린다. sdk/cpp/include/npc/npc_wire.h 는 이 파일의 사본이다.
 
 #ifndef NPC_WIRE_H
 #define NPC_WIRE_H

@@ -64,7 +64,7 @@
 **M3 — Sidecar SDK + 도구 통합 (P0/P1)** · [상세](#m3)
 
 - [x] V2-301: game developer-facing client SDK, 기존 TCP wire V1/V2 인식 및 협상. 충돌 없는 correlation/seq/재전송, 배치, auth, 상태 추적. — **완료 2026-12-26 14:44 KST** · src/Npc.Sdk.Sidecar · samples/sidecar_csharp · tests/Npc.Tests/Sidecar/SidecarSdkTests.cs — 와이어 v1·v2 로 적합성 C1·C3~C7 통과(CLI 회차는 C2 도 통과, C5 는 전투가 없어 미판정), 진짜 Npc.Host 재접속·인증·mTLS
-- [ ] V2-302: C# SDK + Python 샘플/참조 codec golden 비교; 다음으로 C++ SDK. Go/Rust binding은 독립 과제로 둔다.
+- [x] V2-302: C# SDK + Python 샘플/참조 codec golden 비교; 다음으로 C++ SDK. Go/Rust binding은 독립 과제로 둔다. — **완료 2026-12-26 15:10 KST** · sdk/python(단위 시험 8건: 골든 벡터·v1/v2 재동기화·재접속·인증)·sdk/cpp(tests/golden.cpp)·samples/python_gs/mini_gs_sdk.py. 두 언어 모두 실제 Npc.Host 재시작(eventGaps 0)과 적합성 키트 v1·v2 합격(전투 C5 와 파이썬 예제의 근접 C4 는 미판정). 사본 드리프트는 WireReferenceTests.SdkCodec_IsACopyOfTheReference. C++ 은 clang 22(zig c++)로만 확인. 미실시: MSVC·g++·CMake 빌드(V2-904)
 - [ ] V2-303: `world export-link`, conformance를 간편 실행하는 명령과 정상/위반 샘플. localhost/서비스 배포 프로파일.
 - [ ] V2-304: Studio 기본 흐름 통합, CLI/MCP 같은 코어, 5개 기본 화면: 시작/지도/NPC/플레이/진단. 선택적 LLM profile과 비용·fallback 노출.
 - [ ] V2-305: 실제 이기종 game-server 샘플 및 roster, 가까운 이벤트, 정상/timeout/reconnect/state 권한 검증.

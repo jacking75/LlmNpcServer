@@ -29,3 +29,14 @@ npc.PublishTick(tick);
 
 번들은 `npc export link-bundle` 이 만든다. 배속(`TimeScale`)은 NPC 서버의 `--time-scale` 과 같게 둔다.
 실행되는 예제와 다른 기계에 둘 때의 설정은 [samples/sidecar_csharp](../../samples/sidecar_csharp/README.md) 에 있다.
+
+## 게임서버가 따로 있을 때 — Python · C++
+
+쓰는 순서는 같다. 명령을 읽고, 답하고, 틱을 알린다.
+
+| 언어 | 읽기 | 답하기 | 틱 | 시작하는 곳 |
+|---|---|---|---|---|
+| Python 3.10+ | `npc.read_commands()` | `npc.submit(reply.succeeded(command, position))` | `npc.publish_tick(tick)` | [sdk/python](../../sdk/python/README.md) |
+| C++17 | `npc.read_commands()` | `npc.submit(npc::reply::succeeded(command, position))` | `npc.publish_tick(tick)` | [sdk/cpp](../../sdk/cpp/README.md) |
+
+두 SDK 는 스레드를 만들지 않는다. 소켓을 두 함수 안에서 돌보므로 **3초 넘게 부르지 않으면 끊긴다.** 무거운 일은 게임의 다른 스레드로 보낸다.

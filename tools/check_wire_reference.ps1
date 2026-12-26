@@ -1,6 +1,6 @@
 ﻿# 참조 코덱 확인 (B-03).
 #
-# docs/wire/reference/ 의 파이썬·C++ 코덱이 골든 바이트 벡터와 맞는지 본다.
+# docs/wire/reference/ 의 파이썬·C++ 코덱과 그것을 쓰는 sdk/ 의 두 SDK 가 골든 바이트 벡터와 맞는지 본다.
 #
 #   .\tools\check_wire_reference.ps1
 #
@@ -12,7 +12,6 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $codec = Join-Path $root 'docs\wire\reference\npc_wire.py'
-$header = Join-Path $root 'docs\wire\reference\npc_wire.h'
 
 $failed = $false
 $skipped = @()
@@ -38,11 +37,20 @@ else {
         Write-Host 'python 참조 코덱 실패' -ForegroundColor Red
         $failed = $true
     }
+
+    # unittest 는 결과를 표준오류로 쓴다. Windows PowerShell 5.1 은 그것을 오류로 읽어 멈춘다.
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+    $tests = Join-Path $root 'sdk\python\tests'
+    $code = "import sys, unittest; sys.stderr = sys.stdout; " +
+        "sys.exit(not unittest.main(module=None, argv=['sdk', 'discover', '-s', sys.argv[1]], exit=False).result.wasSuccessful())"
+    & $python.Source -c $code $tests
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'python SDK 시험 실패' -ForegroundColor Red
+        $failed = $true
+    }
 }
 
-# --- C++: 컴파일만 (링크하지 않는다) --------------------------------------
-#
-# 헤더 온리라 컴파일이 통과하면 static_assert 도 통과한 것이다.
+# --- C++: SDK 의 골든 시험을 빌드해 돌린다 --------------------------------
 
 $cxx = $null
 foreach ($name in @('g++', 'clang++')) {
@@ -51,26 +59,23 @@ foreach ($name in @('g++', 'clang++')) {
 }
 
 if ($null -eq $cxx) {
-    Write-Host 'C++ 컴파일러 없음 — 헤더 컴파일 검증 미실시' -ForegroundColor Yellow
+    Write-Host 'C++ 컴파일러 없음 — C++ SDK 골든 시험 미실시' -ForegroundColor Yellow
     $skipped += 'c++'
 }
 else {
-    $temp = Join-Path ([System.IO.Path]::GetTempPath()) 'npc_wire_check.cpp'
-    @"
-#include "$($header -replace '\\', '/')"
-int main() { return 0; }
-"@ | Out-File -FilePath $temp -Encoding utf8
+    $exe = Join-Path ([System.IO.Path]::GetTempPath()) "npc_golden_$PID.exe"
+    $arguments = @('-std=c++17', '-Wall', '-Wextra', '-I', (Join-Path $root 'sdk\cpp\include'),
+        (Join-Path $root 'sdk\cpp\tests\golden.cpp'), '-o', $exe)
+    if ($env:OS -eq 'Windows_NT') { $arguments += '-lws2_32' }
 
-    & $cxx.Source -std=c++17 -Wall -Wextra -fsyntax-only $temp
+    & $cxx.Source @arguments
+    if ($LASTEXITCODE -eq 0) { & $exe (Join-Path $root 'docs\wire\vectors_v2') }
     if ($LASTEXITCODE -ne 0) {
-        Write-Host 'C++ 헤더 컴파일 실패' -ForegroundColor Red
+        Write-Host 'C++ SDK 골든 시험 실패' -ForegroundColor Red
         $failed = $true
     }
-    else {
-        Write-Host '참조 코덱(C++): 컴파일 통과.' -ForegroundColor Green
-    }
 
-    Remove-Item $temp -ErrorAction SilentlyContinue
+    Remove-Item $exe -ErrorAction SilentlyContinue
 }
 
 # --- 판정 ------------------------------------------------------------------
