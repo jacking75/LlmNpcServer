@@ -413,7 +413,8 @@ internal sealed partial class StandaloneWorld : IInteractionAuthority, IWorldPre
 
             for (int i = 0; i < State.Residents.Length; i++)
             {
-                Stage(i, State.TierOf(i) <= Fidelity.Local, now);
+                // 맡지 않은 주민은 다른 샤드에 있다. 여기서 올리면 런타임이 없던 사람을 보았다고 듣는다.
+                Stage(i, State.Owns(i) && State.TierOf(i) <= Fidelity.Local, now);
                 Sync(i, now);
             }
         }

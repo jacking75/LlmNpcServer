@@ -15,9 +15,9 @@
 
     <div class="fact" data-part="goods">
         <h3>자원 재고</h3>
-        <p class="related">처음 + 만든 양 − 쓴 양 − 버린 양 = 지금. 물건은 이 밖으로 새거나 저절로 생기지 않는다.</p>
+        <p class="related">처음 + 만든 양 − 쓴 양 − 버린 양@(_shared ? " − 다른 샤드로 보낸 양" : null) = 지금. 물건은 이 밖으로 새거나 저절로 생기지 않는다.</p>
         <table class="run-table numbers">
-            <thead><tr><th>물건</th><th>처음</th><th>만든 양</th><th>쓴 양</th><th>버린 양</th><th>지금</th></tr></thead>
+            <thead><tr><th>물건</th><th>처음</th><th>만든 양</th><th>쓴 양</th><th>버린 양</th>@if (_shared) {<th>다른 샤드로 보낸 양</th>}<th>지금</th></tr></thead>
             <tbody>
                 @foreach (GoodStock good in Screen.State.Goods)
                 {
@@ -27,6 +27,10 @@
                         <td>@Count(good.Produced)</td>
                         <td>@Count(good.Consumed)</td>
                         <td>@Count(good.Discarded)</td>
+                        @if (_shared)
+                        {
+                            <td>@Count(good.Away)</td>
+                        }
                         <td><strong>@Count(good.Held)</strong></td>
                     </tr>
                 }
@@ -192,6 +196,7 @@
     private ImmutableArray<long> _ticks = [];
     private ImmutableArray<RecipeDef> _recipes = [];
     private bool _all;
+    private bool _shared;
 
     /// <summary>경제.</summary>
     [Parameter, EditorRequired] public EconomyScreen Screen { get; set; } = null!;
@@ -203,6 +208,7 @@
     {
         _ticks = [.. Screen.Series.Points.Select(p => p.Tick)];
         _alerts = [.. Alerts()];
+        _shared = Screen.State.Goods.Any(g => g.Away != 0);
         _recipes = [.. (Rules?.Recipes ?? []).Select(id => Screen.Data.Items.TryGetRecipe(id, out RecipeDef recipe) ? recipe : null).OfType<RecipeDef>()];
     }
 

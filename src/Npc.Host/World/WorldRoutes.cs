@@ -37,7 +37,7 @@ internal static class WorldRoutes
             Answer(world, () => world.Decisions(after ?? 0, limit ?? 100, npc), ct));
         app.MapGet(Resident, async (int npc, CancellationToken ct) =>
             world.IndexOf(npc) is var resident and >= 0
-                ? await Answer(world, () => world.Resident(resident), ct)
+                ? await world.AskAsync(() => AnswerFor(world, resident, npc), ct) ?? TooMany()
                 : Results.NotFound(new { error = "no such npc", npc }));
     }
 
@@ -45,7 +45,14 @@ internal static class WorldRoutes
         where T : class =>
         await world.AskAsync(read, ct) is { } view
             ? Results.Ok(view)
-            : Results.Json(
-                new { error = "too many questions", limit = StandaloneWorld.MaxQuestions },
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+            : TooMany();
+
+    /// <summary>다른 샤드가 맡은 주민을 빈손으로 답하면 가진 것을 잃은 사람으로 보인다. 어디에 물을지를 답한다.</summary>
+    private static IResult AnswerFor(StandaloneWorld world, int resident, int npc) => world.State.Owns(resident)
+        ? Results.Ok(world.Resident(resident))
+        : Results.NotFound(new { error = "npc is on another shard", npc, shard = world.State.OwnerOf(resident) });
+
+    private static IResult TooMany() => Results.Json(
+        new { error = "too many questions", limit = StandaloneWorld.MaxQuestions },
+        statusCode: StatusCodes.Status503ServiceUnavailable);
 }

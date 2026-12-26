@@ -44,7 +44,7 @@ internal static class WorldReport
                 trips = world.Trips(),
                 refusals = world.Refusals(),
                 groups = world.Groups(),
-                tiers = Enumerable.Range(0, world.State.Residents.Length).CountBy(world.State.TierOf).OrderBy(t => t.Key)
+                tiers = Enumerable.Range(0, world.State.Residents.Length).Where(world.State.Owns).CountBy(world.State.TierOf).OrderBy(t => t.Key)
                     .ToDictionary(t => t.Key.ToString(), t => t.Value),
                 social = world.Social(),
                 proposals = world.Proposed(),

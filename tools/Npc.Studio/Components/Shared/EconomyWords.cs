@@ -70,6 +70,8 @@ internal static class EconomyWords
         "DecisionOpened" => "중요한 결정을 물었다",
         "DecisionClosed" => "중요한 결정이 끝났다",
         "Forgotten" => "관계와 기억을 지웠다",
+        "Sent" => "다른 샤드로 보냈다",
+        "Received" => "다른 샤드에서 받았다",
         _ => kind,
     };
 
@@ -114,6 +116,7 @@ internal static class EconomyWords
         "produced" => "세계 밖(생김)",
         "consumed" => "세계 밖(먹음)",
         "discarded" => "세계 밖(버림)",
+        "away" => "다른 샤드",
         _ when account.StartsWith("source:", StringComparison.Ordinal) => "공급원 " + Place(data, account["source:".Length..]),
         _ when account.StartsWith("route:", StringComparison.Ordinal) => "길 " + account["route:".Length..],
         _ => Place(data, account),

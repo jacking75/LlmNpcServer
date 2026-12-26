@@ -212,7 +212,7 @@ internal sealed partial class StandaloneWorld
             HistoryKind.Helped => _def.NameOf(entry.Target),
             HistoryKind.Befriended => "affinity",
             HistoryKind.DayPassed => $"day:{entry.Target}",
-            HistoryKind.TierChanged => $"zone:{_def.Data.Zones[new Contracts.ZoneId((ushort)entry.Target)].Id}",
+            HistoryKind.TierChanged or HistoryKind.OwnerChanged => $"zone:{_def.Data.Zones[new Contracts.ZoneId((ushort)entry.Target)].Id}",
             HistoryKind.DecisionRejected => $"request:{entry.Target}/{(DecisionWhy)entry.After}",
             _ => $"request:{entry.Target}",
         },

@@ -166,7 +166,7 @@ internal static class OpenApiCatalog
             WorldRoutes.Resident,
             "get_world_resident",
             "주민 한 사람의 목표·소지품·관계·기억",
-            "관계는 실제로 부딪친 상대만 있고 상한과 기한이 있다. 읽기 전용이다.",
+            "관계는 실제로 부딪친 상대만 있고 상한과 기한이 있다. 읽기 전용이다. 나눠 맡은 세계에서 다른 샤드가 맡은 주민이면 404 이고 shard 가 그 번호다.",
             typeof(ResidentView),
             [new ApiParameter("npc", "integer", "NPC id", Required: true)],
             Protected: true),

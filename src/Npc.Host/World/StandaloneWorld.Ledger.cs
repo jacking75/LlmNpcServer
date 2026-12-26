@@ -34,7 +34,7 @@ public sealed record TripView(int Day, string Profession, string Place, int Coun
 /// <summary>하루 동안 한 직업이 한 까닭으로 거래하지 못한 횟수.</summary>
 public sealed record RefusalView(int Day, string Profession, string Good, string Why, int Count);
 
-/// <summary>직업마다 가진 것의 합.</summary>
+/// <summary>직업마다 가진 것의 합. 나눠 맡은 세계에서는 이 샤드가 맡은 주민만 센다.</summary>
 public sealed record GroupView(string Profession, int Residents, IReadOnlyDictionary<string, int> Holdings, int Hungry);
 
 /// <summary>원장·주기 기록의 읽기 모델.</summary>
@@ -107,7 +107,7 @@ internal sealed partial class StandaloneWorld
 
     /// <summary>직업마다의 지금 형편.</summary>
     public IReadOnlyList<GroupView> Groups() =>
-        [.. Enumerable.Range(0, State.Residents.Length).GroupBy(i => State.Residents[i].Profession).OrderBy(g => g.Key)
+        [.. Enumerable.Range(0, State.Residents.Length).Where(State.Owns).GroupBy(i => State.Residents[i].Profession).OrderBy(g => g.Key)
             .Select(group => new GroupView(
                 ProfessionName(group.Key), group.Count(),
                 Enumerable.Range(0, State.GoodCount).ToDictionary(_def.NameOf, good => group.Sum(i => State.Balance(i, good))),
@@ -221,6 +221,7 @@ internal sealed partial class StandaloneWorld
             Boundary.Produced => "produced",
             Boundary.Consumed => "consumed",
             Boundary.Discarded => "discarded",
+            Boundary.Away => "away",
             _ when declared < 0 => $"npc:{IdOf(account)}",
             _ when source < 0 => _def.Accounts[declared].Id,
             _ when route < 0 => $"source:{_def.Sources[source].Id}",

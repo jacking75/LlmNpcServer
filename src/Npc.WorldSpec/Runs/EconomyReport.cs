@@ -5,8 +5,11 @@ using Npc.WorldSpec.Diagnostics;
 
 namespace Npc.WorldSpec.Runs;
 
-/// <summary>재화 하나의 수지. 보유 = 초기 + 생산 − 소비 − 폐기.</summary>
-public sealed record GoodStock(string Id, long Initial, long Produced, long Consumed, long Discarded, long Held);
+/// <summary>재화 하나의 수지. 보유 = 초기 + 생산 − 소비 − 폐기 − 내보냄.</summary>
+/// <param name="Away">다른 샤드로 내보낸 것에서 받은 것을 뺀 양. 나누지 않은 세계면 0 이고 파일에 없다.</param>
+public sealed record GoodStock(
+    string Id, long Initial, long Produced, long Consumed, long Discarded, long Held,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long Away = 0);
 
 /// <summary>시장이 값을 매기는 재화 하나.</summary>
 /// <param name="Unmet">지난 주기에 사려다 못 산 양.</param>

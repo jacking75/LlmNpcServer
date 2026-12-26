@@ -27,6 +27,7 @@ internal static class SocietyWords
         "Befriended" => "가까워졌다",
         "DayPassed" => "하루가 지났다",
         "TierChanged" => "처리 등급이 바뀌었다",
+        "OwnerChanged" => "맡은 샤드가 바뀌었다",
         "DecisionAdopted" => "모델의 제안을 받아들였다",
         "DecisionRejected" => "모델의 제안을 버렸다",
         _ => kind,
@@ -46,6 +47,7 @@ internal static class SocietyWords
             "Stockout" or "Restocked" or "PriceHigh" or "PriceNormal" => EconomyWords.Subject(data, fact.What),
             "DecisionRejected" when fact.What.Split('/') is [_, { } why] => Rejection(why),
             "DecisionAdopted" => string.Empty,
+            "OwnerChanged" => string.Create(CultureInfo.InvariantCulture, $"{Place(data, fact.What)} · 샤드 {fact.Before} → {fact.After}"),
             _ => Place(data, fact.What),
         };
     }

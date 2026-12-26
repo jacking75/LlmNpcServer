@@ -18,7 +18,7 @@ internal static class WorldRunFiles
     /// <summary>쓴다. 대역이 멈춘 뒤에 부른다.</summary>
     /// <param name="report">보고서 경로. 이름은 여기서 만든다. <c>simulation.json</c> → <c>simulation.ledger.jsonl</c>.</param>
     /// <param name="world">세계.</param>
-    /// <param name="npcs">주민의 NPC id.</param>
+    /// <param name="npcs">주민의 NPC id. 나눠 맡은 세계에서 다른 샤드가 맡은 주민은 적지 않는다.</param>
     public static void Write(string report, StandaloneWorld world, IEnumerable<int> npcs)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -33,7 +33,7 @@ internal static class WorldRunFiles
             after => world.Decisions(after, StandaloneWorld.MaxPage, npc: null), p => p.Next, p => p.Decisions, ledger.Last));
         Lines(report, "history", new { schema = "npc.world.history/1", history.Oldest, history.Count, history.Hash }, Pages(
             after => world.History(after, StandaloneWorld.MaxPage, kind: null), p => p.Next, p => p.Entries));
-        Lines(report, "residents", new { schema = "npc.world.residents/1" }, npcs.Select(world.IndexOf).Where(i => i >= 0).Select(world.Resident));
+        Lines(report, "residents", new { schema = "npc.world.residents/1" }, npcs.Select(world.IndexOf).Where(i => i >= 0 && world.State.Owns(i)).Select(world.Resident));
     }
 
     /// <summary>끝까지 넘긴다. 거르는 질의는 빈 쪽이 나와도 끝이 아니므로 <paramref name="last"/> 까지 간다.</summary>

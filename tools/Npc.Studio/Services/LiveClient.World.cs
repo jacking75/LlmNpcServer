@@ -218,12 +218,29 @@ public sealed partial class LiveClient
 
     private const string Crowded = "묻는 화면이 많아 이번 답을 미뤘다. 잠시 뒤에 다시 묻는다.";
 
+    /// <summary>세계를 나눠 맡은 서버가 알려 준, 그 주민을 맡은 샤드. 그런 답이 아니면 null.</summary>
+    private static int? ShardIn(string body)
+    {
+        try
+        {
+            using JsonDocument answer = JsonDocument.Parse(body);
+            return answer.RootElement.ValueKind == JsonValueKind.Object
+                && answer.RootElement.TryGetProperty("shard", out JsonElement shard) ? shard.GetInt32() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static string ProblemOf(HttpStatusCode status, string route, string body) => status switch
     {
         HttpStatusCode.NotFound when route.StartsWith("admin/", StringComparison.Ordinal) =>
             "이 서버는 시간을 맡기지 않았다. 게임서버가 붙었거나 `--dev-control` 없이 떴다.",
         HttpStatusCode.NotFound when route.StartsWith("world/residents/", StringComparison.Ordinal)
             && body.Contains("no such npc", StringComparison.Ordinal) => "이 NPC 는 지금 도는 세계에 없다. 일부만 뽑아 돌리는 중일 수 있다.",
+        HttpStatusCode.NotFound when route.StartsWith("world/residents/", StringComparison.Ordinal) && ShardIn(body) is { } shard =>
+            $"이 주민은 지금 샤드 {shard} 가 맡고 있다. 그 샤드의 서버에 물어야 한다.",
         HttpStatusCode.NotFound => "이 서버는 독립 세계를 돌리지 않는다. 재고와 값은 경제를 켠 세계에만 있다.",
         HttpStatusCode.ServiceUnavailable => Crowded,
         HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests => "서버가 거절했다 — `--token` 을 확인한다.",

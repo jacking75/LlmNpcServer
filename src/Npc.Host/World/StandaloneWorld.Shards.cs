@@ -192,14 +192,6 @@ internal sealed partial class StandaloneWorld
                 Land(record, now);
             }
         }
-
-        for (int i = 0; first && i < State.Residents.Length; i++)
-        {
-            if (!State.Owns(i))
-            {
-                Stage(i, present: false, now);
-            }
-        }
     }
 
     private void Cross(Tick now, bool first)

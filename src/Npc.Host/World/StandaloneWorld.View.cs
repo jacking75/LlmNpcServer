@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using Npc.World;
 using Npc.World.Storage;
 
@@ -17,8 +18,11 @@ public sealed record WorldStatusView(
     int Residents, string StateHash, double CostP50Ms, double CostP99Ms, double CostMaxMs, long CostBytesPerTick,
     long SnapshotTick, int SnapshotFailures, string? SnapshotError, IReadOnlyList<string> Broken);
 
-/// <summary>재화 하나의 수지. <paramref name="Held"/> = 초기 + 생산 − 소비 − 폐기 이다.</summary>
-public sealed record GoodView(string Id, long Initial, long Produced, long Consumed, long Discarded, long Held);
+/// <summary>재화 하나의 수지. <paramref name="Held"/> = 초기 + 생산 − 소비 − 폐기 − 내보냄 이다.</summary>
+/// <param name="Away">다른 샤드로 내보낸 것에서 받은 것을 뺀 양. 나누지 않은 세계에는 없으므로 0 이면 적지 않는다.</param>
+public sealed record GoodView(
+    string Id, long Initial, long Produced, long Consumed, long Discarded, long Held,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long Away = 0);
 
 /// <summary>시장이 값을 매기는 재화 하나.</summary>
 public sealed record MarketView(
@@ -131,7 +135,7 @@ internal sealed partial class StandaloneWorld
                     held += State.Balance(a, g);
                 }
 
-                return new GoodView(Name(g), initial, produced, consumed, discarded, held);
+                return new GoodView(Name(g), initial, produced, consumed, discarded, held, State.Away(g));
             })],
             [.. _def.Markets.Select((m, i) => new MarketView(
                 _def.Accounts[m.Account].Id, Name(m.Good), State.Price(i), m.BasePrice,
@@ -160,7 +164,8 @@ internal sealed partial class StandaloneWorld
         foreach (GoodView g in Economy().Goods)
         {
             log.WriteLine(
-                $"  {g.Id}: 초기 {g.Initial} + 생산 {g.Produced} − 소비 {g.Consumed} − 폐기 {g.Discarded} = 보유 {g.Held}");
+                $"  {g.Id}: 초기 {g.Initial} + 생산 {g.Produced} − 소비 {g.Consumed} − 폐기 {g.Discarded}"
+                + (g.Away == 0 ? string.Empty : $" − 내보냄 {g.Away}") + $" = 보유 {g.Held}");
         }
 
         log.WriteLine(s.Broken.Count == 0 ? "  원장 규칙: 전부 선다" : "  원장 규칙이 깨졌다: " + string.Join(" / ", s.Broken));
