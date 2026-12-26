@@ -43,6 +43,12 @@ public sealed class BudgetAlarmBridge
     /// <summary><see cref="ReplanBudget.Alarm"/> 에 그대로 꽂는다.</summary>
     public void OnBudgetAlarm(ReplanBudgetAlarm alarm)
     {
+        // 풀린 것은 경보가 아니다. 콘솔 한 줄로 충분하다 (BudgetAlarmLog).
+        if (alarm.Kind == ReplanBudgetAlarmKind.CapReleased)
+        {
+            return;
+        }
+
         (AlarmKind kind, AlarmSeverity severity, string message) = alarm.Kind switch
         {
             ReplanBudgetAlarmKind.TokenCapExceeded => (

@@ -147,9 +147,13 @@ _budget.Settle(tier, actual - estimated,                     <span class="c">// 
 <tr><td><code>TokenCapExceeded</code> / <code>CostCapExceeded</code></td><td>일일 캡 초과</td><td>T2 요청이 T1로 강등된다. 로컬이 없으면 거절</td></tr>
 <tr><td><code>TierDowngraded</code></td><td>강등 발생</td><td>품질이 떨어지지만 <b>동작은 계속된다</b></td></tr>
 <tr><td><code>Rejected</code></td><td>T1마저 소진됐거나 T1이 없다</td><td><b>기존 플랜을 계속 쓴다.</b> 다음 스캔에서 다시 큐에</td></tr>
+<tr><td><code>CapReleased</code></td><td>캡에 닿았던 날이 지났다</td><td>T2가 다시 열린다</td></tr>
 </tbody>
 </table>
 </div>
+
+<p>콘솔에는 같은 까닭의 첫 줄만 바로 나오고, 이어지는 것은 1분마다 합계 한 줄로 나온다.
+캡에 닿은 줄과 풀린 줄은 언제나 바로 나온다. 건수는 <code>/metrics</code> 에 모두 있다.</p>
 
 <div class="ok">
   <span class="tag">P4 게이트에서 실제로 관측된 것</span>

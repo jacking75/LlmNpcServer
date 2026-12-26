@@ -150,13 +150,14 @@ internal sealed class TierWiring : IAsyncDisposable
         // 예산 경보는 싱크로 간다 (A-05 · C-02). 예전에는 콘솔 한 줄이었고
         // RateLimited 는 로그조차 없어서 "왜 처리율이 안 오르나" 를 추적할 수 없었다.
         var bridge = new BudgetAlarmBridge(sink, limits);
+        var console = new BudgetAlarmLog(log);
 
         var budget = new ReplanBudget(limits, clock.Current)
         {
             Alarm = alarm =>
             {
                 bridge.OnBudgetAlarm(alarm);
-                LogAlarm(log, alarm);
+                console.OnBudgetAlarm(alarm);
             },
         };
 
@@ -424,20 +425,6 @@ internal sealed class TierWiring : IAsyncDisposable
         string text = endpoint.EndsWith('/') ? endpoint : endpoint + "/";
 
         return new Uri(text, UriKind.Absolute);
-    }
-
-    /// <summary>기록만 남긴다 — 워커 스레드에서 불리므로 블록하지 않는다.</summary>
-    private static void LogAlarm(TextWriter log, ReplanBudgetAlarm alarm)
-    {
-        // 레이트리미터는 정상 동작의 일부라 로그를 남기지 않는다. 캡·강등·거절만 올린다.
-        if (alarm.Kind == ReplanBudgetAlarmKind.RateLimited)
-        {
-            return;
-        }
-
-        log.WriteLine(
-            $"budget: {alarm.Kind} · 요청 {alarm.Requested} → {alarm.Granted} · "
-            + $"오늘 {alarm.TokensToday} tok · ${alarm.CostToday:0.####} · tick {alarm.At.Value}");
     }
 
     /// <summary>

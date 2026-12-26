@@ -109,6 +109,12 @@ public enum ReplanBudgetAlarmKind
 
     /// <summary>거절. T1 마저 소진됐다. NPC 는 기존 플랜을 계속 쓴다.</summary>
     Rejected = 4,
+
+    /// <summary>
+    /// 일일 캡에 닿았던 날이 지나 T2 가 다시 열렸다. 같은 날의 정산으로 잔량이 조금 돌아온 것은 세지 않는다 —
+    /// 캡 언저리에서 닿음과 풀림이 번갈아 나온다.
+    /// </summary>
+    CapReleased = 5,
 }
 
 /// <summary>예산 경보 하나. 호스트가 로거·대시보드로 올린다.</summary>
@@ -161,6 +167,7 @@ public sealed class ReplanBudget : IReplanBudget
     private long _rejections;
     private long _tokenCapHits;
     private long _costCapHits;
+    private long _cappedDay = -1;   // 캡에 닿은 날. 풀림을 알리고 나면 -1
 
     /// <summary>예산을 만든다. 기동 시 1회.</summary>
     /// <param name="limits">상한 4개. 기본은 <see cref="ReplanBudgetLimits.Measured"/>.</param>
@@ -287,6 +294,8 @@ public sealed class ReplanBudget : IReplanBudget
         {
             return Tier.None;
         }
+
+        AnnounceRelease(now);
 
         if (TryAcquireCore(requested, estimatedTokens, now, out Deny reason))
         {
@@ -436,16 +445,38 @@ public sealed class ReplanBudget : IReplanBudget
         }
     }
 
-    private void RaiseDeny(Deny reason, Tier requested, Tier granted, Tick now) => Raise(
-        reason switch
+    private void RaiseDeny(Deny reason, Tier requested, Tier granted, Tick now)
+    {
+        if (reason is Deny.TokenCap or Deny.CostCap)
         {
-            Deny.TokenCap => ReplanBudgetAlarmKind.TokenCapExceeded,
-            Deny.CostCap => ReplanBudgetAlarmKind.CostCapExceeded,
-            _ => ReplanBudgetAlarmKind.RateLimited,
-        },
-        requested,
-        granted,
-        now);
+            Interlocked.Exchange(ref _cappedDay, now.Value / TicksPerDay);
+        }
+
+        Raise(
+            reason switch
+            {
+                Deny.TokenCap => ReplanBudgetAlarmKind.TokenCapExceeded,
+                Deny.CostCap => ReplanBudgetAlarmKind.CostCapExceeded,
+                _ => ReplanBudgetAlarmKind.RateLimited,
+            },
+            requested,
+            granted,
+            now);
+    }
+
+    /// <summary>캡에 닿은 날이 지났으면 풀렸다고 한 번 알린다. 워커 여럿이 같이 봐도 한 번이다.</summary>
+    private void AnnounceRelease(Tick now)
+    {
+        long capped = Interlocked.Read(ref _cappedDay);
+
+        if (capped >= 0
+            && now.Value / TicksPerDay > capped
+            && Interlocked.CompareExchange(ref _cappedDay, -1, capped) == capped)
+        {
+            RollDay(now);
+            Raise(ReplanBudgetAlarmKind.CapReleased, Tier.T2, Tier.T2, now);
+        }
+    }
 
     private void Raise(ReplanBudgetAlarmKind kind, Tier requested, Tier granted, Tick now) =>
         Alarm?.Invoke(new ReplanBudgetAlarm(kind, requested, granted, TokensToday, CostToday, now));
