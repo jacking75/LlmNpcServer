@@ -2,6 +2,11 @@
 # 과제 5 채점 (E-06).
 . "$PSScriptRoot/../lib/Check.ps1"
 
+$rule = @(Get-AddedEntries -Path 'masterdata/interrupts.json' -Array 'rules' | Where-Object {
+        $_.when.all_flag -contains 'WeatherHarsh' -and $_.when.all_flag -contains 'AtMarket' -and
+        $_.then.action -eq 'MoveTo' -and $_.then.params.poi -eq '$tavern' })
+Add-Check -Name '요청한 조건과 행동의 새 규칙이 있다' -Pass ($rule.Count -gt 0) -Detail "$($rule.id -join ', ')"
+
 Test-Command -Name 'npc validate' -File 'dotnet' -Arguments @(
     'run', '--project', 'tools/Npc.Cli', '--', 'validate') | Out-Null
 

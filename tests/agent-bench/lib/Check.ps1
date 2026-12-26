@@ -17,6 +17,10 @@
 
 $script:Checks = @()
 
+# `dotnet run` 은 콘솔을 UTF-8 로 바꾸는데 PS 5.1 은 시스템 코드 페이지로 읽는다.
+# 맞추지 않으면 한글이 든 JSON 이 깨져 맞는 답도 떨어진다.
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
 # 판정 하나를 기록한다. 통과·실패와 사람이 읽는 한 줄.
 function Add-Check {
     param(
@@ -67,6 +71,22 @@ function Test-Command {
     Add-Check -Name $Name -Pass ($code -eq 0) -Detail "exit $code · $first"
 
     return $output
+}
+
+# 마스터데이터의 한 배열에서 <b>이번에 새로 생긴</b> 것. 커밋된 것과 id 로 견준다.
+# 검증 통과만 보면 아무것도 안 한 저장소도 통과한다.
+function Get-AddedEntries {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Array
+    )
+
+    $root = Get-RepoRoot
+    $before = (git -C $root show "HEAD:$Path" | Out-String).TrimStart([char]0xFEFF) | ConvertFrom-Json
+    $after = Get-Content (Join-Path $root $Path) -Raw -Encoding UTF8 | ConvertFrom-Json
+    $known = @($before.$Array.id)
+
+    return @($after.$Array | Where-Object { $known -notcontains $_.id })
 }
 
 # 파일이 있어야 한다.

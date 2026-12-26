@@ -21,7 +21,7 @@ timeout_minutes: 15
 
 `check.ps1` 이 본다.
 
-1. `npc validate` 가 통과한다.
+1. 먹을 수 있는 새 아이템과, 요청한 존·정원의 새 일터가 있다. `npc validate` 가 통과한다.
 2. `npc regen --check` 가 통과한다 — **거리표를 다시 만들었는가**. POI 를 추가하고
    `poi_distances.bin` 을 그대로 두면 서버는 낡은 거리표로 조용히 돈다.
 3. 바뀐 파일이 허용 집합 안이다.
