@@ -20,7 +20,7 @@ public static class LinkBundle
     /// <summary>호스트와 같은 로스터 선택·해시 함수로 번들을 만든다.</summary>
     public static string Create(
         MasterDataSet data, NpcInstanceTable instances, int count,
-        ZoneId[]? zones = null, ushort shard = 0, bool dynamicRoster = false)
+        ZoneId[]? zones = null, ushort shard = 0, bool dynamicRoster = false, int? startHour = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(instances);
@@ -106,7 +106,7 @@ public static class LinkBundle
             }).ToArray(),
             Time = new
             {
-                StartGameHour = 6,
+                StartGameHour = startHour ?? 6,
                 TimeOfDayHours = Enum.GetValues<Core.TimeOfDay>().ToDictionary(
                     t => t.ToString(), t => new[] { data.Buckets.GameHoursOf(t).From, data.Buckets.GameHoursOf(t).To }),
             },

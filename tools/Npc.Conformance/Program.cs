@@ -12,6 +12,14 @@ using Npc.Wire.V2;
 // NPC 서버 대신 게임서버에 붙어 발행 규약을 지키는지 관찰하고 보고서를 낸다.
 // 판정은 순수 함수(Checks/)가 하고 여기서는 소켓과 인자만 다룬다.
 
+// npc 가 띄웠다. 한국어 Windows 의 파이프는 cp949 인데 읽는 쪽은 UTF-8 이다 (Npc.Host 와 같은 약속).
+if (Environment.GetEnvironmentVariable("NPCSERVER_SUPERVISED") == "1")
+{
+    var utf8 = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true });
+    Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
+}
+
 return await Cli.RunAsync(args).ConfigureAwait(false);
 
 /// <summary>
@@ -44,7 +52,9 @@ internal static class Cli
         int timeScale = Int(args, "--time-scale", 600);
         int seconds = Int(args, "--seconds", 60);
         string outDir = Flag(args, "--out") ?? "docs/measurements";
+        string? name = Flag(args, "--name");
         bool probe = args.Contains("--probe");
+        bool dynamic = args.Contains("--dynamic-roster");
 
         MasterDataSet data;
 
@@ -63,7 +73,14 @@ internal static class Cli
 
         // 로스터 선택 규칙은 NpcRoster 한 곳에 있다 — 게임서버도 같은 함수를 부른다.
         // 여기서 다른 규칙을 쓰면 해시가 어긋나 붙지 못한다.
-        NpcRoster roster = NpcRoster.Select(instances, npcs);
+        if (!TryZones(data, Flag(args, "--zone"), out ZoneId[] zones)
+            || !Enum.TryParse(Flag(args, "--link-tls") ?? "off", ignoreCase: true, out LinkTlsMode tls))
+        {
+            Console.Error.WriteLine("--zone 의 존이 세계에 없거나 --link-tls 가 off · tls · mtls 가 아니다.");
+            return BadUsage;
+        }
+
+        NpcRoster roster = NpcRoster.Select(instances, npcs, zones);
 
         var options = new TcpLinkOptions
         {
@@ -74,11 +91,19 @@ internal static class Cli
             MasterData = WireHash.FromHex(data.ContentHash),
             MasterDataStructural = WireHash.FromHex(data.StructuralHash),
             MasterDataContent = WireHash.FromHex(data.ContentHash),
-            Roster = WireHash.FromHex(roster.Hash),
+            Roster = WireHash.FromHex(dynamic ? NpcRoster.HashOf(instances.Instances) : roster.Hash),
             Secret = Secret(),
+            Tls = tls,
+            TlsHost = Flag(args, "--link-tls-host"),
+            ClientCertificatePath = Flag(args, "--link-cert"),
+            ClientCertificatePassword = Environment.GetEnvironmentVariable("NPC_LINK_CERT_PASSWORD"),
+            ShardId = (ushort)Int(args, "--shard", 0),
+            ZoneMask = ShardTable.MaskOf(zones),
         };
 
-        await using var link = new TcpGameServerLink(options);
+        await using TcpGameServerLink link = tls == LinkTlsMode.Off
+            ? new TcpGameServerLink(options)
+            : new TcpGameServerLink(options, new TlsStreamFactory(options).ConnectAsync);
         var observer = new Observer(link, roster.Count, data.Zones.Zones.Length);
 
         using var cts = new CancellationTokenSource();
@@ -109,7 +134,7 @@ internal static class Cli
         }
         catch (OperationCanceledException) when (probe)
         {
-            Console.Error.WriteLine("C6 확인용 명령을 보내기 전에 연결 또는 재동기화가 5초 안에 끝나지 않았다.");
+            Console.Error.WriteLine(WhyNot(link) ?? "C6 확인용 명령을 보내기 전에 재동기화가 5초 안에 끝나지 않았다.");
             await cts.CancelAsync().ConfigureAwait(false);
             try { await run.ConfigureAwait(false); } catch (OperationCanceledException) { }
             return BadUsage;
@@ -134,7 +159,7 @@ internal static class Cli
 
         if (!observation.Connected)
         {
-            Console.Error.WriteLine($"붙지 못했다: {observation.NegotiationDetail}");
+            Console.Error.WriteLine(WhyNot(link) ?? $"붙지 못했다: {observation.NegotiationDetail}");
             return BadUsage;
         }
 
@@ -146,7 +171,7 @@ internal static class Cli
 
         Directory.CreateDirectory(outDir);
 
-        string stem = "conformance_" + DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture);
+        string stem = name ?? "conformance_" + DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture);
 
         File.WriteAllText(
             Path.Combine(outDir, stem + ".md"), Report.Markdown(results, observation, target, stamp));
@@ -183,6 +208,30 @@ internal static class Cli
         return LinkAuth.TryParseSecret(hex, out byte[] secret, out string? error)
             ? secret
             : throw new ArgumentException($"NPC_LINK_SECRET: {error}");
+    }
+
+    /// <summary>붙지 못한 이유. 한 번이라도 붙었으면 null.</summary>
+    private static string? WhyNot(TcpGameServerLink link) =>
+        link.RejectCode != LinkRejectCode.None ? $"핸드셰이크를 거절했다: {link.RejectCode}"
+        : link.NegotiatedVersion == 0 ? "연결되지 않았다. 듣고 있지 않거나, 핸드셰이크 전에 끊었거나, TLS 가 맞지 않는다."
+        : null;
+
+    private static bool TryZones(MasterDataSet data, string? text, out ZoneId[] zones)
+    {
+        string[] ids = (text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        zones = new ZoneId[ids.Length];
+
+        for (int i = 0; i < ids.Length; i++)
+        {
+            if (!data.Zones.TryGet(ids[i], out ZoneDef zone))
+            {
+                return false;
+            }
+
+            zones[i] = zone.Code;
+        }
+
+        return true;
     }
 
     private static string? Flag(string[] args, string name)
@@ -273,11 +322,19 @@ internal static class Cli
           --npcs <수>          로스터 크기. 게임서버와 같아야 붙는다 (기본 500)
           --time-scale <배속>  게임서버와 같아야 붙는다 (기본 600)
           --seconds <초>       관찰 시간 (기본 60)
+          --zone <id>[,<id>]   존을 나눠 붙이는 게임서버면 그 존
+          --shard <n>          게임서버의 샤드 번호. 그 샤드의 존을 --zone 으로 같이 준다
+          --dynamic-roster     게임서버가 동적 로스터로 떠 있으면 준다
           --out <폴더>         보고서 폴더 (기본 docs/measurements)
+          --name <이름>        보고서 파일 이름 (기본 conformance_<시각>)
+          --link-tls <모드>    off · tls · mtls. 게임서버와 같게 (기본 off)
+          --link-tls-host <이름>  인증서의 이름이 --host 와 다를 때
+          --link-cert <pfx>    mtls 의 클라이언트 인증서
           --probe              재동기화 뒤 명령 3건을 보내 C6 를 확인한다
 
         환경변수:
           NPC_LINK_SECRET      링크 HMAC 비밀 hex 64자. 게임서버가 인증을 켰으면 필요하다
+          NPC_LINK_CERT_PASSWORD  --link-cert 의 암호
 
         종료 코드:
           0  합격

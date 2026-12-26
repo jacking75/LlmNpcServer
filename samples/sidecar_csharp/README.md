@@ -28,7 +28,7 @@ NPC 서버를 껐다 켜도 게임은 그대로 두면 된다. 다시 붙으면 
 NPC 서버 대신 적합성 키트를 붙여 규약을 지키는지 본다.
 
 ```powershell
-dotnet run --project tools/Npc.Conformance -- --npcs 100 --time-scale 60 --seconds 60 --probe
+dotnet run --project tools/Npc.Cli -- world conformance masterdata --npcs 100 --out artifacts/conformance
 ```
 
 이 예제는 전투를 내지 않으므로 C5 는 미판정으로 나온다. 미판정은 통과가 아니다.

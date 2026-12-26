@@ -27,7 +27,20 @@ npc.Submit(CommandReply.Succeeded(in command, position));
 npc.PublishTick(tick);
 ```
 
-번들은 `npc export link-bundle` 이 만든다. 배속(`TimeScale`)은 NPC 서버의 `--time-scale` 과 같게 둔다.
+번들과 NPC 서버의 설정은 한 번에 만든다. 따로 만들면 NPC 수나 배속이 어긋나 붙지 못한다.
+
+```powershell
+npc world export-link MyVillage                                   # .npc/link/ 에 두 파일
+npc-server --config MyVillage/.npc/link/npc.settings.json         # 게임서버를 먼저 띄운다
+npc world conformance MyVillage                                   # npc-server 대신 붙어 규약을 확인한다
+```
+
+- 게임서버는 `.npc/link/bundle.json` 을 읽고, 배속(`TimeScale`)은 `export-link` 가 알려 준 값으로 둔다.
+- 주소·NPC 수·존을 바꾸려면 `export-link` 에 `--host` · `--port` · `--npcs` · `--zone` 을 준다. `conformance` 는 그 설정을 읽어 쓴다.
+- `conformance` 의 "확인 못 함" 은 통과가 아니다. 그 상황(전투, 근접 등)이 일어나게 하고 다시 본다.
+- 다른 기계에 두면 NPC 서버에 `--profile service` 를 더하고 양쪽 환경변수 `NPC_LINK_SECRET` 에 같은 값(hex 64자)을 넣는다.
+  이 프로파일은 인증 없는 상대를 거절하고 TLS 로 붙는다. 게임서버에는 이 기계가 믿는 인증서가 있어야 한다.
+
 실행되는 예제와 다른 기계에 둘 때의 설정은 [samples/sidecar_csharp](../../samples/sidecar_csharp/README.md) 에 있다.
 
 ## 게임서버가 따로 있을 때 — Python · C++

@@ -35,10 +35,12 @@ MyVillage/
   .npc/generated/manifest.json  아래 §3
   .npc/generated/masterdata/    v1 형식 생성물
   .npc/generated/planstore/     있을 때만
+  .npc/link/                    `world export-link` 가 쓴다. 게임서버가 읽는 `bundle.json` 과 NPC 서버가 읽는 `npc.settings.json`
   state/                        운영 상태 (커밋하지 않는다)
     server.log                  `world run` 이 띄운 서버의 출력
     server.json                 돌고 있는 서버의 주소 (`npc.world.server/1`). 끝나면 지운다
   reports/<이름>/               회차 폴더, 아래 §4
+  reports/conformance/          `world conformance` 의 마지막 보고서. 회차 폴더가 아니다
 ```
 
 v1 에서 들여온 세계는 원천이 `masterdata/` 다. `world.json` 에 `"import": { "kind": "v1", "masterdata": "masterdata", "planstore": "planstore" }` 만 적고, 생성물 폴더를 만들지 않는다.

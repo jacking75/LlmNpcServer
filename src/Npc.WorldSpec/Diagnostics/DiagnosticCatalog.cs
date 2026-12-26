@@ -313,6 +313,22 @@ public static class DiagnosticCatalog
             "시나리오가 없다",
             "이름의 철자를 본다. 세계 폴더의 `scenarios/<이름>.jsonl` 로 두거나 파일 경로를 준다.");
 
+        Add("W660",
+            "연동할 NPC 를 고르지 못했다",
+            "`--zone` 의 존 이름과 `--shard` 의 번호가 세계에 있는지 본다. NPC 서버를 띄울 때도 같은 값을 준다.",
+            "docs/reference_link.html");
+
+        Add("W661",
+            "게임서버에 붙지 못했다",
+            "게임서버가 떠 있는지, 포트가 맞는지 본다. 떠 있는데 거절되면 번들이 낡았거나 `--npcs` · `--time-scale` · 비밀"
+            + "(`NPC_LINK_SECRET`)이 다른 것이다. `npc world export-link` 로 번들을 다시 뽑는다.",
+            "docs/reference_link.html");
+
+        Add("W662",
+            "게임서버가 연동 규약을 어겼다",
+            "메시지의 위반을 게임서버에서 고친다. SDK(`docs/v2/DEVELOPER.md`)를 쓰면 핸드셰이크·시퀀스·근접 거리는 SDK 가 지킨다.",
+            "docs/reference_link.html");
+
         // ── W9xx 컴파일러 결함 ─────────────────────────────────
         Add("W900",
             "예상하지 못한 오류로 멈췄다",

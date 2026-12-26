@@ -23,11 +23,17 @@ public static class ServerLocator
     /// <summary>환경변수 이름.</summary>
     public const string EnvironmentVariable = "NPC_SERVER";
 
+    private static readonly Tool s_server = new("npc-server", "host", Path.Combine("src", "Npc.Host"));
+    private static readonly Tool s_conformance = new("npc-conformance", "conformance", Path.Combine("tools", "Npc.Conformance"));
+
     /// <summary>찾는다. 없으면 <c>W601</c> 로 던지고 찾아본 자리를 전부 말한다.</summary>
     public static ServerLocation Find(string? explicitPath) => Find(
         explicitPath,
         Environment.GetEnvironmentVariable(EnvironmentVariable),
         AppContext.BaseDirectory);
+
+    /// <summary>적합성 키트를 찾는다. 서버와 같은 배치에 같이 놓인다.</summary>
+    public static ServerLocation FindConformance() => Search(s_conformance, AppContext.BaseDirectory);
 
     /// <summary>환경을 주입받는 실체.</summary>
     public static ServerLocation Find(string? explicitPath, string? environment, string baseDirectory)
@@ -44,9 +50,14 @@ public static class ServerLocator
             return Pinned(environment, EnvironmentVariable);
         }
 
+        return Search(s_server, baseDirectory);
+    }
+
+    private static ServerLocation Search(Tool tool, string baseDirectory)
+    {
         var searched = ImmutableArray.CreateBuilder<string>();
 
-        foreach (string candidate in Candidates(baseDirectory))
+        foreach (string candidate in Candidates(tool, baseDirectory))
         {
             if (File.Exists(candidate))
             {
@@ -56,7 +67,7 @@ public static class ServerLocator
             searched.Add(candidate);
         }
 
-        throw NotFound("npc-server 를 찾지 못했다.", searched);
+        throw NotFound($"{tool.Name} 를 찾지 못했다.", searched);
     }
 
     private static ServerLocation Pinned(string path, string source)
@@ -76,12 +87,12 @@ public static class ServerLocator
         return new WorldSpecException(bag.Items);
     }
 
-    private static IEnumerable<string> Candidates(string baseDirectory)
+    private static IEnumerable<string> Candidates(Tool tool, string baseDirectory)
     {
         string exe = OperatingSystem.IsWindows() ? ".exe" : string.Empty;
 
         // 배포 zip: bin/cli/npc 옆의 bin/host/npc-server. Studio 도 bin/studio 라 같은 상대 위치다.
-        yield return Path.GetFullPath(Path.Combine(baseDirectory, "..", "host", "npc-server" + exe));
+        yield return Path.GetFullPath(Path.Combine(baseDirectory, "..", tool.Folder, tool.Name + exe));
 
         // 저장소: 자기와 같은 구성(Release·Debug)의 산출물을 먼저 본다. 섞으면 낡은 빌드가 뜬다.
         if (FindRepository(baseDirectory) is not { } repository)
@@ -94,7 +105,7 @@ public static class ServerLocator
 
         foreach (string configuration in debug ? new[] { "Debug", "Release" } : ["Release", "Debug"])
         {
-            string folder = Path.Combine(repository, "src", "Npc.Host", "bin", configuration);
+            string folder = Path.Combine(repository, tool.Project, "bin", configuration);
 
             string[] frameworks = Directory.Exists(folder)
                 ? [.. Directory.GetDirectories(folder, "net*").OrderDescending(StringComparer.Ordinal)]
@@ -102,11 +113,16 @@ public static class ServerLocator
 
             foreach (string framework in frameworks)
             {
-                yield return Path.Combine(framework, "Npc.Host" + exe);
-                yield return Path.Combine(framework, "Npc.Host.dll");
+                yield return Path.Combine(framework, Path.GetFileName(tool.Project) + exe);
+                yield return Path.Combine(framework, Path.GetFileName(tool.Project) + ".dll");
             }
         }
     }
+
+    /// <param name="Name">배포 zip 의 실행 파일 이름.</param>
+    /// <param name="Folder">배포 zip 의 <c>bin/</c> 아래 폴더.</param>
+    /// <param name="Project">저장소의 프로젝트 폴더. 마지막 이름이 어셈블리 이름이다.</param>
+    private sealed record Tool(string Name, string Folder, string Project);
 
     private static string? FindRepository(string start)
     {
