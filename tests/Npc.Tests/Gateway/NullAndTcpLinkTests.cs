@@ -477,6 +477,69 @@ public sealed class NullAndTcpLinkTests
         Assert.True(server.Sessions >= 2, $"세션 {server.Sessions}");
     }
 
+    [Fact]
+    public async Task TcpLink_BackpressureResumesWithoutLosingTickSync()
+    {
+        TcpLinkOptions options = Fast() with { InboundEvents = 2 };
+        var server = new FakeGameServer(options);
+        await using var link = new TcpGameServerLink(options, server.ConnectAsync);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        Task run = link.RunAsync(cts.Token);
+        await server.WaitForSessionAsync(1, cts.Token);
+        await server.SendEventsAsync(Events(1, 6));
+        await WaitAsync(() => link.ReceiveWaits > 0, cts.Token, "수신 채널 포화");
+        Assert.Equal(2, link.Events.Count);
+        for (int i = 1; i <= 6; i++)
+        {
+            GameEvent ev = await link.Events.ReadAsync(cts.Token);
+            Assert.Equal(i, ev.Sequence);
+        }
+
+        await cts.CancelAsync();
+        await run;
+        Assert.Equal(0, link.Stats.EventGapsDetected);
+    }
+
+    [Fact]
+    public async Task TcpLink_StalledBatchCannotBlockHeartbeatForever()
+    {
+        // 대역은 송신 파이프를 읽지 않는다. 한 배치로 쓰기 한도를 넘긴다.
+        TcpLinkOptions options = Fast() with { Capacity = 2048, HeartbeatTimeout = TimeSpan.FromMilliseconds(500) };
+        var server = new FakeGameServer(options);
+        await using var link = new TcpGameServerLink(options, server.ConnectAsync);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        Task run = link.RunAsync(cts.Token);
+        await WaitAsync(() => link.State == LinkState.Connected, cts.Token, "첫 연결");
+        for (int i = 1; i <= options.Capacity; i++) link.Enqueue(Command(i));
+        await link.FlushAsync(cts.Token);
+        await server.WaitForSessionAsync(2, cts.Token);
+        Assert.Equal(0, link.Stats.CommandsFlushed);
+        await cts.CancelAsync();
+        await run;
+    }
+
+    [Fact]
+    public async Task TcpLink_ReconnectDiscardsUnpublishedCommands()
+    {
+        TcpLinkOptions options = Fast();
+        var server = new FakeGameServer(options);
+        await using var link = new TcpGameServerLink(options, server.ConnectAsync);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        Task run = link.RunAsync(cts.Token);
+        await WaitAsync(() => link.State == LinkState.Connected, cts.Token, "첫 연결");
+        link.Enqueue(Command(1));
+        server.Break();
+        await server.WaitForSessionAsync(2, cts.Token);
+        await WaitAsync(() => link.State == LinkState.Connected, cts.Token, "재연결");
+        link.Enqueue(Command(2));
+        await link.FlushAsync(cts.Token);
+        await WaitAsync(() => link.Stats.CommandsFlushed > 0, cts.Token, "명령 송신");
+        Assert.Equal(1, link.Stats.CommandsFlushed);
+        Assert.Equal(1, link.Stats.CommandsDropped);
+        await cts.CancelAsync();
+        await run;
+    }
+
     /// <summary>
     /// docs/20 §6.3 의 전이가 <c>StateChanged</c> 로 관측된다 (T6-09 완료 조건).
     /// </summary>
@@ -560,7 +623,7 @@ public sealed class NullAndTcpLinkTests
     /// 세션이 죽은 것으로 판정돼 <b>계획에 없던 Degraded → 재접속</b>이 끼어든다 —
     /// 그러면 <see cref="TcpLink_StateTransitions"/> 의 전이 순서가 어긋나고
     /// <see cref="TcpLink_ReconnectKeepsSequenceMonotonic"/> 의 세션 번호가 밀린다.
-    /// 여기 있는 어떤 테스트도 "하트비트가 끊겼을 때" 를 보지 않으므로 상한을 넉넉히 둔다.
+    /// 하트비트 단절 시험만 이 값을 별도로 지정한다.
     /// </para>
     /// </summary>
     private static TcpLinkOptions Fast() => Mine() with

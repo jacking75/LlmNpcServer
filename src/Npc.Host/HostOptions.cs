@@ -89,6 +89,9 @@ public sealed record HostOptions
     /// <summary>NPC 수.</summary>
     public int Npcs { get; init; } = 500;
 
+    /// <summary>스텝 명령을 계산할 실행 흐름 수. 모델 워커와 독립적이다.</summary>
+    public int NpcWorkers { get; init; } = 1;
+
     /// <summary>시간 압축. 1=실시간, 60=1초당 게임 1분.</summary>
     public int TimeScale { get; init; } = 60;
 
@@ -1111,6 +1114,16 @@ public sealed record HostOptions
                     }
 
                     result = result with { PlanStore = planStore! };
+                    break;
+
+                case "--npc-workers":
+                    if (!TryInt(args, ref i, arg, 1, 8, out int npcWorkers, out error))
+                    {
+                        options = result;
+                        return false;
+                    }
+
+                    result = result with { NpcWorkers = npcWorkers };
                     break;
 
                 case "--npcs":

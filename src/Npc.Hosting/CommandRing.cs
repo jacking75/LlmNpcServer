@@ -10,10 +10,22 @@ namespace Npc.Hosting;
 /// </summary>
 public sealed class CommandRing
 {
-    private const int Capacity = 1 << 16;   // 5,000 NPC 한 틱치를 넉넉히 담는다
-    private const int Mask = Capacity - 1;
+    private readonly NpcCommand[] _slots;
+    private readonly int _mask;
 
-    private readonly NpcCommand[] _slots = new NpcCommand[Capacity];
+    public CommandRing() : this(1 << 16) { }
+
+    /// <summary>기존 여유를 유지하되 링크가 한 번에 넘기는 배치보다 작지 않게 잡는다.</summary>
+    public CommandRing(int minimum)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minimum);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(minimum, 1 << 30);
+        int capacity = 1 << 16;
+        while (capacity < minimum) capacity <<= 1;
+        _slots = new NpcCommand[capacity];
+        _mask = capacity - 1;
+    }
+
     private long _head;   // 소비자
     private long _tail;   // 생산자
 
@@ -27,13 +39,13 @@ public sealed class CommandRing
 
         long tail = _tail;
 
-        if (tail - Volatile.Read(ref _head) >= Capacity)
+        if (tail - Volatile.Read(ref _head) >= _slots.Length)
         {
             Dropped++;
             return;   // 명령은 유실될 수 있다 (docs/02 §1). 타임아웃 합성이 받아준다
         }
 
-        _slots[tail & Mask] = command;
+        _slots[tail & _mask] = command;
         Volatile.Write(ref _tail, tail + 1);
     }
 
@@ -48,7 +60,7 @@ public sealed class CommandRing
             return false;
         }
 
-        command = _slots[head & Mask];
+        command = _slots[head & _mask];
         Volatile.Write(ref _head, head + 1);
         return true;
     }

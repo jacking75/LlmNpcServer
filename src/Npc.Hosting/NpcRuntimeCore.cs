@@ -30,6 +30,9 @@ public sealed record RuntimeCoreOptions
     /// <summary>틱당 인지 판정 상한. 음수면 기본값이다.</summary>
     public int ScanCap { get; init; } = -1;
 
+    /// <summary>한 세계에서 명령을 계산하는 실행 흐름 수. 틱 작성자 포함.</summary>
+    public int NpcWorkers { get; init; } = 1;
+
     /// <summary>런타임 스폰·디스폰을 받는가 (B-05).</summary>
     public bool DynamicRoster { get; init; }
 }
@@ -51,6 +54,7 @@ public sealed record RuntimeCoreOptions
 public sealed class NpcRuntimeCore
 {
     private readonly EventApplier _applier;
+    private readonly int _npcWorkers;
 
     private NpcRuntimeCore(
         MasterDataSet data,
@@ -58,6 +62,7 @@ public sealed class NpcRuntimeCore
         PlanStoreBoot plans,
         RuntimeCoreOptions options)
     {
+        _npcWorkers = options.NpcWorkers;
         Data = data;
         Roster = roster;
         Plans = plans.Store;
@@ -93,6 +98,7 @@ public sealed class NpcRuntimeCore
 
         // 개별 재계획 플랜은 레지스트리가 아니라 512칸 링에서 온다 (T4-12).
         Plans.Individual = IndividualPlans;
+        Swapper.Individuals = IndividualPlans;
 
         Executor = new PlanExecutor(data, Store, Plans, Correlations, emitter, options.TimeScale, Clock)
         {
@@ -217,6 +223,7 @@ public sealed class NpcRuntimeCore
             link, Clock, _applier, Interrupts, Cognition, Executor, Swapper, Bands, ReplanQueue)
         {
             StopAtTick = stopAtTick,
+            NpcWorkers = _npcWorkers,
             Transition = new BucketTransition(Store, Plans, Data)
             {
                 ZoneStates = ZoneStates,

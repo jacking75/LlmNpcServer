@@ -99,6 +99,7 @@
 | `--hostile-bots N` | 적대 가상 플레이어 수 |
 | `--seed N` | 게임 대역 난수 시드 |
 | `--weights A|B|C|D` | 재계획 점수 가중치 세트 |
+| `--npc-workers N` | NPC 명령 계산 병렬도 (틱 작성자 포함 1~8, 기본 1) |
 | `--scan-cap N` | 틱당 인지 스캔 상한 |
 | `--max-speed` | 10Hz 페이싱 없이 측정 |
 | `--on-link-fault exit|wait` | 링크 고장 정책 (기본 exit) |

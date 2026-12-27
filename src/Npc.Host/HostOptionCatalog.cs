@@ -85,6 +85,7 @@ public static class HostOptionCatalog
         new(Group.Development, "--hostile-bots", "N", "적대 가상 플레이어 수"),
         new(Group.Development, "--seed", "N", "게임 대역 난수 시드"),
         new(Group.Development, "--weights", "A|B|C|D", "재계획 점수 가중치 세트"),
+        new(Group.Development, "--npc-workers", "N", "NPC 명령 계산 병렬도 (틱 작성자 포함 1~8, 기본 1)"),
         new(Group.Development, "--scan-cap", "N", "틱당 인지 스캔 상한"),
         new(Group.Development, "--max-speed", "", "10Hz 페이싱 없이 측정"),
         new(Group.Development, "--on-link-fault", "exit|wait", "링크 고장 정책 (기본 exit)"),

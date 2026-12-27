@@ -1,5 +1,7 @@
 using Npc.Contracts;
 using Npc.Core;
+using Npc.Core.Plan;
+using Npc.Planning;
 
 namespace Npc.Runtime;
 
@@ -30,6 +32,7 @@ public sealed class ShadowBuffer
 
         Flags = new WorldFlags[capacity];
         PlanId = new int[capacity];
+        IndividualPlans = new CompiledPlan?[capacity];
         StepIndex = new byte[capacity];
         StepStatus = new byte[capacity];
         StepDeadlineTick = new long[capacity];
@@ -80,6 +83,9 @@ public sealed class ShadowBuffer
 
     /// <summary>현재 플랜.</summary>
     public int[] PlanId { get; }
+
+    /// <summary>저장 작업이 라이브 풀을 다시 조회하지 않도록 고정한 참조다.</summary>
+    public CompiledPlan?[] IndividualPlans { get; }
 
     /// <summary>스텝 첨자.</summary>
     public byte[] StepIndex { get; }
@@ -202,18 +208,34 @@ public sealed class SnapshotPort
     public void Request() => Volatile.Write(ref _requested, 1);
 
     /// <summary>사본을 다 썼다고 알린다. 쓰기 스레드가 부른다.</summary>
-    public void Release() => Volatile.Write(ref _readyTick, 0);
+    public void Release()
+    {
+        Array.Clear(Buffer.IndividualPlans);
+        Volatile.Write(ref _readyTick, 0);
+    }
+
+    /// <summary>틱 경계에서만 활성 플랜을 읽는다.</summary>
+    public IndividualPlanPool? Individuals { get; init; }
 
     /// <summary>
     /// 지금 당장 복사한다 (A-02 정상 종료).
     ///
-    /// <b>틱 루프가 멈춘 뒤에만 부른다.</b> 요청 플래그도 소비 상태도 보지 않고 덮어쓰므로,
-    /// 루프가 돌고 있으면 쓰기 스레드가 읽는 중인 버퍼를 뭉갠다. 종료 시퀀스는 틱 루프를
-    /// 먼저 세우고 나서 이것을 부르기 때문에 안전하다 — 그 순서가 <see cref="HostShutdown"/> 의 규약이다.
+    /// 버퍼 소유권을 확인한 호출자만 사용한다. 틱 안에서는 TryCapture가 직전 사본의 소비를
+    /// 확인한다. 정상 종료 때는 틱 루프를 멈추고 쓰기 작업을 직렬화한 뒤 호출한다.
     /// </summary>
     public void ForceCapture(long tick, long syncedTick)
     {
         Store.CopyTo(Buffer);
+        if (Individuals is { } pool)
+        {
+            for (int npc = 0; npc < Buffer.Count; npc++)
+            {
+                int id = Buffer.PlanId[npc];
+                Buffer.IndividualPlans[npc] = IndividualPlanPool.IsIndividual(id)
+                    && pool.TryPeek(id, npc, out CompiledPlan plan) ? plan : null;
+            }
+        }
+
         Zones.CopyTo(Buffer.ZoneRegion, Buffer.ZoneClimate);
 
         Buffer.Tick = tick;
@@ -227,7 +249,7 @@ public sealed class SnapshotPort
 
     /// <summary>
     /// 틱 경계에서 부른다. 요청이 서 있고 직전 사본이 소비됐으면 복사한다.
-    /// <b>할당 0</b> — 그림자 버퍼는 기동 시 잡혀 있고 <see cref="Array.Copy(Array, Array, int)"/> 만 쓴다.
+    /// <b>할당 0</b> — 기동 시 준비한 배열에 상태와 불변 플랜 참조를 복사한다.
     /// </summary>
     /// <returns>이번 틱에 복사했으면 true.</returns>
     public bool TryCapture(long tick, long syncedTick)
@@ -237,16 +259,7 @@ public sealed class SnapshotPort
             return false;
         }
 
-        Store.CopyTo(Buffer);
-        Zones.CopyTo(Buffer.ZoneRegion, Buffer.ZoneClimate);
-
-        Buffer.Tick = tick;
-        Buffer.SyncedTick = syncedTick;
-        Buffer.NextCorrelation = Correlations.NextId;
-
-        Copies++;
-        Volatile.Write(ref _requested, 0);
-        Volatile.Write(ref _readyTick, tick);
+        ForceCapture(tick, syncedTick);
         return true;
     }
 }

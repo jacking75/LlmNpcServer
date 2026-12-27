@@ -308,7 +308,7 @@ public readonly record struct MetricsSnapshot(
 /// <c>Meter</c> 계측기(OpenTelemetry 수집용)와 <c>/metrics</c> JSON 한 장을 같이 낸다.
 /// 대시보드는 후자만 쓴다 — 브라우저 하나 띄우자고 수집기를 세울 이유가 없다.
 /// </summary>
-internal sealed class NpcMeter : ITickObserver, IDisposable
+internal sealed class NpcMeter : ITickObserver, ILoopPhaseObserver, IDisposable
 {
     /// <summary>계측기 이름. OpenTelemetry 수집 시 이 이름으로 건다.</summary>
     public const string MeterName = "Npc.Server";
@@ -346,6 +346,11 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
     /// </summary>
     private readonly string[] _archetypeNames;
 
+    // 조회자끼리만 작업 배열을 공유한다. 틱과 재계획 워커는 이 잠금을 사용하지 않는다.
+    private readonly object _readers = new();
+    private readonly Histogram<double> _drainDuration;
+    private readonly Histogram<double> _flushDuration;
+    private long _phaseStart;
     private readonly double[] _samples = new double[Window];
     private readonly double[] _sorted = new double[Window];
 
@@ -420,6 +425,19 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
         }
 
         _meter = new Meter(MeterName);
+
+        _drainDuration = _meter.CreateHistogram<double>("npc.link.drain", "ms", "이벤트 배수 시간");
+        _flushDuration = _meter.CreateHistogram<double>("npc.link.flush", "ms", "명령 배치 게시 시간");
+        _meter.CreateObservableGauge("npc.step.workers", () => _loop.NpcWorkers, description: "틱 작성자 포함 명령 계산 병렬도");
+        _meter.CreateObservableCounter("npc.step.offloaded", () => _loop.OffloadedSteps, description: "전용 워커가 계산한 스텝 수");
+        _meter.CreateObservableCounter("npc.step.worker_allocated", () => _loop.WorkerAllocatedBytes, "By", "전용 워커 계산 구간 할당");
+        _meter.CreateObservableGauge("npc.occupied", () => _store.OccupiedSlots(), description: "점유 슬롯 수");
+        if (link is Gateway.TcpGameServerLink tcp)
+        {
+            _meter.CreateObservableGauge("npc.link.inbound", () => tcp.Events.Count, description: "수신 대기 건수");
+            _meter.CreateObservableCounter("npc.link.receive_waits", () => tcp.ReceiveWaits, description: "수신 포화 횟수");
+            _meter.CreateObservableCounter("npc.link.flush_skipped", () => tcp.FlushesSkipped, description: "게시 보류 횟수");
+        }
 
         _tickDuration = _meter.CreateHistogram<double>(
             "npc.tick.duration", unit: "ms", description: "틱 실행 시간");
@@ -558,6 +576,11 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
     /// <summary>관측 창의 재계획 큐 깊이 백분위. docs/14 §6 의 기록 지표다.</summary>
     public int QueueDepthPercentile(double q)
     {
+        lock (_readers) return QueuePercentile(q);
+    }
+
+    private int QueuePercentile(double q)
+    {
         int count = (int)Math.Min(_samplesWritten, Window);
 
         if (count == 0)
@@ -574,19 +597,25 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
     /// <summary>관측 창의 백분위(ms).</summary>
     public double Percentile(double q)
     {
-        int count = (int)Math.Min(_samplesWritten, Window);
+        lock (_readers) return SortedValue(SortSamples(Volatile.Read(ref _samplesWritten)), q);
+    }
 
-        if (count == 0)
-        {
-            return 0;
-        }
-
+    private int SortSamples(long written)
+    {
+        int count = (int)Math.Min(written, Window);
         Array.Copy(_samples, _sorted, count);
         Array.Sort(_sorted, 0, count);
-
-        int index = Math.Clamp((int)Math.Ceiling(q * count) - 1, 0, count - 1);
-        return _sorted[index];
+        return count;
     }
+
+    private double SortedValue(int count, double q) =>
+        count == 0 ? 0 : _sorted[Math.Clamp((int)Math.Ceiling(q * count) - 1, 0, count - 1)];
+
+    public void BeginPhase() => _phaseStart = Stopwatch.GetTimestamp();
+
+    public void EndDrain() => _drainDuration.Record((Stopwatch.GetTimestamp() - _phaseStart) / _ticksPerMs);
+
+    public void EndFlush() => _flushDuration.Record((Stopwatch.GetTimestamp() - _phaseStart) / _ticksPerMs);
 
     /// <inheritdoc />
     public void OnTickBegin(Tick tick)
@@ -616,7 +645,7 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
 
         _queueDepths[(int)(_samplesWritten & (Window - 1))] = _replanQueue.Count;
         _samples[(int)(_samplesWritten & (Window - 1))] = ms;
-        _samplesWritten++;
+        Volatile.Write(ref _samplesWritten, _samplesWritten + 1);
 
         _tickDuration.Record(ms);
 
@@ -635,6 +664,11 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
 
     /// <summary>대시보드가 폴링하는 한 장. 5패널 전부 여기서 나온다.</summary>
     public MetricsSnapshot Snapshot()
+    {
+        lock (_readers) return Collect();
+    }
+
+    private MetricsSnapshot Collect()
     {
         Array.Clear(_byLod);
         Array.Clear(_byStatus);
@@ -664,15 +698,16 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
             }
         }
 
-        long ticks = _samplesWritten;
+        long ticks = Volatile.Read(ref _samplesWritten);
+        int samples = SortSamples(ticks);
         long elapsedTicks = Math.Max(1, _clock.Current.Value - _windowStartTick);
         double seconds = (double)elapsedTicks / Tick.PerSecond;
 
         return new MetricsSnapshot(
             Tick: new TickPanel(
-                P50Ms: Math.Round(Percentile(0.50), 3),
-                P99Ms: Math.Round(Percentile(0.99), 3),
-                MaxMs: Math.Round(Percentile(1.0), 3),
+                P50Ms: Math.Round(SortedValue(samples, 0.50), 3),
+                P99Ms: Math.Round(SortedValue(samples, 0.99), 3),
+                MaxMs: Math.Round(SortedValue(samples, 1.0), 3),
                 Overruns: _overrunCount,
                 Ticks: ticks,
                 GameDay: _clock.GameDay,
@@ -697,7 +732,7 @@ internal sealed class NpcMeter : ITickObserver, IDisposable
                 InterruptsForced: _interrupts.Forced,
                 InterruptsSuppressed: _interrupts.Suppressed,
                 QueueDropped: _replanQueue.Dropped,
-                QueueDepthP99: QueueDepthPercentile(0.99),
+                QueueDepthP99: QueuePercentile(0.99),
                 UrgentCount: _replanQueue.UrgentCount,
                 UrgentDropped: _replanQueue.UrgentDropped,
                 ScoreHistogram: Histogram(),

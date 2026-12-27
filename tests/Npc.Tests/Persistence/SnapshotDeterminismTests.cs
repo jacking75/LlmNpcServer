@@ -102,6 +102,31 @@ public sealed class SnapshotDeterminismTests
     }
 
     [Fact]
+    public void Snapshot_UsesPlanAtCaptureEvenAfterRelease()
+    {
+        Rig rig = NewRig();
+        var pool = new IndividualPlanPool();
+        var port = new SnapshotPort
+        {
+            Buffer = new ShadowBuffer(Npcs, rig.Store.InventoryStride, rig.Zones.Capacity),
+            Store = rig.Store,
+            Zones = rig.Zones,
+            Correlations = rig.Correlations,
+            Individuals = pool,
+        };
+        CompiledPlan plan = PlanStore.CreateIdleOnly(s_data)[0] with { SourceJson = "original" };
+        rig.Store.PlanId[0] = pool.Assign(plan, 0, 1);
+        port.Request();
+        Assert.True(port.TryCapture(10, 10));
+        Assert.True(pool.Release(rig.Store.PlanId[0], 0));
+        rig.Store.PlanId[0] = pool.Assign(plan with { SourceJson = "later" }, 0, 11);
+
+        Assert.Equal("original", Assert.Single(Npc.Host.Persistence.IndividualPlanCapture.From(port.Buffer)).SourceJson);
+        port.Release();
+        Assert.Empty(Npc.Host.Persistence.IndividualPlanCapture.From(port.Buffer));
+    }
+
+    [Fact]
     [Trait("Category", "Load")]
     public void SnapshotCopy_AllocatesNothing()
     {

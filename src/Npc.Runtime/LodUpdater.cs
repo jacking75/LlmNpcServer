@@ -112,9 +112,9 @@ public sealed class LodUpdater
 
         int promoted = 0;
 
-        for (int npc = 0; npc < _store.Count; npc++)
+        foreach (int npc in _store.SlotsInZone(zone))
         {
-            if (_store.ZoneCode[npc] != zone.Value || _store.Lod[npc] <= WarLod)
+            if (_store.Lod[npc] <= WarLod)
             {
                 continue;
             }

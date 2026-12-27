@@ -32,8 +32,8 @@ public readonly record struct ReplanRequestSnapshot(WorldFlags Flags, long Queue
 /// 어긋난 비트가 <see cref="MaxDrift"/> 를 넘으면 <b>폐기하고 지금 상태로 재삽입한다.</b>
 /// 폐기는 손실이 아니다 — 아직 LLM 을 부르지 않았으므로 버리는 것은 낡은 컨텍스트뿐이다.
 ///
-/// <b>배열 셋뿐이고 할당이 0 이다.</b> 쓰기는 틱 루프(인지 스캔·인터럽트), 읽기는 워커 스레드라
-/// <see cref="Volatile"/> 로만 주고받는다 (AGENTS.md §2.1).
+/// 틱이 배열을 관리하고 인계 시점에 요청별 사본을 만든다. 워커는 사본으로 판정하고
+/// 통계만 원자적으로 갱신한다 (AGENTS.md §2.1).
 /// </summary>
 public sealed class ReplanSnapshots
 {
@@ -147,16 +147,20 @@ public sealed class ReplanSnapshots
     public bool TryAccept(int npc, WorldFlags current, out ReplanRequestSnapshot snapshot)
     {
         snapshot = Of(npc);
+        Clear(npc);
+        return Accept(snapshot, current);
+    }
 
+    /// <summary>워커는 인계된 사본만 판정하며 다음 요청의 슬롯을 지우지 않는다.</summary>
+    public bool Accept(in ReplanRequestSnapshot snapshot, WorldFlags current)
+    {
         if (snapshot.Exists && Drift(snapshot.Flags, current) > MaxDrift)
         {
             Interlocked.Increment(ref _discarded);
-            Clear(npc);
             return false;
         }
 
         Interlocked.Increment(ref _accepted);
-        Clear(npc);
         return true;
     }
 
@@ -169,9 +173,9 @@ public sealed class ReplanSnapshots
     {
         ArgumentNullException.ThrowIfNull(queue);
 
+        if (!queue.TryEnqueue(npc, score)) return false;
         Capture(npc, current, now, score);
-
-        return queue.TryEnqueue(npc, score);
+        return true;
     }
 
     /// <summary>스냅샷을 지운다. 요청이 소진됐다는 뜻이다.</summary>

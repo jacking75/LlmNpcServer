@@ -26,6 +26,7 @@ public sealed class InterruptMatcher
     private readonly MasterDataSet _data;
     private readonly NpcStore _store;
     private readonly InterruptRule?[] _armed;
+    private readonly long[] _armedGeneration;
     private InterruptRules _rules;   // NPC 별 마지막으로 발동한 규칙
 
     /// <summary>매처를 만든다. 기동 시 1회.</summary>
@@ -37,6 +38,7 @@ public sealed class InterruptMatcher
         _data = data;
         _store = store;
         _armed = new InterruptRule?[store.Count];
+        _armedGeneration = new long[store.Count];
         _rules = data.Interrupts;
     }
 
@@ -148,12 +150,13 @@ public sealed class InterruptMatcher
             return false;
         }
 
-        if (ReferenceEquals(_armed[npc], rule))
+        if (_armedGeneration[npc] == _store.ResidentGeneration[npc] && ReferenceEquals(_armed[npc], rule))
         {
             Suppressed++;
             return false;   // 같은 규칙이 계속 참이다. 이미 반응했다
         }
 
+        _armedGeneration[npc] = _store.ResidentGeneration[npc];
         _armed[npc] = rule;
 
         CompiledStep step = ToStep(rule, in ev);
@@ -219,13 +222,8 @@ public sealed class InterruptMatcher
 
         int fired = 0;
 
-        for (int npc = 0; npc < _store.Count; npc++)
+        foreach (int npc in _store.SlotsInZone(ev.Zone))
         {
-            if (_store.ZoneCode[npc] != ev.Zone.Value)
-            {
-                continue;
-            }
-
             // 그 NPC 를 지목한 사본으로 평가한다. 규칙은 대부분 플래그를 보므로
             // 이벤트 종류보다 "지금 이 NPC 의 상태" 가 판정의 실체다 (docs/01 §7).
             //

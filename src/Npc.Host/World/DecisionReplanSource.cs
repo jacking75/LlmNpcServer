@@ -61,7 +61,8 @@ internal sealed class DecisionReplanSource(NpcRuntimeCore core) : IReplanSource
 
     /// <summary>채택이 확정된 플랜을 건넨다. 갈아타는 것은 틱 루프가 스텝 경계에서 한다.</summary>
     public void Adopt(in Answer answer, Tick now) =>
-        core.Swapper.Request(answer.Npc, new PlanId(core.IndividualPlans.Assign(answer.Plan!, answer.Npc, now.Value)));
+        core.Swapper.Request(answer.Npc, new PlanId(core.IndividualPlans.Assign(
+            answer.Plan!, answer.Npc, now.Value, core.Store.ResidentGeneration[answer.Npc])));
 
     /// <summary>
     /// 워커가 결과를 알린다. 실패의 까닭은 여기서만 보인다.

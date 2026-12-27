@@ -12,6 +12,20 @@ namespace Npc.Tests.Planning;
 /// </summary>
 public sealed class ReplanHandoffTests
 {
+    [Fact]
+    public void SingleCellReturn_DoesNotOverwriteUnreadRequest()
+    {
+        var handoff = new ReplanHandoff(1);
+        var queue = new ReplanQueue(2);
+        Assert.True(handoff.TryReturn(0, 4f));
+        Assert.False(handoff.TryReturn(1, 5f));
+        handoff.DrainReturns(queue);
+        Assert.Equal(0, queue.DequeueMax());
+        Assert.True(handoff.TryReturn(1, 5f));
+        handoff.DrainReturns(queue);
+        Assert.Equal(1, queue.DequeueMax());
+    }
+
     /// <summary>
     /// <b>결함 재현 테스트.</b> 틱 루프 하나가 계속 밀어 넣고 워커 8개가 계속 가져간다.
     ///

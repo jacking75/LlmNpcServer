@@ -98,6 +98,19 @@ public sealed class HostOptionsTests
     {
         Assert.True(HostOptions.TryParse(args, out HostOptions options, out string? error), error);
 
+    [Fact]
+    public void NpcWorkers_AreIndependentOfModelConcurrency()
+    {
+        HostOptions defaults = Parse();
+        HostOptions parallel = Parse("--npc-workers", "8");
+        Assert.Equal(1, defaults.NpcWorkers);
+        Assert.Equal(8, parallel.NpcWorkers);
+        Assert.Equal(defaults.T1Workers, parallel.T1Workers);
+        Assert.Equal(defaults.T2Workers, parallel.T2Workers);
+        Assert.False(HostOptions.TryParse(["--npc-workers", "0"], out _, out _));
+        Assert.False(HostOptions.TryParse(["--npc-workers", "9"], out _, out _));
+    }
+
         return options;
     }
 

@@ -47,8 +47,10 @@ public sealed class TcpGameServerLink : IGameServerLink
     private readonly PriorityCommandRing _ring;
 
     // 기록자는 리시버 태스크 하나뿐이다 (docs/20 §6.1).
-    private readonly Channel<GameEvent> _events = Channel.CreateUnbounded<GameEvent>(
-        new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+    private readonly Channel<GameEvent> _events;
+    private long _receiveWaits;
+    private int _waitingForSpace;
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
 
     /// <summary>
     /// 틱 루프 → 센더 태스크 배치 인계.
@@ -59,7 +61,9 @@ public sealed class TcpGameServerLink : IGameServerLink
     /// 같은 실수를 <c>ReplanQueue</c> 에서 이미 한 번 했다(2026-07-28 결정 16).
     /// 그래서 링은 틱 루프 단독 소유로 두고, 경계를 <b>배치 단위</b>로 옮겼다.
     /// </summary>
-    private readonly BatchQueue _outbound;
+    private BatchQueue? _outbound;
+    private BatchQueue? _producerQueue;
+    private long _abandoned;
 
     /// <summary>와이어 변환 스테이징. 센더 태스크만 만진다.</summary>
     private readonly WireCommand[] _staging;
@@ -122,7 +126,13 @@ public sealed class TcpGameServerLink : IGameServerLink
         _options = options;
         _connect = connect ?? ConnectSocketAsync;
         _ring = new PriorityCommandRing(options.Capacity);
-        _outbound = new BatchQueue(options.OutboundBatches, options.Capacity);
+        _outbound = _producerQueue = new BatchQueue(options.OutboundBatches, options.Capacity);
+        _events = Channel.CreateBounded<GameEvent>(new BoundedChannelOptions(options.InboundEvents)
+        {
+            SingleReader = true,
+            SingleWriter = true,
+            FullMode = BoundedChannelFullMode.Wait,
+        });
         _staging = new WireCommand[options.Capacity];
         _stagingV2 = new WireCommandV2[options.Capacity];
         _payload = new byte[WireWriter.CommandBatchSize(options.Capacity)];
@@ -138,7 +148,7 @@ public sealed class TcpGameServerLink : IGameServerLink
     public LinkStats Stats => new(
         _enqueued,
         Interlocked.Read(ref _flushed),
-        _ring.Dropped,
+        _ring.Dropped + Volatile.Read(ref _abandoned),
         Interlocked.Read(ref _eventsReceived),
         Interlocked.Read(ref _eventGaps),
         _ring.Pending);
@@ -151,7 +161,10 @@ public sealed class TcpGameServerLink : IGameServerLink
     /// 링에 남아 다음 Flush 에 실린다. 상시로 오르면 게임서버가 못 따라오는 것이고,
     /// 그때 실제로 버려지는 것은 링의 우선순위 역압이 정한다 (Cosmetic 부터).
     /// </summary>
-    public long FlushesSkipped => _flushesSkipped;
+    public long FlushesSkipped => Volatile.Read(ref _flushesSkipped);
+
+    /// <summary>채널이 차서 수신 작업이 기다린 횟수.</summary>
+    public long ReceiveWaits => Volatile.Read(ref _receiveWaits);
 
     /// <summary>거절 사유. 수락됐거나 아직 핸드셰이크 전이면 <see cref="LinkRejectCode.None"/>.</summary>
     public LinkRejectCode RejectCode { get; private set; }
@@ -303,9 +316,8 @@ public sealed class TcpGameServerLink : IGameServerLink
                 return;
             }
 
-            // 끊긴 동안 쌓인 명령은 버린다 (docs/20 §5.6).
-            _ring.Clear(countAsDropped: true);
-            _outbound.Reset();
+            // 송신자가 종료돼도 틱은 아직 쓰는 중일 수 있다. 이전 큐의 첨자를 건드리지 않는다.
+            Volatile.Write(ref _outbound, null);
 
             try
             {
@@ -372,13 +384,13 @@ public sealed class TcpGameServerLink : IGameServerLink
     /// </summary>
     private async Task HeartbeatLoopAsync(Stream stream, CancellationToken ct)
     {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         while (!ct.IsCancellationRequested)
         {
             await Task.Delay(_options.HeartbeatInterval, ct).ConfigureAwait(false);
 
-            long silent = Environment.TickCount64 - Volatile.Read(ref _lastReceivedTicks);
-
-            if (silent > (long)_options.HeartbeatTimeout.TotalMilliseconds)
+            if (Volatile.Read(ref _waitingForSpace) == 0
+                && Environment.TickCount64 - Volatile.Read(ref _lastReceivedTicks) > (long)_options.HeartbeatTimeout.TotalMilliseconds)
             {
                 return;   // 무수신 → 세션 종료 → 재접속
             }
@@ -389,7 +401,11 @@ public sealed class TcpGameServerLink : IGameServerLink
                 Sequence = Interlocked.Read(ref _lastSequence),
             });
 
-            await WriteFrameAsync(stream, LinkMessageKind.Heartbeat, beat, ct).ConfigureAwait(false);
+            // 상대가 읽기를 멈추면 명령 송신이 쓰기 권한을 계속 잡을 수 있다.
+            // 감시 작업도 이 대기에 갇히지 않도록 한 세션의 송신 대기를 제한한다.
+            deadline.CancelAfter(_options.HeartbeatTimeout);
+            await WriteFrameAsync(stream, LinkMessageKind.Heartbeat, beat, deadline.Token).ConfigureAwait(false);
+            deadline.CancelAfter(Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -472,6 +488,7 @@ public sealed class TcpGameServerLink : IGameServerLink
         SessionEpoch = 0;
         ContentHashWarning = false;
 
+        BeginSession();
         SetState(LinkState.Connected);
 
         return true;
@@ -547,6 +564,7 @@ public sealed class TcpGameServerLink : IGameServerLink
         _stream ??= stream;
         RejectCode = LinkRejectCode.None;
 
+        BeginSession();
         SetState(LinkState.Connected);
 
         return true;
@@ -681,10 +699,38 @@ public sealed class TcpGameServerLink : IGameServerLink
         return LinkRejectCode.None;
     }
 
+    private void BeginSession()
+    {
+        if (Volatile.Read(ref _outbound) is null)
+        {
+            Volatile.Write(ref _outbound, new BatchQueue(_options.OutboundBatches, _options.Capacity));
+        }
+    }
+
+    // 링과 생산 중인 배치는 틱만 만진다. 재접속한 뒤에도 한 번의 게시가 두 큐에 걸치지 않는다.
+    private BatchQueue? ProducerQueue()
+    {
+        BatchQueue? current = Volatile.Read(ref _outbound);
+        if (current != _producerQueue)
+        {
+            _ring.Clear(countAsDropped: true);
+            _abandoned += _producerQueue?.Unsent ?? 0;
+            _producerQueue = current;
+        }
+
+        return current;
+    }
+
     /// <summary>명령을 링에 넣는다. 할당 0 (docs/20 §6.2).</summary>
     public void Enqueue(in NpcCommand command)
     {
         _enqueued++;
+        if (ProducerQueue() is null)
+        {
+            _abandoned++;
+            return;
+        }
+
         _ring.Enqueue(in command);
     }
 
@@ -711,7 +757,8 @@ public sealed class TcpGameServerLink : IGameServerLink
     {
         ct.ThrowIfCancellationRequested();
 
-        if (!_outbound.TryBeginWrite(out NpcCommand[]? slot))
+        BatchQueue? outbound = ProducerQueue();
+        if (outbound is null || !outbound.TryBeginWrite(out NpcCommand[]? slot))
         {
             // 센더가 밀렸다. <b>명령을 링에 그대로 둔다</b> — 다음 Flush 가 싣는다.
             //
@@ -731,7 +778,7 @@ public sealed class TcpGameServerLink : IGameServerLink
         }
 
         // 링에 남은 것이 있으면 이 배치에 못 실은 것이다. 다음 Flush 로 넘어간다.
-        _outbound.CommitWrite(count);
+        outbound.CommitWrite(count);
 
         return ValueTask.CompletedTask;
     }
@@ -769,7 +816,7 @@ public sealed class TcpGameServerLink : IGameServerLink
                     // 무엇이든 받았으면 살아 있는 것이다 — 하트비트도 포함이다.
                     Volatile.Write(ref _lastReceivedTicks, Environment.TickCount64);
 
-                    Deliver(kind, payload, version);
+                    await DeliverAsync(kind, payload, version, ct).ConfigureAwait(false);
                 }
 
                 reader.AdvanceTo(buffer.Start, buffer.End);
@@ -804,7 +851,7 @@ public sealed class TcpGameServerLink : IGameServerLink
     /// 프레임이 말하는 버전을 믿는다 — 협상 직후의 경계에서 두 버전이 섞여 도착할 수 있고,
     /// 그때 협상값으로 읽으면 배치가 어긋나 스트림 전체가 쓰레기가 된다.
     /// </summary>
-    private void Deliver(LinkMessageKind kind, ReadOnlySequence<byte> payload, byte version)
+    private async ValueTask DeliverAsync(LinkMessageKind kind, ReadOnlySequence<byte> payload, byte version, CancellationToken ct)
     {
         if (kind != LinkMessageKind.EventBatch)
         {
@@ -828,7 +875,29 @@ public sealed class TcpGameServerLink : IGameServerLink
 
         foreach (GameEvent ev in decoded)
         {
+            ValueTask<bool> space = _events.Writer.WaitToWriteAsync(ct);
+            if (!space.IsCompletedSuccessfully)
+            {
+                Volatile.Write(ref _waitingForSpace, 1);
+                Interlocked.Increment(ref _receiveWaits);
+                try
+                {
+                    if (!await space.ConfigureAwait(false)) return;
+                }
+                finally
+                {
+                    Volatile.Write(ref _lastReceivedTicks, Environment.TickCount64);
+                    Volatile.Write(ref _waitingForSpace, 0);
+                }
+            }
+            else if (!space.Result)
+            {
+                return;
+            }
+
+            // 수신자는 하나다. 틱이 읽을 수 있게 게시하기 전에 기록을 마친다.
             EventObserver?.Invoke(ev, frame);
+            if (!_events.Writer.TryWrite(ev)) return;
 
             // N6 — 시퀀스 불연속을 센다. 건너뛴 개수만큼 더한다.
             //
@@ -845,10 +914,7 @@ public sealed class TcpGameServerLink : IGameServerLink
                 _lastSequence = ev.Sequence;
             }
 
-            if (_events.Writer.TryWrite(ev))
-            {
-                _eventsReceived++;
-            }
+            _eventsReceived++;
         }
     }
 
@@ -922,9 +988,10 @@ public sealed class TcpGameServerLink : IGameServerLink
 
     private async Task SenderLoopAsync(Stream stream, CancellationToken ct)
     {
+        BatchQueue outbound = Volatile.Read(ref _outbound)!;
         while (!ct.IsCancellationRequested)
         {
-            if (!_outbound.TryBeginRead(out NpcCommand[]? batch, out int count))
+            if (!outbound.TryBeginRead(out NpcCommand[]? batch, out int count))
             {
                 try
                 {
@@ -982,7 +1049,7 @@ public sealed class TcpGameServerLink : IGameServerLink
             _flushed += count;
             _framesSent++;
 
-            _outbound.CommitRead();
+            outbound.CommitRead();
         }
     }
 
@@ -1129,11 +1196,11 @@ public sealed class TcpGameServerLink : IGameServerLink
     private static byte[] ByePayload(LinkByeCode code) =>
         MemoryPackSerializer.Serialize(new WireBye { Code = (byte)code });
 
-    private static Task WriteFrameAsync(
+    private Task WriteFrameAsync(
         Stream stream, LinkMessageKind kind, byte[] payload, CancellationToken ct) =>
         WriteFrameAsync(stream, kind, payload, ct, FrameCodec.Version);
 
-    private static async Task WriteFrameAsync(
+    private async Task WriteFrameAsync(
         Stream stream, LinkMessageKind kind, ReadOnlyMemory<byte> payload, CancellationToken ct, byte version)
     {
         var writer = new ArrayBufferWriter<byte>(FrameCodec.HeaderSize + payload.Length);
@@ -1141,8 +1208,17 @@ public sealed class TcpGameServerLink : IGameServerLink
         FrameCodec.WriteHeader(writer, kind, payload.Length, version);
         writer.Write(payload.Span);
 
-        await stream.WriteAsync(writer.WrittenMemory, ct).ConfigureAwait(false);
-        await stream.FlushAsync(ct).ConfigureAwait(false);
+        // 명령, 심장박동, 종료 알림은 같은 스트림을 쓴다. 틱은 이 대기에 참여하지 않는다.
+        await _writeGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await stream.WriteAsync(writer.WrittenMemory, ct).ConfigureAwait(false);
+            await stream.FlushAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
     }
 
     /// <summary>
@@ -1238,6 +1314,7 @@ public sealed class TcpGameServerLink : IGameServerLink
         public void CommitWrite(int count)
         {
             _counts[(int)(_tail % _slots.Length)] = count;
+            _published += count;
 
             // 건수 쓰기가 먼저 보이고 그 다음 꼬리가 보여야 한다.
             Volatile.Write(ref _tail, _tail + 1);
@@ -1262,17 +1339,16 @@ public sealed class TcpGameServerLink : IGameServerLink
         }
 
         /// <summary><b>소비자.</b> 다 썼다고 알린다. 그 슬롯이 생산자에게 돌아간다.</summary>
-        public void CommitRead() => Volatile.Write(ref _head, _head + 1);
-
-        /// <summary>
-        /// 전부 버린다. <b>세션이 끝난 뒤에만 부른다</b> — 그때는 센더가 이미 멈춰 있어
-        /// 생산자·소비자가 동시에 만지지 않는다.
-        /// </summary>
-        public void Reset()
+        public void CommitRead()
         {
-            Volatile.Write(ref _head, 0);
-            Volatile.Write(ref _tail, 0);
-            Array.Clear(_counts);
+            _sent += _counts[(int)(_head % _slots.Length)];
+            Volatile.Write(ref _head, _head + 1);
         }
+
+        private long _published;
+        private long _sent;
+
+        // 이전 세션의 송신자가 멈춘 후 틱이 한 번만 읽는다.
+        public long Unsent => _published - _sent;
     }
 }

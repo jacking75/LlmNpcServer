@@ -54,6 +54,7 @@ public static class HostOptionsSource
         new("--dev-control", false),
         new("--watch", false),
         new("--npcs", true),
+        new("--npc-workers", true),
         new("--time-scale", true),
         new("--start-hour", true),
         new("--days", true),

@@ -26,7 +26,7 @@ public sealed class InProcessSession : IAsyncDisposable
     private readonly Channel<GameEvent> _events = Channel.CreateUnbounded<GameEvent>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
     private readonly TickBatchReader _batches;
-    private readonly CommandRing _commands = new();
+    private readonly CommandRing _commands;
     private readonly LoopbackGameServerLink _link;
     private readonly NpcServerLoop _loop;
     private readonly CancellationTokenSource _abort = new();
@@ -49,10 +49,10 @@ public sealed class InProcessSession : IAsyncDisposable
         _batches = new TickBatchReader(_events.Reader);
 
         // 링크 큐는 한 틱치 명령을 담아야 한다. 첫 틱에 전원이 첫 스텝을 낸다.
-        _link = new LoopbackGameServerLink(
-            _commands.Enqueue,
-            _batches,
-            Math.Max(LoopbackGameServerLink.DefaultCapacity, core.Roster.Capacity * CommandEmitter.MaxCommandsPerStep));
+        int capacity = Math.Max(LoopbackGameServerLink.DefaultCapacity,
+            checked(core.Roster.Capacity * CommandEmitter.MaxCommandsPerStep));
+        _commands = new CommandRing(capacity);
+        _link = new LoopbackGameServerLink(_commands.Enqueue, _batches, capacity);
 
         _loop = core.Connect(_link);
         _timeOfDay = core.Clock.TimeOfDay;

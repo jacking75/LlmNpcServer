@@ -18,7 +18,7 @@ namespace Npc.Host.Replan;
 /// <b>낡은 요청은 꺼내는 자리에서 폐기한다</b> (T4-04). 큐 대기 + 생성이 실측 37~51틱이라
 /// 그 사이 상황이 바뀐 요청을 그대로 처리하면 LLM 예산이 왕복만 하고 진전이 없다.
 ///
-/// <b>반영은 <c>PendingPlanId</c> 한 칸에 <c>Volatile.Write</c> 뿐이다</b> (T4-12).
+/// <b>보류 ID만 원자적으로 게시한다.</b>
 /// 실제 스왑은 실행기가 스텝 경계에서 한다 (docs/03 §6).
 /// </summary>
 internal sealed class IndividualReplanSource : IReplanSource
@@ -32,10 +32,12 @@ internal sealed class IndividualReplanSource : IReplanSource
     private readonly MasterDataSet _data;
     private readonly Func<TimeOfDay> _timeOfDay;
 
-    // 이탈로 개체 플랜을 만들어 준 때와 그 상대 (첨자는 슬롯). 워커들만 읽고 쓴다.
-    // 상대를 같이 두는 것은 슬롯을 물려받은 다음 거주자가 앞사람의 간격까지 물려받지 않게 하려는 것이다.
+    // 워커 전용이다. 틱은 이 잠금을 사용하지 않고 요청 인계와 보류 ID 교환만 한다.
+    private readonly object _claims = new();
     private readonly long[] _servedTick;
-    private readonly int[] _servedNpc;
+    private readonly long[] _servedGeneration;
+    private readonly long[] _active;
+    private long _serial;
 
     private long _discarded;
 
@@ -68,7 +70,10 @@ internal sealed class IndividualReplanSource : IReplanSource
         _data = data;
         _timeOfDay = timeOfDay;
         _servedTick = new long[store.Count];
-        _servedNpc = new int[store.Count];
+        _servedGeneration = new long[store.Count];
+        _active = new long[store.Count];
+        _queue.TrackResidents(store.ResidentGeneration, snapshots);
+        _swapper.Individuals = pool;
         Array.Fill(_servedTick, Never);
     }
 
@@ -109,130 +114,95 @@ internal sealed class IndividualReplanSource : IReplanSource
     /// <inheritdoc />
     public bool TryTake(Tick now, out ReplanJob job)
     {
-        // <b>힙(ReplanQueue)을 여기서 만지지 않는다.</b> 워커 스레드에서 힙을 꺼내거나 되넣으면
-        // 틱 루프의 TryEnqueue 와 경합해 _heap[_count] 가 범위를 벗어난다 (ReplanHandoff 주석).
-        // 통로에서만 가져오고, 되돌릴 것도 통로에 놓는다.
-        while (_handoff.TryClaim(out int npc, out float score))
+        // 같은 슬롯의 긴급 요청이 앞 요청을 추월해도 인출 순서와 소유권 변경은 일치해야 한다.
+        lock (_claims)
         {
-            bool deviation = IsDeviation(score);
-
-            // 자거나 쉬는 중에는 묻지 않는다. 스왑은 그것이 끝나기를 기다리지 않아 하루 한 번도 잠을 끊는다.
-            // 통로에서 꺼낸 뒤에 거르므로 버리는 값이 거의 없다. 급한 요청 앞에 이런 것이 몇이 쌓여 있어도
-            // 워커 하나가 한 번에 훑고 지나가고, 버린 NPC 는 다음 인지 스캔이 다시 넣는다.
-            if (deviation && (IsResting(npc) || ServedRecently(npc, now)))
+            while (_handoff.TryClaim(out ReplanTicket ticket))
             {
-                _snapshots.Clear(npc);
-                continue;
+                int npc = ticket.Npc;
+                long generation = ticket.Generation;
+                if (GenerationOf(npc) != generation) continue;
+
+                bool deviation = ticket.Score < PlanExecutor.ReplanOnFailScore;
+                if (deviation && ((StepStatus)_store.StepStatus[npc] == StepStatus.Holding
+                    || (_servedGeneration[npc] == generation && (_active[npc] != 0
+                        || (_servedTick[npc] != Never && now.Value - _servedTick[npc] < DeviationInterval)))))
+                {
+                    continue;
+                }
+
+                WorldFlags flags = _store.Flags[npc];
+                int global = _store.GlobalOf(npc);
+                int subject = _store.RecentPlayer[npc];
+                var archetype = new ArchetypeId(_store.ArchetypeCode[npc]);
+                var zone = new ZoneId(_store.ZoneCode[npc]);
+                if (GenerationOf(npc) != generation) continue;
+
+                if (!_snapshots.Accept(ticket.Snapshot, flags))
+                {
+                    Interlocked.Increment(ref _discarded);
+                    _handoff.TryReturn(ticket with { Snapshot = new ReplanRequestSnapshot(flags, now.Value, ticket.Score) });
+                    continue;
+                }
+
+                BucketKey bucket = BucketOf(_data, ZoneStates, archetype, zone, flags, _timeOfDay());
+                long serial = ++_serial;
+                Volatile.Write(ref _active[npc], serial);
+                _servedGeneration[npc] = generation;
+                job = new ReplanJob(npc, bucket, flags, PlanQuality.Individual, ticket.Score,
+                    ticket.Snapshot.QueuedTick, global, subject, Generation: generation, Serial: serial);
+                return true;
             }
-
-            // WorldFlags 는 8바이트 enum 이라 x64 에서 원자적으로 읽힌다.
-            // Volatile.Read<T> 는 참조 형식만 받으므로 배열을 그대로 읽는다 — 틱 루프가 쓰고
-            // 우리는 읽기만 하며, 한 틱 낡은 값을 봐도 스냅샷 판정이 받아준다.
-            WorldFlags flags = _store.Flags[npc];
-
-            // 큐에 넣을 때와 상황이 크게 달라졌으면 폐기하고 지금 상태로 다시 넣는다 (T4-04).
-            // 힙에 되넣는 것은 다음 틱의 DrainReturns 가 한다 — 한 틱 늦지만 경합이 없다.
-            if (!_snapshots.TryAccept(npc, flags, out ReplanRequestSnapshot snapshot))
-            {
-                Interlocked.Increment(ref _discarded);
-                _snapshots.Capture(npc, flags, now, score);
-                _handoff.TryReturn(npc, score);
-                continue;
-            }
-
-            // 답을 기다리는 동안에도 스캔은 같은 NPC 를 또 넣는다. 부르기 전에 적어 다른 워커가 겹쳐 부르지 않게 한다.
-            if (deviation)
-            {
-                Serve(npc, now.Value);
-            }
-
-            job = new ReplanJob(
-                npc,
-                BucketOf(_store, _data, ZoneStates, npc, flags, _timeOfDay()),
-                flags,
-                PlanQuality.Individual,
-                score,
-                snapshot.Exists ? snapshot.QueuedTick : -1,
-
-                // D-03 — 기억 저장소의 키. 둘 다 int 한 칸이라 워커 스레드에서 읽어도
-                // 찢어지지 않는다 (위의 Flags 와 같은 논거).
-                _store.GlobalOf(npc),
-                _store.RecentPlayer[npc]);
-
-            return true;
         }
 
         job = default;
         return false;
     }
 
-    /// <summary>이탈만으로 청한 것인가. 스텝 실패와 인터럽트는 점수가 이보다 높다.</summary>
-    private static bool IsDeviation(float score) => score < PlanExecutor.ReplanOnFailScore;
+    private long GenerationOf(int npc) => Volatile.Read(ref _store.ResidentGeneration[npc]);
 
-    private bool IsResting(int npc) => (StepStatus)_store.StepStatus[npc] == StepStatus.Holding;
-
-    private bool ServedRecently(int npc, Tick now)
-    {
-        long served = Volatile.Read(ref _servedTick[npc]);
-
-        return served != Never
-            && now.Value - served < DeviationInterval
-            && Volatile.Read(ref _servedNpc[npc]) == _store.GlobalOf(npc);
-    }
-
-    private void Serve(int npc, long tick)
-    {
-        Volatile.Write(ref _servedNpc[npc], _store.GlobalOf(npc));
-        Volatile.Write(ref _servedTick[npc], tick);
-    }
+    public bool IsCurrent(in ReplanJob job) =>
+        Volatile.Read(ref _active[job.Npc]) == job.Serial
+        && GenerationOf(job.Npc) == job.Generation && _store.GlobalOf(job.Npc) == job.GlobalNpc;
 
     /// <summary>
     /// 이 NPC 의 버킷 키. 아키타입과 시간대는 밖에서 오고, 지역상태·기후는 존 상태 표가 있으면
     /// 그쪽이 정확하다 — 플래그만으로는 <c>Alert</c>·<c>Disaster</c>·<c>Cold</c> 를 가를 수 없다.
     /// </summary>
     internal static BucketKey BucketOf(
-        NpcStore store, MasterDataSet data, ZoneStateTable? zones, int npc, WorldFlags flags, TimeOfDay time)
-    {
-        var archetype = new ArchetypeId(store.ArchetypeCode[npc]);
+        NpcStore store, MasterDataSet data, ZoneStateTable? zones, int npc, WorldFlags flags, TimeOfDay time) =>
+        BucketOf(data, zones, new ArchetypeId(store.ArchetypeCode[npc]),
+            new ZoneId(store.ZoneCode[npc]), flags, time);
 
-        if (zones is not { } states)
-        {
-            return data.Buckets.KeyOf(archetype, time, flags);
-        }
+    private static BucketKey BucketOf(
+        MasterDataSet data, ZoneStateTable? zones, ArchetypeId archetype, ZoneId zone, WorldFlags flags, TimeOfDay time) =>
+        zones is { } states
+            ? new BucketKey(archetype, time, states.RegionOf(zone), states.ClimateOf(zone))
+            : data.Buckets.KeyOf(archetype, time, flags);
 
-        var zone = new ZoneId(store.ZoneCode[npc]);
-
-        return new BucketKey(archetype, time, states.RegionOf(zone), states.ClimateOf(zone));
-    }
-
-    /// <inheritdoc />
     public void Apply(in ReplanJob job, CompiledPlan plan, Tick now)
     {
         ArgumentNullException.ThrowIfNull(plan);
 
-        // 개별 풀에 대여한다. 꽉 차면 LRU 로 회수된다 (docs/13 §2) —
-        // PlanStore 레지스트리에 1회용 플랜을 쌓으면 65,536 상한에 닿는다.
-        int planId = _pool.Assign(plan, job.Npc, now.Value);
-
-        // 워커가 건드리는 런타임 상태는 이 한 칸뿐이다 (AGENTS.md §2.1 · §7).
-        _swapper.Request(job.Npc, new PlanId(planId));
-
-        // 모델의 답이 검증에 떨어지면 컴파일러가 이웃 버킷이나 폴백의 플랜을 채워 준다. 그것도 센다 —
-        // 갈아타면 똑같이 첫 스텝부터이고, 세지 않으면 답이 늘 떨어지는 NPC 를 쉬지 않고 부른다.
-        Serve(job.Npc, now.Value);
+        lock (_claims)
+        {
+            if (!IsCurrent(job)) return;
+            int npc = job.Npc;
+            int planId = _pool.Assign(plan, npc, now.Value, job.Generation);
+            _servedTick[npc] = _swapper.RequestIndividual(npc, planId, job.Generation) ? now.Value : Never;
+            Volatile.Write(ref _active[npc], 0);
+        }
     }
 
     /// <inheritdoc />
     public void Abandon(in ReplanJob job, Tick now)
     {
         _ = now;
-
-        // 플랜이 아예 없다 = 예산이나 킬스위치가 막아 부르지도 못했다. 받은 것으로 치지 않는다.
-        // 인터럽트가 청한 것이 막혔을 때도 그렇다 — 다시 청하지 않으므로, 뒤이은 이탈 요청이 유일한 다음 기회다.
-        Volatile.Write(ref _servedTick[job.Npc], Never);
-
-        // 다시 넣지는 않는다. 그 NPC 는 기존 플랜을 계속 쓰고, 여전히 이탈 상태면
-        // 다음 인지 스캔이 다시 큐에 넣는다. 여기서 재삽입하면 실패가 무한 루프가 된다.
-        _snapshots.Clear(job.Npc);
+        lock (_claims)
+        {
+            if (!IsCurrent(job)) return;
+            Volatile.Write(ref _active[job.Npc], 0);
+            _servedTick[job.Npc] = Never;
+        }
     }
 }

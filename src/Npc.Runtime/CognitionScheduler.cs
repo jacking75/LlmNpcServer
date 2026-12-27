@@ -32,6 +32,9 @@ public sealed class CognitionScheduler
     private readonly PlanStore _plans;
     private readonly int[] _cursor = new int[LodBandSet.BandCount];
 
+    private readonly int[] _due = new int[LodBandSet.BandCount];
+    private int _firstBand;
+
     /// <summary>스캐너를 만든다. 기동 시 1회.</summary>
     /// <param name="store">NPC 상태.</param>
     /// <param name="bands">LOD 밴드 멤버십.</param>
@@ -91,40 +94,47 @@ public sealed class CognitionScheduler
         ArgumentNullException.ThrowIfNull(queue);
 
         int scanned = 0;
-        bool capped = ScanBudgetPerTick > Unlimited;
-        int budget = capped ? ScanBudgetPerTick : int.MaxValue;
+        int budget = ScanBudgetPerTick > Unlimited ? ScanBudgetPerTick : int.MaxValue;
+        const int ActiveBands = LodBandSet.BandCount - 1;
+        Span<int> allocation = stackalloc int[ActiveBands];
+        allocation.Clear();
 
-        for (int band = 0; band < LodBandSet.BandCount && budget > 0; band++)
+        // 한 바퀴보다 오래된 빚은 쌓지 않는다. 상한이 1이어도 드물게 돌아오는 먼 등급의 차례를 보존한다.
+        for (int band = 0; band < ActiveBands; band++)
         {
-            if (LodBandSet.Bands[band].Period == 0)
-            {
-                continue;   // 비활성 밴드는 이벤트 시에만 본다
-            }
-
             (int start, int end) = _bands.SliceOf(band, tick.Value);
+            int count = _bands.CountOf(band);
+            // 밀린 작업이 없으면 복원 직후에도 원래 틱의 슬라이스에서 시작한다.
+            if (_due[band] == 0) _cursor[band] = start;
+            _due[band] = Math.Min(count, _due[band] + (end - start));
+        }
+
+        int first = _firstBand;
+        for (int i = 0; i < ActiveBands && budget > 0; i++)
+        {
+            int band = (first + i) % ActiveBands;
+            if (_due[band] == 0) continue;
+            allocation[band] = 1;
+            budget--;
+            _firstBand = (band + 1) % ActiveBands;
+        }
+
+        for (int band = 0; band < ActiveBands; band++)
+        {
+            int extra = Math.Min(_due[band] - allocation[band], budget);
+            int take = allocation[band] + extra;
+            if (take == 0) continue;
+
+            budget -= extra;
+            _due[band] -= take;
             ReadOnlySpan<int> members = _bands.MembersOf(band);
-
-            int width = end - start;
-
-            if (width <= 0)
-            {
-                continue;
-            }
-
-            int take = Math.Min(width, budget);
-            int offset = _cursor[band] % width;   // 잘린 뒤쪽을 다음 틱에 이어 본다
-
-            // 커서는 폭으로 접어 둔다. 그냥 더하면 오래 돌린 서버에서 int 가 넘친다.
-            _cursor[band] = (offset + take) % width;
-
-            if (capped)
-            {
-                budget -= take;
-            }
+            // 조각마다 시작점을 바꾸면 주기와 예산의 공약수에 따라 같은 절반만 영구히 보게 된다.
+            int offset = _cursor[band] % members.Length;
+            _cursor[band] = (offset + take) % members.Length;
 
             for (int t = 0; t < take; t++)
             {
-                int k = start + ((offset + t) % width);
+                int k = (offset + t) % members.Length;
                 int npc = members[k];
                 scanned++;
 

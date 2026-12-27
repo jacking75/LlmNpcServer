@@ -189,7 +189,9 @@ public sealed class PlanExecutor
     /// <summary>
     /// 한 틱. 전원을 훑으며 완료·실패를 처리하고 준비된 스텝의 명령을 낸다.
     /// </summary>
-    public void Step(Tick tick, IGameServerLink link)
+    public void Step(Tick tick, IGameServerLink link) => Step(tick, link, null);
+
+    internal void Step(Tick tick, IGameServerLink link, StepWorkers? workers)
     {
         ArgumentNullException.ThrowIfNull(link);
 
@@ -197,12 +199,19 @@ public sealed class PlanExecutor
 
         for (int i = 0; i < _store.Count; i++)
         {
-            switch ((StepStatus)_store.StepStatus[i])
+            var status = (StepStatus)_store.StepStatus[i];
+            if (status is StepStatus.Unspawned or StepStatus.Done)
             {
-                case StepStatus.Unspawned:
-                case StepStatus.Done:
-                    continue;
+                // 끝에 빈 슬롯만 남아도 앞서 모은 명령은 반드시 게시한다.
+                int next = _store.StepStatus.AsSpan(i + 1).IndexOfAnyExcept(
+                    (byte)StepStatus.Unspawned, (byte)StepStatus.Done);
+                if (next < 0) break;
+                i += next;
+                continue;
+            }
 
+            switch (status)
+            {
                 case StepStatus.Waiting:
                     if (!SynthesizeTimeout(i, tick))
                     {
@@ -234,9 +243,11 @@ public sealed class PlanExecutor
             // 실패가 이어진 NPC 는 Ready 인 채로 그 틱까지 쉰다. 플랜 교체와 인터럽트는 Ready 를 기다리지 않는다.
             if ((StepStatus)_store.StepStatus[i] == StepStatus.Ready && tick.Value >= _store.StepDeadlineTick[i])
             {
-                Emit(i, tick, link);
+                Emit(i, tick, link, workers);
             }
         }
+
+        workers?.Flush(tick, link);
     }
 
     /// <summary>
@@ -278,7 +289,7 @@ public sealed class PlanExecutor
 
         // 인터럽트 액션이 끝나면 원래 플랜의 현재 스텝을 다시 낸다.
         _store.StepStatus[npc] = (byte)StepStatus.Waiting;
-        _store.StepDeadlineTick[npc] = DeadlineFor(npc, step, count, tick.Value);
+        _store.StepDeadlineTick[npc] = DeadlineFor(npc, step, _batch.AsSpan(0, count), tick.Value);
     }
 
     /// <summary>
@@ -386,11 +397,11 @@ public sealed class PlanExecutor
     /// 방금 만든 명령들이 게임 시간을 들이지 않는가. 이미 있는 곳으로 가는 이동과, 계약이 즉시 끝난다고 적은 것
     /// (소지품 바꾸기)이다. 장소 없는 이동(<c>Wander</c>)은 어딘가로 움직이므로 한 일이다.
     /// </summary>
-    private bool TakesNoTime(int npc, int commands)
+    private bool TakesNoTime(int npc, ReadOnlySpan<NpcCommand> commands)
     {
-        for (int c = 0; c < commands; c++)
+        for (int c = 0; c < commands.Length; c++)
         {
-            ref readonly NpcCommand command = ref _batch[c];
+            ref readonly NpcCommand command = ref commands[c];
             bool standing = command.Kind == NpcCommandKind.MoveTo
                 && command.TargetPoi.Value != 0
                 && command.TargetPoi.Value == _store.CurrentPoi[npc];
@@ -481,6 +492,17 @@ public sealed class PlanExecutor
         Decisions?.RetryDelayed(npc, _tick, ticks, failures, decision);
     }
 
+    /// <summary>거주자가 나갈 때 활성 대여와 아직 소비하지 않은 대여를 모두 반납한다.</summary>
+    internal void LeaveSlot(int npc)
+    {
+        int active = _store.PlanId[npc];
+        int pending = _store.ClearSlotAndTakePending(npc);
+        _correlations.Invalidate(npc);
+        ReplanQueue?.RemoveResident(npc);
+        if (active < 0) _plans.Individual?.Release(active, npc);
+        if (pending < 0) _plans.Individual?.Release(pending, npc);
+    }
+
     /// <summary>아키타입 폴백으로 전환한다. PlanStore.Resolve 는 절대 null 이 아니다.</summary>
     private void SwitchToFallback(int npc, DecisionCause cause, long decision = 0)
     {
@@ -496,7 +518,7 @@ public sealed class PlanExecutor
         AssignPlan(npc, fallback.Id, cause, decision);
     }
 
-    private void Emit(int npc, Tick tick, IGameServerLink link)
+    private void Emit(int npc, Tick tick, IGameServerLink link, StepWorkers? workers)
     {
         CompiledPlan plan = PlanOf(npc);
 
@@ -510,22 +532,44 @@ public sealed class PlanExecutor
         CompiledStep step = plan.Steps[index];
 
         CorrelationId correlation = _correlations.Next(npc);
-        int count = _emitter.Emit(step, ContextOf(npc, tick, correlation), _store.ReadInventoryOf(npc), _batch);
+        if (workers is not null)
+        {
+            workers.Add(npc, _store.ZoneCode[npc], step, correlation, tick, link);
+            return;
+        }
+
+        int count = Prepare(npc, step, correlation, tick, _batch, out long deadline);
+        Commit(npc, step, _batch.AsSpan(0, count), deadline, link);
+    }
+
+    // 이 구간만 병렬 실행한다. 상관 ID와 플랜은 이미 확정됐고 쓰기는 자기 출력 범위뿐이다.
+    internal int Prepare(int npc, in CompiledStep step, CorrelationId correlation, Tick tick,
+        Span<NpcCommand> commands, out long deadline)
+    {
+        int count = _emitter.Emit(step, ContextOf(npc, tick, correlation), _store.ReadInventoryOf(npc), commands);
+        deadline = DeadlineFor(npc, step, commands[..count], tick.Value);
+        return count;
+    }
+
+    internal void Commit(int npc, in CompiledStep step, ReadOnlySpan<NpcCommand> commands,
+        long deadline, IGameServerLink link)
+    {
+        int count = commands.Length;
 
         // 이어진 실패가 있을 때만 본다. 없으면 무엇을 해내든 0 에서 0 이다.
         if (_store.StepRetries[npc] != 0)
         {
-            _store.StepRetries[npc] = TakesNoTime(npc, count)
+            _store.StepRetries[npc] = TakesNoTime(npc, commands)
                 ? (byte)(_store.StepRetries[npc] | IdleBit)
                 : (byte)(_store.StepRetries[npc] & ~IdleBit);
         }
 
         for (int c = 0; c < count; c++)
         {
-            link.Enqueue(in _batch[c]);
+            link.Enqueue(in commands[c]);
 
             // B-06 — 플레이어를 찍은 명령을 센다. 비교 한 번이라 틱 예산에 영향이 없다.
-            if (_batch[c].TargetPlayer.Value != 0)
+            if (commands[c].TargetPlayer.Value != 0)
             {
                 PlayerTargetedCommands++;
             }
@@ -540,7 +584,7 @@ public sealed class PlanExecutor
 
         CommandsEmitted += count;
         _store.StepStatus[npc] = (byte)StepStatus.Waiting;
-        _store.StepDeadlineTick[npc] = DeadlineFor(npc, step, count, tick.Value);
+        _store.StepDeadlineTick[npc] = deadline;
     }
 
     /// <summary>
@@ -590,14 +634,14 @@ public sealed class PlanExecutor
         return true;
     }
 
-    private long DeadlineFor(int npc, in CompiledStep step, int commands, long tick)
+    private long DeadlineFor(int npc, in CompiledStep step, ReadOnlySpan<NpcCommand> commands, long tick)
     {
         double expected = 0;
         int code = step.Action.Value;
 
-        for (int c = 0; c < commands; c++)
+        for (int c = 0; c < commands.Length; c++)
         {
-            NpcCommand command = _batch[c];
+            NpcCommand command = commands[c];
             if (command.Kind == NpcCommandKind.MoveTo && _durationKind[code] == DurationKind.Distance
                 && command.TargetPoi.Value != 0)
             {

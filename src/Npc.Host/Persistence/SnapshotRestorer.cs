@@ -152,7 +152,7 @@ public sealed class SnapshotRestorer
             {
                 restoredPlans = RestoreIndividuals(individuals, header.Tick, log);
             }
-            else if (individuals.Count > 0)
+            else
             {
                 log.WriteLine(
                     $"warn: 프리픽스가 바뀌어 개별 플랜 {individuals.Count}건을 버린다 "
@@ -203,6 +203,13 @@ public sealed class SnapshotRestorer
         return null;
     }
 
+    private void ResetIndividual(int npc)
+    {
+        _store.PlanId[npc] = PlanStore.IdlePlanId;
+        _store.StepIndex[npc] = 0;
+        if ((StepStatus)_store.StepStatus[npc] != StepStatus.Unspawned) _store.MakeReady(npc);
+    }
+
     private void DropIndividuals()
     {
         for (int npc = 0; npc < _store.Count; npc++)
@@ -211,9 +218,7 @@ public sealed class SnapshotRestorer
             {
                 // 0 은 유효한 버킷 첨자가 아니라 "쉬는 플랜" 이다. PlanStore.CreateIdleOnly 가
                 // 0번에 그것을 등록한다 — 다음 스텝 경계에서 버킷 플랜으로 갈아탄다.
-                _store.PlanId[npc] = PlanStore.IdlePlanId;
-                _store.StepIndex[npc] = 0;
-                _store.MakeReady(npc);
+                ResetIndividual(npc);
             }
         }
     }
@@ -225,7 +230,8 @@ public sealed class SnapshotRestorer
 
         foreach (IndividualPlanRecord record in records)
         {
-            if ((uint)record.Npc >= (uint)_store.Count)
+            if ((uint)record.Npc >= (uint)_store.Count
+                || !IndividualPlanPool.IsIndividual(_store.PlanId[record.Npc]))
             {
                 continue;
             }
@@ -249,7 +255,7 @@ public sealed class SnapshotRestorer
                     version: 1,
                     sourceJson: record.SourceJson);
 
-                _store.PlanId[record.Npc] = _pool.Assign(plan, record.Npc, tick);
+                _store.PlanId[record.Npc] = _pool.Assign(plan, record.Npc, tick, _store.ResidentGeneration[record.Npc]);
                 restored++;
             }
             catch (Exception e) when (e is PlanCompilationException or JsonException)
@@ -257,9 +263,17 @@ public sealed class SnapshotRestorer
                 // 재컴파일 실패는 치명이 아니다 — 그 NPC 만 버킷 플랜으로 내린다.
                 log.WriteLine($"warn: NPC {record.Npc} 의 개별 플랜을 되살리지 못했다: {e.Message}");
 
-                _store.PlanId[record.Npc] = PlanStore.IdlePlanId;
-                _store.StepIndex[record.Npc] = 0;
-                _store.MakeReady(record.Npc);
+                ResetIndividual(record.Npc);
+            }
+        }
+
+        // 원본이 없거나 복사 직전에 회수된 대여의 음수 ID를 새 풀에서 재사용하지 않는다.
+        for (int npc = 0; npc < _store.Count; npc++)
+        {
+            int id = _store.PlanId[npc];
+            if (IndividualPlanPool.IsIndividual(id) && _pool.OwnerOf(id) != npc)
+            {
+                ResetIndividual(npc);
             }
         }
 

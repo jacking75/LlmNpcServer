@@ -20,6 +20,14 @@ public interface ITickObserver
     void OnTickEnd(Tick tick, int scanned, int drained);
 }
 
+/// <summary>이벤트 배수와 배치 게시의 경계. 시계는 호스트에만 둔다.</summary>
+public interface ILoopPhaseObserver
+{
+    void BeginPhase();
+    void EndDrain();
+    void EndFlush();
+}
+
 /// <summary>
 /// NPC 서버 틱 루프. docs/11 §5 · docs/02 §4.
 ///
@@ -31,7 +39,7 @@ public interface ITickObserver
 /// </summary>
 public sealed class NpcServerLoop
 {
-    /// <summary>한 틱에 배수할 이벤트 상한. 이벤트 폭주가 틱을 삼키지 않게 한다.</summary>
+    /// <summary>한 번에 배수할 이벤트 상한. 이벤트 폭주가 틱을 삼키지 않게 한다.</summary>
     public const int MaxEventsPerTick = 4_096;
 
     /// <summary>틱 예산(ms). 넘으면 오버런으로 센다. docs/11 §5.</summary>
@@ -91,6 +99,17 @@ public sealed class NpcServerLoop
     /// </summary>
     public ITickObserver? Observer { get; set; }
 
+    public ILoopPhaseObserver? Phases { get; set; }
+
+    /// <summary>비동기 실행 시 틱 작성자를 포함한 명령 계산 병렬도다.</summary>
+    public int NpcWorkers { get; init; } = 1;
+
+    /// <summary>전용 워커가 처리한 스텝 수. 작은 배치의 직렬 처리는 제외한다.</summary>
+    public long OffloadedSteps { get; internal set; }
+
+    /// <summary>전용 워커의 명령 계산 구간에서 관측한 할당 누계다.</summary>
+    public long WorkerAllocatedBytes { get; internal set; }
+
     /// <summary>이 틱에 도달하면 루프를 끝낸다. 0 이면 무제한. 부하·게이트 테스트가 쓴다.</summary>
     public long StopAtTick { get; init; }
 
@@ -99,8 +118,7 @@ public sealed class NpcServerLoop
 
     /// <summary>
     /// 재계획 워커와의 인계 통로 (docs/14 §4). <b>없으면 워커가 없다는 뜻이다</b> —
-    /// <c>--tier none</c> 회차가 그렇고, 그때 힙은 채워지기만 하고 비지 않는다
-    /// (그 성질을 보는 것이 P4 게이트 항목 10 이다).
+    /// 공용 호스트는 티어가 꺼져도 통로를 연결한다. 소비자가 없으면 통로와 힙이 차례로 찬다.
     ///
     /// <b>붙어 있으면 힙을 만지는 것은 틱 루프뿐이다.</b> 워커는 이 통로만 본다 —
     /// 그러지 않으면 힙에 데이터 레이스가 생긴다 (<see cref="ReplanHandoff"/> 주석).
@@ -165,7 +183,8 @@ public sealed class NpcServerLoop
     /// 같은 시나리오를 두 번 돌려도 이벤트 수가 달라진다(실측 30,416 vs 30,649).
     /// 이 값은 <c>FlushAsync</c> 뒤에 오르므로 여기에 맞춰 페이싱하면 그 창이 닫힌다.
     /// </summary>
-    public long TicksCommitted { get; private set; }
+    public long TicksCommitted => Volatile.Read(ref _committed);
+    private long _committed;
 
     /// <summary>배수한 이벤트 수.</summary>
     public long EventsDrained { get; private set; }
@@ -191,6 +210,9 @@ public sealed class NpcServerLoop
     /// </summary>
     public async Task RunAsync(CancellationToken ct)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(NpcWorkers, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(NpcWorkers, 8);
+        using var workers = NpcWorkers > 1 ? new StepWorkers(this, _executor, NpcWorkers) : null;
         // 대기에 들어가기 전에 한 번 친다. 이벤트가 영영 오지 않는 회차에서도
         // "루프 스레드는 떴다" 가 참이어야 startup 프로브가 통과한다.
         Probe?.Beat();
@@ -204,18 +226,22 @@ public sealed class NpcServerLoop
             _clock.TryApplyPendingOrigin();
 
             // ── 1. 이벤트 배수 (멱등, N7) ────────────────────────────
+            Phases?.BeginPhase();
             int drained = DrainEvents();
+            Phases?.EndDrain();
 
             // ── 2. 틱 진행 (TickSync 를 받았을 때만) ─────────────────
             while (_clock.TryAdvance(out Tick tick))
             {
-                RunTick(tick, drained);
+                RunTick(tick, drained, workers);
                 drained = 0;
 
                 // 틱마다 내보낸다. 바깥에서 한 번만 하면 이번 틱의 명령이 큐에 남은 채
                 // TicksProcessed 가 먼저 올라 페이싱이 그 창을 보게 된다.
+                Phases?.BeginPhase();
                 await _link.FlushAsync(ct).ConfigureAwait(false);
-                TicksCommitted = tick.Value;
+                Volatile.Write(ref _committed, tick.Value);
+                Phases?.EndFlush();
 
                 if (StopAtTick > 0 && tick.Value >= StopAtTick)
                 {
@@ -224,12 +250,16 @@ public sealed class NpcServerLoop
             }
 
             // 인터럽트가 강제한 명령은 틱 밖(배수 중)에서 나온다 — 그것들도 내보내야 한다.
+            Phases?.BeginPhase();
             await _link.FlushAsync(ct).ConfigureAwait(false);
+            Phases?.EndFlush();
         }
     }
 
     /// <summary>틱 한 번을 손으로 돌린다. 테스트와 드라이런이 쓴다.</summary>
-    public void RunTick(Tick tick, int drained = 0)
+    public void RunTick(Tick tick, int drained = 0) => RunTick(tick, drained, null);
+
+    private void RunTick(Tick tick, int drained, StepWorkers? workers)
     {
         Observer?.OnTickBegin(tick);
 
@@ -244,7 +274,7 @@ public sealed class NpcServerLoop
         // 워커는 통로만 본다 (ReplanHandoff 주석).
         Handoff?.Pump(_replanQueue, PumpPerTick);
 
-        _executor.Step(tick, _link);
+        _executor.Step(tick, _link, workers);
 
         // 시간대 전환 예약은 스왑 적용 전에 걸어야 이번 틱의 스텝 경계에서 갈아탄다.
         Transition?.Tick(_clock, _swapper);

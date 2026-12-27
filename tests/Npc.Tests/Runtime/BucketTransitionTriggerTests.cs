@@ -220,6 +220,18 @@ public sealed class BucketTransitionTriggerTests
         Assert.Equal(Climate.Cold, rig.Zones.ClimateOf(target));
     }
 
+    [Fact]
+    public void Transition_ReservationDoesNotFollowReusedSlot()
+    {
+        Rig rig = NewRig(2);
+        rig.Transition.Schedule(new Tick(0), TimeOfDay.Evening);
+        rig.Store.ClearSlot(0);
+        Assert.True(rig.Store.Bind(0, 1));
+        rig.Store.MakeReady(0);
+        Assert.Equal(1, Drain(rig, from: 0));
+        Assert.False(rig.Transition.InProgress);
+    }
+
     /// <summary>세 계기가 겹쳐도 NPC 는 예약 리스트에 한 번만 들어간다.</summary>
     [Fact]
     public void Transition_OverlappingTriggersKeepOneReservationPerNpc()

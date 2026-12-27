@@ -1,5 +1,3 @@
-using Npc.Core.Plan;
-using Npc.Planning;
 using Npc.Runtime;
 
 namespace Npc.Host.Persistence;
@@ -260,29 +258,17 @@ public sealed class SnapshotWriter : IAsyncDisposable
 /// </summary>
 public static class IndividualPlanCapture
 {
-    /// <summary>지금 살아 있는 개별 플랜을 전부 뽑는다.</summary>
-    public static IReadOnlyList<IndividualPlanRecord> From(NpcStore store, IndividualPlanPool pool, long tick)
+    /// <summary>틱이 고정한 참조만 사용한다. 개별 풀의 최근 사용 시각을 바꾸지 않는다.</summary>
+    public static IReadOnlyList<IndividualPlanRecord> From(ShadowBuffer buffer)
     {
-        ArgumentNullException.ThrowIfNull(store);
-        ArgumentNullException.ThrowIfNull(pool);
-
+        ArgumentNullException.ThrowIfNull(buffer);
         var records = new List<IndividualPlanRecord>();
-
-        for (int npc = 0; npc < store.Count; npc++)
+        for (int npc = 0; npc < buffer.Count; npc++)
         {
-            int planId = store.PlanId[npc];
-
-            if (!IndividualPlanPool.IsIndividual(planId))
+            if (buffer.IndividualPlans[npc] is { SourceJson.Length: > 0 } plan)
             {
-                continue;
+                records.Add(new IndividualPlanRecord(npc, plan.Bucket.ToIndex(), plan.SourceJson));
             }
-
-            if (!pool.TryGet(planId, npc, tick, out CompiledPlan plan) || plan.SourceJson.Length == 0)
-            {
-                continue;
-            }
-
-            records.Add(new IndividualPlanRecord(npc, plan.Bucket.ToIndex(), plan.SourceJson));
         }
 
         return records;

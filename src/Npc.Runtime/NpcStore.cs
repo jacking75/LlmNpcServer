@@ -52,6 +52,34 @@ public sealed class NpcStore
     /// <summary>NPC 수.</summary>
     public int Count { get; private set; }
 
+    private int _firstFree;
+    private int[] _zoneSlots = [];
+    private int _zoneLength;
+    private int _cachedZone = -1;
+
+    internal void SetZone(int slot, ushort code)
+    {
+        if (ZoneCode[slot] == code) return;
+        ZoneCode[slot] = code;
+        _cachedZone = -1;
+    }
+
+    // 틱 전용. 한 존의 플래그·LOD·전환·인터럽트가 같은 오름차순 목록을 사용한다.
+    internal ReadOnlySpan<int> SlotsInZone(ZoneId zone)
+    {
+        if (_cachedZone != zone.Value)
+        {
+            _zoneLength = 0;
+            for (int slot = 0; slot < Count; slot++)
+            {
+                if (ZoneCode[slot] == zone.Value) _zoneSlots[_zoneLength++] = slot;
+            }
+            _cachedZone = zone.Value;
+        }
+
+        return _zoneSlots.AsSpan(0, _zoneLength);
+    }
+
     /// <summary>인벤토리 한 NPC 당 칸 수 (= 최대 item code + 1).</summary>
     public int InventoryStride { get; private set; }
 
@@ -236,8 +264,11 @@ public sealed class NpcStore
     /// <summary>구조화 기억.</summary>
     public RingBuffer8<RecentEvent>[] Recent = [];
 
-    /// <summary>재계획 워커가 <c>Volatile.Write</c> 로 넣는 새 플랜. 0 이면 없음 (docs/03 §6).</summary>
+    /// <summary>플랜 스왑을 위해 원자적으로 게시하는 새 플랜. 0 이면 없음 (docs/03 §6).</summary>
     public int[] PendingPlanId = [];
+
+    /// <summary>슬롯 재사용을 구별한다. 저장 파일에는 진행 중인 워커가 없으므로 포함하지 않는다.</summary>
+    public long[] ResidentGeneration { get; private set; } = [];
 
     /// <summary>
     /// 지금 플랜을 배정한 틱. 재계획 점수의 "노후" 항이 본다 (docs/14 §2).
@@ -299,6 +330,9 @@ public sealed class NpcStore
         ArgumentOutOfRangeException.ThrowIfNegative(maxGlobalId);
 
         Count = capacity;
+        _firstFree = 0;
+        _zoneSlots = new int[capacity];
+        _cachedZone = -1;
         InventoryStride = inventoryStride;
         Ids = new GlobalIdMap(maxGlobalId > 0 ? maxGlobalId : capacity);
 
@@ -334,6 +368,7 @@ public sealed class NpcStore
             : throw new ArgumentOutOfRangeException(nameof(capacity), "인벤토리 배열이 int 범위를 넘는다.")];
         Recent = new RingBuffer8<RecentEvent>[capacity];
         PendingPlanId = new int[capacity];
+        ResidentGeneration = new long[capacity];
         PlanAssignedTick = new long[capacity];
         PendingUrgency = new byte[capacity];
         LastEventSequence = new long[capacity];
@@ -567,7 +602,11 @@ public sealed class NpcStore
             return false;
         }
 
-        Occupant[slot] = globalId;
+        if (Occupant[slot] != globalId)
+        {
+            Interlocked.Increment(ref ResidentGeneration[slot]);
+            Occupant[slot] = globalId;
+        }
 
         return true;
     }
@@ -595,6 +634,8 @@ public sealed class NpcStore
     public void RebuildIds()
     {
         Ids.Clear();
+        _firstFree = 0;
+        _cachedZone = -1;
 
         for (int slot = 0; slot < Count; slot++)
         {
@@ -614,15 +655,9 @@ public sealed class NpcStore
     /// </summary>
     public int FreeSlot()
     {
-        for (int slot = 0; slot < Count; slot++)
-        {
-            if (Occupant[slot] == 0)
-            {
-                return slot;
-            }
-        }
-
-        return -1;
+        // 앞쪽에서 비워진 칸은 ClearSlot이 커서를 되돌린다.
+        while (_firstFree < Count && Occupant[_firstFree] != 0) _firstFree++;
+        return _firstFree < Count ? _firstFree : -1;
     }
 
     /// <summary>지금 앉아 있는 슬롯 수 (B-05). 메트릭용이다 — 틱 루프에서 부르지 않는다.</summary>
@@ -652,13 +687,17 @@ public sealed class NpcStore
     /// <para><b>틱 루프에서 부를 수 있다.</b> 할당이 없다 — 쓰기만 한다.</para>
     /// </summary>
     /// <param name="slot">비울 슬롯.</param>
-    public void ClearSlot(int slot)
+    public void ClearSlot(int slot) => ClearSlotAndTakePending(slot);
+
+    internal int ClearSlotAndTakePending(int slot)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(slot);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slot, Count);
 
+        Interlocked.Increment(ref ResidentGeneration[slot]);
         Ids.Unbind(Occupant[slot]);
         Occupant[slot] = 0;
+        _firstFree = Math.Min(_firstFree, slot);
         HostilePlayer[slot] = 0;
         HostileFaction[slot] = 0;
         RecentPlayer[slot] = 0;
@@ -671,7 +710,7 @@ public sealed class NpcStore
         Pos[slot] = default;
         Hp[slot] = 100;
         Stamina[slot] = 100;
-        ZoneCode[slot] = 0;
+        SetZone(slot, 0);
         ArchetypeCode[slot] = 0;
         CurrentPoi[slot] = 0;
         Instance[slot] = 0;
@@ -684,7 +723,7 @@ public sealed class NpcStore
         AggroRadiusM[slot] = 0;
         ScheduleOffsetMin[slot] = 0;
         Recent[slot] = default;
-        PendingPlanId[slot] = 0;
+        int pending = Interlocked.Exchange(ref PendingPlanId[slot], 0);
         PlanAssignedTick[slot] = 0;
         PendingUrgency[slot] = 0;
         LastFailReason[slot] = 0;
@@ -693,6 +732,7 @@ public sealed class NpcStore
         // 시퀀스는 되돌리지 않는다 — 링크는 프로세스 수명 동안 순증하므로(N6) 0 으로 되돌리면
         // 재스폰 뒤의 이벤트가 전부 "중복" 으로 읽힌다.
         Inventory.AsSpan(slot * InventoryStride, InventoryStride).Clear();
+        return pending;
     }
 
     /// <summary>한 NPC 의 인벤토리 (읽기 전용).</summary>

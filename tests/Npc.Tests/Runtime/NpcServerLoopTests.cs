@@ -21,7 +21,7 @@ public sealed class NpcServerLoopTests
         PlanStore Plans,
         PlanExecutor Executor);
 
-    private static Rig NewRig(int npcs, int timeScale = 600)
+    private static Rig NewRig(int npcs, int timeScale = 600, int workers = 1)
     {
         var store = new NpcStore();
         store.Allocate(npcs, s_data.Items.MaxCode + 1);
@@ -58,7 +58,10 @@ public sealed class NpcServerLoopTests
         }
 
         var loop = new NpcServerLoop(
-            link, clock, applier, interrupts, cognition, executor, swapper, bands, queue);
+            link, clock, applier, interrupts, cognition, executor, swapper, bands, queue)
+        {
+            NpcWorkers = workers,
+        };
 
         return new Rig(store, link, clock, loop, plans, executor);
     }
@@ -91,6 +94,53 @@ public sealed class NpcServerLoopTests
             TestPaths.At("src", "Npc.Runtime"), "*.cs", SearchOption.AllDirectories))
         {
             Assert.DoesNotContain("Npc.Llm", File.ReadAllText(file), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Workers_KeepCommandOrderAcrossCrowdsMovesAndPartialBatches()
+    {
+        // 한 존에서 시작해 절반이 이사한다. 마지막 빈 슬롯 직전의 미완성 배치도 게시해야 한다.
+        const int Count = 9001;
+        PoiId home = s_data.Pois.OfSubtype("house")[0];
+        PoiId other = s_data.Pois.OfSubtype("house").First(poi => s_data.Pois[poi].Zone != s_data.Pois[home].Zone);
+        Rig? baseline = null;
+        foreach (int workers in new[] { 1, 2, 4, 8 })
+        {
+            Rig r = NewRig(Count, workers: workers);
+            Assert.True(s_data.Archetypes.TryGet("blacksmith", out ArchetypeDef smith));
+            PlanId route = r.Plans.Register(s_data.Fallbacks!.Plans.First(p => p.Archetype == smith.Code).Plan);
+            for (int i = 0; i < Count - 1; i++)
+            {
+                r.Store.WorkPoi[i] = (i % 2 == 0 ? other : home).Value;
+                r.Executor.AssignPlan(i, route);
+            }
+
+            r.Store.StepStatus[^1] = (byte)StepStatus.Unspawned;
+            long sequence = 0;
+            r.Link.Push(new GameEvent { Kind = GameEventKind.TickSync, Sequence = ++sequence, OccurredAt = new Tick(1) });
+            for (int i = 1; i < Count; i++)
+            {
+                r.Link.Push(new GameEvent
+                {
+                    Kind = GameEventKind.NpcArrived,
+                    Correlation = new CorrelationId((uint)i),
+                    Npc = new NpcId(i),
+                    Poi = i % 2 == 0 ? home : other,
+                    Sequence = ++sequence,
+                    OccurredAt = new Tick(2),
+                });
+            }
+
+            r.Link.Push(new GameEvent { Kind = GameEventKind.TickSync, Sequence = ++sequence, OccurredAt = new Tick(2) });
+            r.Link.Complete();
+            await r.Loop.RunAsync(CancellationToken.None);
+            Assert.Equal(s_data.Pois[other].Zone.Value, r.Store.ZoneCode[0]);
+            Assert.Equal(workers > 1, r.Loop.OffloadedSteps > 0);
+            Assert.Contains(r.Link.Commands, c => c.Npc.Value == Count - 1 && c.IssuedAt.Value == 2);
+            baseline ??= r;
+            Assert.Equal(baseline.Store.StateHash(), r.Store.StateHash());
+            Assert.Equal(baseline.Link.Commands, r.Link.Commands);
         }
     }
 

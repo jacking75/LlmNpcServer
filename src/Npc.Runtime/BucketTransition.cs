@@ -32,7 +32,7 @@ namespace Npc.Runtime;
 /// <b>존 이벤트는 그 존만 예약한다</b> — 전원을 다시 세면 완화하려던 스파이크가 그대로 돌아온다.
 /// </para>
 ///
-/// <para><b>예약 구조.</b> NPC 당 예약 시각 하나(<c>_due</c>)와 <c>due % 601</c> 슬롯의 단일 연결 리스트다.
+/// <para><b>예약 구조.</b> NPC 당 예약 시각 하나(<c>_due</c>)와 <c>due % 601</c> 슬롯의 이중 연결 리스트다.
 /// 재예약은 같은 노드를 옮기므로 NPC 는 리스트에 최대 한 번 들어간다 — 슬롯 하나의 평균 길이는
 /// 5,000 / 601 ≈ 8 이라 옮기는 비용도 그 정도다. <b>할당 0</b> 이고, 평시 <see cref="Apply"/> 는
 /// 빈 슬롯 하나를 보는 것뿐이다.</para>
@@ -74,6 +74,8 @@ public sealed class BucketTransition
     private readonly TimeOfDay[] _dueTime;   // npc → 그때 쓸 시간대
     private readonly int[] _slotOf;          // npc → 지금 들어 있는 슬롯. None = 없음
     private readonly int[] _next;            // npc → 같은 슬롯의 다음 npc. None = 끝
+    private readonly int[] _previous;
+    private readonly long[] _generation;
     private readonly int[] _head = new int[JitterWindow];
 
     private int _pending;
@@ -93,10 +95,13 @@ public sealed class BucketTransition
         _dueTime = new TimeOfDay[store.Count];
         _slotOf = new int[store.Count];
         _next = new int[store.Count];
+        _previous = new int[store.Count];
+        _generation = new long[store.Count];
 
         Array.Fill(_due, None);
         Array.Fill(_slotOf, None);
         Array.Fill(_next, None);
+        Array.Fill(_previous, None);
         Array.Fill(_head, None);
     }
 
@@ -270,13 +275,8 @@ public sealed class BucketTransition
     {
         int scheduled = 0;
 
-        for (int npc = 0; npc < _store.Count; npc++)
+        foreach (int npc in _store.SlotsInZone(zone))
         {
-            if (_store.ZoneCode[npc] != zone.Value)
-            {
-                continue;
-            }
-
             // 존 이벤트는 좁게 흩는다 — §7 이 "3초 내 마을 전체 스왑" 을 요구한다.
             Reserve(npc, boundary.Value, target, ZoneJitterSpread, cause, sequence);
             scheduled++;
@@ -303,7 +303,6 @@ public sealed class BucketTransition
 
         int slot = SlotOf(now.Value);
         int npc = _head[slot];
-        int previous = None;
         int fired = 0;
 
         while (npc != None)
@@ -312,13 +311,15 @@ public sealed class BucketTransition
 
             if (_due[npc] == now.Value)
             {
-                Unlink(slot, previous, npc, next);
-                RequestSwap(npc, _dueTime[npc], swapper, now.Value);
-                fired++;
-            }
-            else
-            {
-                previous = npc;   // 다음 바퀴의 예약이다. 두고 간다
+                Detach(slot, npc);
+                _slotOf[npc] = None;
+                _due[npc] = None;
+                _pending--;
+                if (_generation[npc] == _store.ResidentGeneration[npc])
+                {
+                    RequestSwap(npc, _dueTime[npc], swapper, now.Value);
+                    fired++;
+                }
             }
 
             npc = next;
@@ -334,6 +335,7 @@ public sealed class BucketTransition
         Array.Fill(_due, None);
         Array.Fill(_slotOf, None);
         Array.Fill(_next, None);
+        Array.Fill(_previous, None);
         Array.Fill(_head, None);
         _pending = 0;
     }
@@ -373,6 +375,7 @@ public sealed class BucketTransition
         int slot = SlotOf(due);
         int current = _slotOf[npc];
 
+        _generation[npc] = _store.ResidentGeneration[npc];
         _due[npc] = due;
         _dueTime[npc] = target;
 
@@ -390,56 +393,22 @@ public sealed class BucketTransition
             _pending++;
         }
 
+        if (_head[slot] != None) _previous[_head[slot]] = npc;
+        _previous[npc] = None;
         _next[npc] = _head[slot];
         _head[slot] = npc;
         _slotOf[npc] = slot;
     }
 
-    /// <summary>슬롯 리스트에서 이 NPC 를 뺀다. 슬롯 평균 길이가 8 이라 선형 탐색으로 충분하다.</summary>
+    // 같은 존에서 예약이 한꺼번에 바뀌어도 앞 노드를 다시 찾지 않는다.
     private void Detach(int slot, int npc)
     {
-        int at = _head[slot];
-        int previous = None;
-
-        while (at != None && at != npc)
-        {
-            previous = at;
-            at = _next[at];
-        }
-
-        if (at == None)
-        {
-            return;
-        }
-
-        if (previous == None)
-        {
-            _head[slot] = _next[at];
-        }
-        else
-        {
-            _next[previous] = _next[at];
-        }
-
-        _next[at] = None;
-    }
-
-    /// <summary><see cref="Apply"/> 순회 중의 제거. 앞 노드를 이미 알고 있어 O(1).</summary>
-    private void Unlink(int slot, int previous, int npc, int next)
-    {
-        if (previous == None)
-        {
-            _head[slot] = next;
-        }
-        else
-        {
-            _next[previous] = next;
-        }
-
-        _next[npc] = None;
-        _slotOf[npc] = None;
-        _due[npc] = None;
-        _pending--;
+        int previous = _previous[npc];
+        int next = _next[npc];
+        if (previous == None) _head[slot] = next;
+        else _next[previous] = next;
+        if (next != None) _previous[next] = previous;
+        _previous[npc] = _next[npc] = None;
     }
 
     private void RequestSwap(int npc, TimeOfDay target, PlanSwapper swapper, long now)

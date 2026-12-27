@@ -104,6 +104,78 @@ public sealed class ReplanWorkerTests
         return new Rig(store, queue, handoff, snapshots, pool, swapper, source, plans);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void LateResult_CannotCrossDespawn(int next)
+    {
+        Rig r = NewRig();
+        Assert.True(r.Store.Bind(0, 1));
+        r.Queue.TryEnqueueUrgent(0, 1);
+        r.Handoff.Pump(r.Queue);
+        Assert.True(r.Source.TryTake(new Tick(1), out ReplanJob old));
+
+        r.Queue.TryEnqueueUrgent(0, 1);
+        r.Handoff.Pump(r.Queue);
+        r.Queue.TryEnqueueUrgent(0, 2);
+        r.Store.ClearSlot(0);
+        Assert.True(r.Store.Bind(0, next));
+        r.Store.MakeReady(0);
+        r.Store.ArchetypeCode[0] = 1;
+        r.Handoff.Pump(r.Queue);
+        Assert.False(r.Source.TryTake(new Tick(2), out _));
+        r.Source.Apply(old, SomePlan(r.Plans), new Tick(3));
+        Assert.False(r.Swapper.HasPending(0));
+
+        r.Queue.TryEnqueue(0, 5f);
+        r.Handoff.Pump(r.Queue);
+        Assert.True(r.Source.TryTake(new Tick(4), out ReplanJob current));
+        Assert.Equal(next, current.GlobalNpc);
+    }
+
+    [Fact]
+    public void StaleTicket_DoesNotConsumeNewerSnapshotOrReturnToNextResident()
+    {
+        Rig r = NewRig();
+        Assert.True(r.Store.Bind(0, 1));
+        r.Queue.TryEnqueue(0, 5f);
+        r.Snapshots.Capture(0, (WorldFlags)0xffff, new Tick(1), 5f);
+        r.Handoff.Pump(r.Queue);
+        r.Queue.TryEnqueue(0, 6f);
+        r.Snapshots.Capture(0, r.Store.Flags[0], new Tick(2), 6f);
+        Assert.False(r.Source.TryTake(new Tick(3), out _));
+        Assert.Equal(1, r.Handoff.ReturnCount);
+        r.Handoff.Pump(r.Queue);
+        Assert.True(r.Source.TryTake(new Tick(4), out ReplanJob current));
+        Assert.Equal(2, current.QueuedTick);
+        r.Store.ClearSlot(0);
+        Assert.True(r.Store.Bind(0, 1));
+        r.Handoff.DrainReturns(r.Queue);
+        Assert.False(r.Queue.Contains(0));
+    }
+
+    [Fact]
+    public void NewerUrgentJob_SurvivesOlderCompletionAndCancellation()
+    {
+        Rig r = NewRig();
+        r.Queue.TryEnqueue(0, 5f);
+        r.Handoff.Pump(r.Queue);
+        Assert.True(r.Source.TryTake(new Tick(1), out ReplanJob old));
+        r.Queue.TryEnqueueUrgent(0, 1);
+        r.Handoff.Pump(r.Queue);
+        Assert.True(r.Source.TryTake(new Tick(2), out ReplanJob current));
+        r.Source.Apply(current, SomePlan(r.Plans), new Tick(3));
+        int id = r.Store.PendingPlanId[0];
+        r.Source.Apply(old, SomePlan(r.Plans), new Tick(4));
+        r.Source.Abandon(old, new Tick(5));
+        Assert.NotEqual(0, id);
+        Assert.Equal(id, r.Store.PendingPlanId[0]);
+
+        r.Queue.TryEnqueue(0, 5f);
+        r.Handoff.Pump(r.Queue);
+        Assert.False(r.Source.TryTake(new Tick(6), out _));
+    }
+
     private static CompiledPlan SomePlan(PlanStore plans) => plans[PlanStore.IdlePlanId];
 
     /// <summary>
@@ -245,6 +317,52 @@ public sealed class ReplanWorkerTests
                 Assert.Equal(0, Volatile.Read(ref rig.Store.PendingPlanId[npc]));
             }
         }
+    }
+
+    [Fact]
+    public async Task ParallelSteps_ConsumeOnlyTheRequestedIndividualPlanAtTheBoundary()
+    {
+        Rig r = NewRig(1024);
+        r.Plans.Individual = r.Pool;
+        for (int i = 0; i < r.Store.Count; i++) Assert.True(r.Store.Bind(i, i + 1));
+        const int Target = 987;
+        Assert.True(s_data.Archetypes.TryGet("blacksmith", out ArchetypeDef smith));
+        r.Store.ArchetypeCode[Target] = smith.Code.Value;
+        r.Store.WorkPoi[Target] = s_data.Pois.OfSubtype("smithy")[0].Value;
+        CompiledPlan replacement = s_data.Fallbacks!.Plans.First(entry => entry.Archetype == smith.Code).Plan;
+        var worker = new ReplanWorker(r.Source, new StubCompiler(replacement), () => new Tick(0), workers: 1);
+        Assert.True(r.Queue.TryEnqueueUrgent(Target, 3));
+        r.Handoff.Pump(r.Queue);
+        Assert.True(await worker.PumpOnceAsync(CancellationToken.None));
+        int id = r.Store.PendingPlanId[Target];
+        Assert.True(id < 0);
+        // 첫 틱은 기존 Wait의 완료와 보류 플랜 적용, 둘째 틱은 새 스텝의 병렬 발행이다.
+        for (int i = 0; i < Target; i++)
+        {
+            r.Store.StepDeadlineTick[i] = 2;
+        }
+
+        r.Store.StepStatus[Target] = (byte)StepStatus.Completed;
+        var link = new Fakes.RecordingLink();
+        var clock = new GameClock(s_data.Buckets, 60);
+        var bands = new LodBandSet(r.Store);
+        var loop = new NpcServerLoop(link, clock,
+            new EventApplier(s_data, r.Store, clock, new CorrelationTable(r.Store.Count)),
+            new InterruptMatcher(s_data, r.Store), new CognitionScheduler(r.Store, bands, r.Plans),
+            NewExecutor(r), r.Swapper, bands, r.Queue)
+        { NpcWorkers = 4, Handoff = r.Handoff };
+        link.Push(new GameEvent { Kind = GameEventKind.TickSync, Sequence = 1, OccurredAt = new Tick(2) });
+        link.Complete();
+        await loop.RunAsync(CancellationToken.None);
+
+        Assert.True(loop.OffloadedSteps > 0);
+        Assert.Equal(id, r.Store.PlanId[Target]);
+        Assert.False(r.Swapper.HasPending(Target));
+        Assert.Single(r.Store.PlanId, value => value < 0);
+        NpcCommand first = link.Commands.First(command => command.Npc.Value == Target + 1);
+        Assert.Equal(2, first.IssuedAt.Value);
+        Assert.Equal(NpcCommandKind.MoveTo, first.Kind);
+        Assert.Equal(r.Store.WorkPoi[Target], first.TargetPoi.Value);
     }
 
     /// <summary>일감이 없으면 아무 일도 하지 않는다.</summary>

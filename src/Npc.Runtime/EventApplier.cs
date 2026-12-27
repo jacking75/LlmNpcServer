@@ -320,7 +320,7 @@ public sealed class EventApplier
         _store.ArchetypeCode[npc] = archetype.Value;
         _store.HomePoi[npc] = home.Value;
         _store.WorkPoi[npc] = workplace.Value;
-        _store.ZoneCode[npc] = zone.Value;
+        _store.SetZone(npc, zone.Value);
 
         ArchetypeDef def = _data.Archetypes[archetype];
         Span<int> inventory = _store.InventoryOf(npc);
@@ -379,7 +379,7 @@ public sealed class EventApplier
         PoiDef def = _data.Pois[poi];
 
         _store.CurrentPoi[npc] = poi.Value;
-        _store.ZoneCode[npc] = def.Zone.Value;
+        _store.SetZone(npc, def.Zone.Value);
         _store.Pos[npc] = def.Pos;
 
         // 장소 플래그는 POI 가 정한다. 코드가 아는 것은 "장소 플래그 집합" 뿐이다.
@@ -590,12 +590,9 @@ public sealed class EventApplier
     {
         WorldFlags set = _data.Buckets.FlagsOf(state);
 
-        for (int i = 0; i < _store.Count; i++)
+        foreach (int i in _store.SlotsInZone(zone))
         {
-            if (_store.ZoneCode[i] == zone.Value)
-            {
-                _store.Flags[i] = (_store.Flags[i] & ~RegionFlags) | set;
-            }
+            _store.Flags[i] = (_store.Flags[i] & ~RegionFlags) | set;
         }
 
         // 지역이 공격받으면 그 존 전체를 LOD 1 로 승격한다 (docs/11 §4).
@@ -607,13 +604,8 @@ public sealed class EventApplier
     {
         WorldFlags set = _data.Buckets.FlagsOf(climate);
 
-        for (int i = 0; i < _store.Count; i++)
+        foreach (int i in _store.SlotsInZone(zone))
         {
-            if (_store.ZoneCode[i] != zone.Value)
-            {
-                continue;
-            }
-
             _store.Flags[i] = (_store.Flags[i] & ~WorldFlags.WeatherHarsh) | set;
         }
     }

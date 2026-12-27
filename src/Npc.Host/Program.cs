@@ -1042,6 +1042,7 @@ internal sealed class NpcHost : IAsyncDisposable
                 InitialHour = options.StartHour,
                 Weights = weights,
                 ScanCap = options.ScanCap,
+                NpcWorkers = options.NpcWorkers,
                 DynamicRoster = options.DynamicRoster,
                 StartTick = world?.StartTick ?? 0,
             });
@@ -1238,6 +1239,7 @@ internal sealed class NpcHost : IAsyncDisposable
         var killSwitches = KillSwitchSchedule.Load(options.Scenario, data, switches, meter);
 
         loop.Observer = killSwitches;
+        loop.Phases = meter;
 
         // ── 스냅샷 쓰기 (A-01) ───────────────────────────────────
         // 틱 루프는 그림자 버퍼로 복사만 한다. 파일은 별도 스레드가 쓴다.
@@ -1247,10 +1249,11 @@ internal sealed class NpcHost : IAsyncDisposable
         {
             var port = new SnapshotPort
             {
-                Buffer = new ShadowBuffer(npcs, store.InventoryStride, zoneStates.Capacity),
+                Buffer = new ShadowBuffer(store.Count, store.InventoryStride, zoneStates.Capacity),
                 Store = store,
                 Zones = zoneStates,
                 Correlations = core.Correlations,
+                Individuals = core.IndividualPlans,
             };
 
             loop.Snapshots = port;
@@ -1267,14 +1270,14 @@ internal sealed class NpcHost : IAsyncDisposable
                     SnapshotFile.FormatVersion,
                     port.Buffer.Tick,
                     port.Buffer.SyncedTick,
-                    npcs,
+                    port.Buffer.Count,
                     store.InventoryStride,
                     zoneStates.Capacity,
                     port.Buffer.NextCorrelation,
                     data.ContentHash,
                     rosterHash,
                     prefixHash),
-                () => IndividualPlanCapture.From(store, core.IndividualPlans, port.Buffer.Tick),
+                () => IndividualPlanCapture.From(port.Buffer),
                 result =>
                 {
                     meter.OnSnapshotWritten(result);
@@ -1344,7 +1347,7 @@ internal sealed class NpcHost : IAsyncDisposable
             + $"wire [{FrameCodec.MinVersion}, {FrameCodec.MaxVersion}]");
 
         log.WriteLine(
-            $"npcs {npcs} · link {options.Link} · time-scale {options.TimeScale} · "
+            $"npcs {npcs} · link {options.Link} · time-scale {options.TimeScale} · npc-workers {loop.NpcWorkers} · "
             + $"days {options.Days} ({(totalTicks == 0 ? "무제한" : totalTicks + " ticks")}) · "
             + $"버킷 {plans.FilledBuckets}/{data.Buckets.TotalKeys} · {tiers.Describe()}");
 
@@ -2019,8 +2022,6 @@ internal sealed class SimDriver : IAsyncDisposable
             world.ApplyCommand(in spawn, default);
         }
 
-        var inbox = new CommandRing();
-
         // 링크 큐는 <b>한 틱치 명령</b>을 담아야 한다. 소비자(FlushAsync)가 매 틱 전량을 비우므로
         // 여기서 넘치는 것은 역압(docs/02 §1)이 아니라 사이징 실수다 —
         // 틱 0 에 전원이 첫 스텝을 내면 npcs × MaxCommandsPerStep 이 한 번에 들어온다.
@@ -2028,7 +2029,8 @@ internal sealed class SimDriver : IAsyncDisposable
         // 그 NPC 들은 timeout_s 가 만료될 때까지 첫 걸음을 못 뗀다.
         int linkCapacity = Math.Max(
             LoopbackGameServerLink.DefaultCapacity,
-            npcs.Length * CommandEmitter.MaxCommandsPerStep);
+            checked(npcs.Length * CommandEmitter.MaxCommandsPerStep));
+        var inbox = new CommandRing(linkCapacity);
 
         var events = new TickBatchReader(world.Events);
 

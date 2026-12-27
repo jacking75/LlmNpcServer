@@ -127,6 +127,27 @@ public sealed class SnapshotHostTests : IDisposable
         Assert.Contains("--restore none", host.RestoreDetail, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task DynamicRoster_PreservesLastSlotAcrossRestart()
+    {
+        HostOptions options = Options() with { DynamicRoster = true };
+        await using (NpcHost first = NpcHost.Create(options, TextWriter.Null))
+        {
+            int last = first.Store.Count - 1;
+            int id = first.Store.GlobalOf(1);
+            first.Store.ClearSlot(1);
+            Assert.True(first.Store.Bind(last, id));
+            first.Store.InventoryOf(last)[1] = 7;
+            Assert.Null(first.Snapshots!.WriteFinal(42, 42).Error);
+
+            await using NpcHost second = NpcHost.Create(options, TextWriter.Null);
+            Assert.True(second.Restore.Restored, second.RestoreDetail);
+            Assert.Equal(last, second.Store.SlotOf(id));
+            Assert.Equal(0, second.Store.GlobalOf(1));
+            Assert.Equal(7, second.Store.InventoryOf(last)[1]);
+        }
+    }
+
     private HostOptions Options()
     {
         Assert.True(

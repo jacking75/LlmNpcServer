@@ -162,7 +162,7 @@ public sealed class DynamicRoster : IDynamicRoster
             return false;   // 이미 비어 있다. 멱등이다 (N7)
         }
 
-        _store.ClearSlot(slot);
+        _executor.LeaveSlot(slot);
         Deactivated++;
 
         return true;

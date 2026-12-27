@@ -35,7 +35,7 @@ public sealed class LodBandSet
     private readonly NpcStore _store;
     private readonly int[][] _members;    // [lod][slot] = npc
     private readonly int[] _counts;       // [lod]
-    private readonly int[] _bandOf;       // [npc] = 현재 소속 밴드
+    private readonly byte[] _bandOf;       // [npc] = 현재 소속 밴드
     private readonly int[] _slotOf;       // [npc] = 밴드 배열 안 위치
     private int _cursor;
 
@@ -47,7 +47,7 @@ public sealed class LodBandSet
         _store = store;
         _members = new int[BandCount][];
         _counts = new int[BandCount];
-        _bandOf = new int[store.Count];
+        _bandOf = new byte[store.Count];
         _slotOf = new int[store.Count];
 
         for (int band = 0; band < BandCount; band++)
@@ -58,7 +58,7 @@ public sealed class LodBandSet
         for (int npc = 0; npc < store.Count; npc++)
         {
             int band = Clamp(store.Lod[npc]);
-            _bandOf[npc] = band;
+            _bandOf[npc] = (byte)band;
             _slotOf[npc] = _counts[band];
             _members[band][_counts[band]++] = npc;
         }
@@ -153,7 +153,8 @@ public sealed class LodBandSet
     /// <returns>이번 틱에 옮긴 수.</returns>
     public int Rebalance()
     {
-        if (_store.Count == 0)
+        // 이동이 없는 틱은 연속 배열을 벡터 비교하고 기존 순환 위치를 그대로 둔다.
+        if (_store.Lod.AsSpan().SequenceEqual(_bandOf))
         {
             return 0;
         }
@@ -193,7 +194,7 @@ public sealed class LodBandSet
 
         _slotOf[npc] = _counts[to];
         _members[to][_counts[to]++] = npc;
-        _bandOf[npc] = to;
+        _bandOf[npc] = (byte)to;
     }
 
     private static int Clamp(int lod) => lod < 0 ? 0 : lod >= BandCount ? BandCount - 1 : lod;

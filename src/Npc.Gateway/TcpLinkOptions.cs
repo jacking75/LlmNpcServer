@@ -92,6 +92,9 @@ public sealed record TcpLinkOptions
     /// </summary>
     public int OutboundBatches { get; init; } = 4;
 
+    /// <summary>수신 대기 이벤트 상한. 포화되면 수신 작업만 멈추고 틱이 소비할 때 재개한다.</summary>
+    public int InboundEvents { get; init; } = 16_384;
+
     /// <summary>
     /// 핸드셰이크 상한. 게임서버가 <see cref="WireHello"/> 를 이 안에 보내지 않으면 실패로 본다.
     /// <b>무한 대기하지 않는다</b> — 그러면 기동이 조용히 멈춘다.

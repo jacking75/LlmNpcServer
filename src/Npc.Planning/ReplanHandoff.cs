@@ -1,5 +1,8 @@
 namespace Npc.Planning;
 
+/// <summary>힙에서 꺼낸 당시의 거주자와 요청 사본을 보존한다.</summary>
+public readonly record struct ReplanTicket(int Npc, float Score, long Generation, ReplanRequestSnapshot Snapshot);
+
 /// <summary>
 /// 틱 루프 ↔ 재계획 워커 사이의 인계 통로. docs/14 §2·§4.
 ///
@@ -91,9 +94,14 @@ public sealed class ReplanHandoff
 
         int moved = 0;
 
-        while (_returns.TryDequeue(out int npc, out float score))
+        while (_returns.TryDequeue(out ReplanTicket ticket))
         {
-            queue.TryEnqueue(npc, score);
+            if (queue.Generation(ticket.Npc) != ticket.Generation) continue;
+            if (queue.TryEnqueue(ticket.Npc, ticket.Score) && ticket.Snapshot.Exists)
+            {
+                queue.Snapshots?.Capture(ticket.Npc, ticket.Snapshot.Flags,
+                    new Contracts.Tick(ticket.Snapshot.QueuedTick), ticket.Score);
+            }
             moved++;
         }
 
@@ -116,7 +124,7 @@ public sealed class ReplanHandoff
         int limit = max > 0 ? max : DefaultPumpPerTick;
         int moved = 0;
 
-        while (moved < limit && queue.Count > 0)
+        for (int attempt = 0; attempt < limit && queue.Count > 0; attempt++)
         {
             if (_pending.IsFull)
             {
@@ -129,10 +137,17 @@ public sealed class ReplanHandoff
                 break;
             }
 
-            if (!_pending.TryEnqueue(npc, score))
+            long generation = queue.QueuedGeneration(npc);
+            if (generation != queue.Generation(npc)) continue;
+            ReplanRequestSnapshot snapshot = queue.Snapshots?.Of(npc) ?? ReplanRequestSnapshot.None;
+            var ticket = new ReplanTicket(npc, score, generation, snapshot);
+            if (!_pending.TryEnqueue(ticket))
             {
-                // 통로가 방금 찼다. 힙으로 되돌린다 — 요청을 잃지 않는다.
                 queue.TryEnqueue(npc, score);
+                if (snapshot.Exists)
+                {
+                    queue.Snapshots?.Capture(npc, snapshot.Flags, new Contracts.Tick(snapshot.QueuedTick), score);
+                }
                 PumpBlocked++;
                 break;
             }
@@ -144,15 +159,26 @@ public sealed class ReplanHandoff
     }
 
     /// <summary><b>워커 전용.</b> 일감 하나를 가져간다. 없으면 false.</summary>
-    public bool TryClaim(out int npc, out float score) => _pending.TryDequeue(out npc, out score);
+    public bool TryClaim(out int npc, out float score)
+    {
+        bool found = TryClaim(out ReplanTicket ticket);
+        npc = found ? ticket.Npc : -1;
+        score = ticket.Score;
+        return found;
+    }
+
+    public bool TryClaim(out ReplanTicket ticket) => _pending.TryDequeue(out ticket);
 
     /// <summary>
     /// <b>워커 전용.</b> 낡아서 처리하지 못한 요청을 돌려놓는다.
     /// 실패하면(통로 포화) 버린다 — 그 NPC 는 다음 인지 스캔이 다시 잡는다.
     /// </summary>
-    public bool TryReturn(int npc, float score)
+    public bool TryReturn(int npc, float score) =>
+        TryReturn(new ReplanTicket(npc, score, 0, ReplanRequestSnapshot.None));
+
+    public bool TryReturn(in ReplanTicket ticket)
     {
-        if (_returns.TryEnqueue(npc, score))
+        if (_returns.TryEnqueue(ticket))
         {
             return true;
         }
@@ -164,11 +190,11 @@ public sealed class ReplanHandoff
     /// <summary>전부 비운다. 테스트가 쓴다.</summary>
     public void Clear()
     {
-        while (_pending.TryDequeue(out _, out _))
+        while (_pending.TryDequeue(out _))
         {
         }
 
-        while (_returns.TryDequeue(out _, out _))
+        while (_returns.TryDequeue(out _))
         {
         }
     }
@@ -193,6 +219,7 @@ public sealed class ReplanHandoff
 
         public Ring(int capacity)
         {
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(capacity, 1 << 30);
             int size = 1;
 
             while (size < capacity)
@@ -205,7 +232,8 @@ public sealed class ReplanHandoff
 
             for (int i = 0; i < size; i++)
             {
-                _cells[i].Sequence = i;
+                // 짝수는 쓰기 가능, 홀수는 읽기 가능이다. 한 칸일 때도 다음 쓰기와 구별한다.
+                _cells[i].Sequence = 2L * i;
             }
         }
 
@@ -223,24 +251,23 @@ public sealed class ReplanHandoff
         /// <summary>대략 꽉 찼는가. <see cref="Count"/> 와 같은 성격이다.</summary>
         public bool IsFull => Count > _mask;
 
-        public bool TryEnqueue(int npc, float score)
+        public bool TryEnqueue(in ReplanTicket ticket)
         {
             long pos = Volatile.Read(ref _enqueuePos);
 
             while (true)
             {
                 ref Cell cell = ref _cells[pos & _mask];
-                long difference = Volatile.Read(ref cell.Sequence) - pos;
+                long difference = Volatile.Read(ref cell.Sequence) - (2 * pos);
 
                 if (difference == 0)
                 {
                     if (Interlocked.CompareExchange(ref _enqueuePos, pos + 1, pos) == pos)
                     {
-                        cell.Npc = npc;
-                        cell.Score = score;
+                        cell.Ticket = ticket;
 
                         // 값 쓰기가 먼저 보이고 그 다음 시퀀스가 보여야 한다.
-                        Volatile.Write(ref cell.Sequence, pos + 1);
+                        Volatile.Write(ref cell.Sequence, (2 * pos) + 1);
                         return true;
                     }
                 }
@@ -258,31 +285,29 @@ public sealed class ReplanHandoff
             }
         }
 
-        public bool TryDequeue(out int npc, out float score)
+        public bool TryDequeue(out ReplanTicket ticket)
         {
             long pos = Volatile.Read(ref _dequeuePos);
 
             while (true)
             {
                 ref Cell cell = ref _cells[pos & _mask];
-                long difference = Volatile.Read(ref cell.Sequence) - (pos + 1);
+                long difference = Volatile.Read(ref cell.Sequence) - ((2 * pos) + 1);
 
                 if (difference == 0)
                 {
                     if (Interlocked.CompareExchange(ref _dequeuePos, pos + 1, pos) == pos)
                     {
-                        npc = cell.Npc;
-                        score = cell.Score;
+                        ticket = cell.Ticket;
 
                         // 이 칸을 한 바퀴 뒤의 쓰기에 넘긴다.
-                        Volatile.Write(ref cell.Sequence, pos + _mask + 1);
+                        Volatile.Write(ref cell.Sequence, 2 * (pos + _mask + 1));
                         return true;
                     }
                 }
                 else if (difference < 0)
                 {
-                    npc = -1;
-                    score = 0;
+                    ticket = default;
                     return false;   // 비었다
                 }
                 else
@@ -299,8 +324,7 @@ public sealed class ReplanHandoff
         private struct Cell
         {
             public long Sequence;
-            public int Npc;
-            public float Score;
+            public ReplanTicket Ticket;
         }
     }
 }

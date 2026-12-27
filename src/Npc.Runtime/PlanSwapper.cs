@@ -1,5 +1,7 @@
+using System.Numerics;
 using System.Threading;
 using Npc.Contracts;
+using Npc.Planning;
 
 namespace Npc.Runtime;
 
@@ -8,7 +10,7 @@ namespace Npc.Runtime;
 ///
 /// 규약:
 /// <list type="number">
-///   <item>재계획 워커가 <c>PendingPlanId[i]</c> 에 새 PlanId 를 <see cref="Volatile.Write(ref int, int)"/> 한다.</item>
+///   <item>재계획 워커가 <c>PendingPlanId[i]</c> 에 새 PlanId 를 원자적으로 게시한다.</item>
 ///   <item>실행기가 <b>스텝 경계에서만</b> 확인하고 스왑한다. StepIndex 는 0 으로 돌아간다.</item>
 ///   <item>인터럽트 시에는 즉시 스왑을 허용한다 — 진행 중 명령은 상관 ID 로 무시된다.</item>
 /// </list>
@@ -21,6 +23,7 @@ namespace Npc.Runtime;
 public sealed class PlanSwapper
 {
     private readonly NpcStore _store;
+    private readonly long[] _pendingBits;
 
     /// <summary>스왑기를 만든다. 기동 시 1회.</summary>
     public PlanSwapper(NpcStore store)
@@ -28,10 +31,15 @@ public sealed class PlanSwapper
         ArgumentNullException.ThrowIfNull(store);
 
         _store = store;
+        _pendingBits = new long[(store.Count + 63) / 64];
     }
 
     /// <summary>워커가 요청한 스왑 수.</summary>
-    public long Requested { get; private set; }
+    public long Requested => Volatile.Read(ref _requested);
+    private long _requested;
+
+    /// <summary>개별 플랜 대여를 소비 시점에 확인한다.</summary>
+    public IndividualPlanPool? Individuals { get; set; }
 
     /// <summary>실제로 적용된 스왑 수.</summary>
     public long Applied { get; private set; }
@@ -43,8 +51,8 @@ public sealed class PlanSwapper
     public long Immediate { get; private set; }
 
     /// <summary>
-    /// 재계획 워커가 새 플랜을 건다. <b>다른 스레드에서 불린다.</b>
-    /// 틱 루프의 상태를 직접 고치지 않고 여기에만 쓴다 (AGENTS.md §7).
+    /// 버킷 전환이나 세계가 채택한 플랜을 건다.
+    /// 거주 세대를 확인해야 하는 개별 워커는 RequestIndividual을 쓴다.
     /// </summary>
     public void Request(int npc, PlanId plan)
     {
@@ -53,9 +61,53 @@ public sealed class PlanSwapper
             return;
         }
 
-        Volatile.Write(ref _store.PendingPlanId[npc], plan.Value);
-        Requested++;
+        int previous = Interlocked.Exchange(ref _store.PendingPlanId[npc], plan.Value);
+        if (previous != plan.Value && previous < 0) Individuals?.Release(previous, npc);
+        MarkPending(npc);
+        Interlocked.Increment(ref _requested);
     }
+
+    /// <summary>거주자 확인과 게시 사이에 다른 요청이 들어오면 새 값을 덮지 않는다.</summary>
+    public bool RequestIndividual(int npc, int planId, long generation)
+    {
+        ref int pending = ref _store.PendingPlanId[npc];
+        int prior = Volatile.Read(ref pending);
+        if (Volatile.Read(ref _store.ResidentGeneration[npc]) != generation
+            || Individuals is not { } pool || !pool.Matches(planId, npc, generation))
+        {
+            Individuals?.Release(planId, npc);
+            return false;
+        }
+
+        int observed = Interlocked.CompareExchange(ref pending, planId, prior);
+        if (observed != prior)
+        {
+            // 틱이 기존 요청을 가져갔으면 빈 칸에만 다시 시도한다. 새 요청은 덮어쓰지 않는다.
+            if (observed != 0 || Volatile.Read(ref _store.ResidentGeneration[npc]) != generation
+                || Interlocked.CompareExchange(ref pending, planId, 0) != 0)
+            {
+                pool.Release(planId, npc);
+                return false;
+            }
+        }
+        else if (prior < 0 && prior != planId)
+        {
+            pool.Release(prior, npc);
+        }
+
+        if (Volatile.Read(ref _store.ResidentGeneration[npc]) != generation)
+        {
+            Interlocked.CompareExchange(ref pending, 0, planId);
+            Individuals?.Release(planId, npc);
+            return false;
+        }
+
+        MarkPending(npc);
+        Interlocked.Increment(ref _requested);
+        return true;
+    }
+
+    private void MarkPending(int npc) => Interlocked.Or(ref _pendingBits[npc >> 6], 1L << (npc & 63));
 
     /// <summary>대기 중인 스왑이 있는가.</summary>
     public bool HasPending(int npc) => Volatile.Read(ref _store.PendingPlanId[npc]) != 0;
@@ -67,6 +119,13 @@ public sealed class PlanSwapper
     public bool TryTake(int npc, out PlanId plan)
     {
         int pending = Interlocked.Exchange(ref _store.PendingPlanId[npc], 0);
+
+        if (pending < 0 && Individuals is { } pool
+            && !pool.Matches(pending, npc, _store.ResidentGeneration[npc]))
+        {
+            pool.Release(pending, npc);
+            pending = 0;
+        }
 
         if (pending == 0)
         {
@@ -90,24 +149,29 @@ public sealed class PlanSwapper
 
         int applied = 0;
 
-        for (int i = 0; i < _store.Count; i++)
+        for (int word = 0; word < _pendingBits.Length; word++)
         {
-            if (Volatile.Read(ref _store.PendingPlanId[i]) == 0)
-            {
-                continue;
-            }
+            if (Volatile.Read(ref _pendingBits[word]) == 0) continue;
 
-            if ((StepStatus)_store.StepStatus[i] == StepStatus.Waiting)
+            // 먼저 가져가야 순회 중 새로 게시된 비트가 다음 틱까지 남는다.
+            ulong bits = (ulong)Interlocked.Exchange(ref _pendingBits[word], 0);
+            while (bits != 0)
             {
-                // 스텝이 진행 중이다. 다음 경계에서 실행기가 가져간다.
-                Deferred++;
-                continue;
-            }
+                int npc = (word << 6) + BitOperations.TrailingZeroCount(bits);
+                bits &= bits - 1;
+                if (!HasPending(npc)) continue;
+                if ((StepStatus)_store.StepStatus[npc] == StepStatus.Waiting)
+                {
+                    MarkPending(npc);
+                    Deferred++;
+                    continue;
+                }
 
-            if (TryTake(i, out PlanId plan))
-            {
-                executor.AssignPlan(i, plan);
-                applied++;
+                if (TryTake(npc, out PlanId plan))
+                {
+                    executor.AssignPlan(npc, plan);
+                    applied++;
+                }
             }
         }
 
@@ -122,7 +186,8 @@ public sealed class PlanSwapper
     {
         ArgumentNullException.ThrowIfNull(executor);
 
-        Volatile.Write(ref _store.PendingPlanId[npc], 0);
+        int previous = Interlocked.Exchange(ref _store.PendingPlanId[npc], 0);
+        if (previous < 0 && previous != plan.Value) Individuals?.Release(previous, npc);
         executor.AssignPlan(npc, plan);
         Immediate++;
     }

@@ -109,7 +109,7 @@ public sealed class IndividualPlanPoolTests
 
         Assert.Equal(1, pool.Evicted);
         Assert.Equal(IndividualPlanPool.Capacity, pool.Live);   // 칸 수는 그대로
-        Assert.Equal(ids[2], fresh);                            // 2번 칸을 뺏었다
+        Assert.Equal(IndividualPlanPool.SlotOf(ids[2]), IndividualPlanPool.SlotOf(fresh));   // 2번 칸을 뺏었다
         Assert.Equal(9_000, pool.OwnerOf(fresh));
 
         // 뺏긴 NPC 는 개별 플랜을 잃는다 — 호출부는 버킷 플랜으로 되돌아간다.
@@ -123,6 +123,24 @@ public sealed class IndividualPlanPoolTests
         // 회전율이 노출된다 (docs/13 §6).
         Assert.Equal(1.0 / IndividualPlanPool.Capacity, pool.TurnoverRate, 9);
         Assert.Equal(IndividualPlanPool.Capacity + 1, pool.Assigned);
+    }
+
+    [Fact]
+    public void ReassigningSameOwner_InvalidatesOldLease()
+    {
+        var pool = new IndividualPlanPool();
+        CompiledPlan original = Plan("original");
+        int old = pool.Assign(original, 0, 1);
+        for (int i = 1; i < IndividualPlanPool.Capacity; i++)
+        {
+            pool.Assign(original, i, 2);
+        }
+
+        int current = pool.Assign(Plan("replacement"), 0, 3);
+        Assert.False(pool.TryGet(old, 0, 4, out _));
+        Assert.False(pool.Release(old, 0));
+        Assert.True(pool.TryPeek(current, 0, out CompiledPlan replacement));
+        Assert.Equal("replacement", replacement.Goal);
     }
 
     /// <summary>회수가 링을 한 바퀴 돌면 회전율이 1 이다. 512 칸을 두 번 채워 확인한다.</summary>

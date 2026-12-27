@@ -35,6 +35,25 @@ public sealed class ReplanQueue
     private readonly int[] _heapPos;     // npc 첨자 → 힙 위치. -1 = 큐에 없음
     private readonly int _capacity;
     private int _count;
+    private int _lowestNpc = -1;
+    private long[]? _generations;
+    private long[]? _queuedGenerations;
+    internal ReplanSnapshots? Snapshots { get; private set; }
+
+    /// <summary>틱이 기동 시 연결한다. 같은 슬롯의 다음 거주자가 기존 점수를 물려받지 않는다.</summary>
+    public void TrackResidents(long[] generations, ReplanSnapshots snapshots)
+    {
+        ArgumentNullException.ThrowIfNull(generations);
+        ArgumentNullException.ThrowIfNull(snapshots);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(generations.Length, _heapPos.Length);
+        _generations = generations;
+        _queuedGenerations = new long[generations.Length];
+        Snapshots = snapshots;
+    }
+
+    internal long Generation(int npc) => (uint)npc < (uint)_heapPos.Length ? _generations?[npc] ?? 0 : -1;
+    internal long QueuedGeneration(int npc) => _queuedGenerations?[npc] ?? 0;
+
     private int _urgentCount;
 
     /// <summary>큐를 만든다. 기동 시 1회. 이후 재할당하지 않는다.</summary>
@@ -106,6 +125,11 @@ public sealed class ReplanQueue
             return false;
         }
 
+        if (_heapPos[npc] >= 0 && Generation(npc) != QueuedGeneration(npc))
+        {
+            RemoveAt(_heapPos[npc]);
+        }
+
         if (_heapPos[npc] >= 0)
         {
             // 이미 대기 중이다. 더 급한 요청이면 점수만 올린다.
@@ -135,6 +159,12 @@ public sealed class ReplanQueue
 
             RemoveAt(lowest);
             Evicted++;
+        }
+
+        if (_queuedGenerations is not null)
+        {
+            _queuedGenerations[npc] = Generation(npc);
+            Snapshots!.Clear(npc);
         }
 
         Insert(npc, score);
@@ -167,6 +197,12 @@ public sealed class ReplanQueue
         score = _score[npc];
         RemoveAt(0);
         return true;
+    }
+
+    public void RemoveResident(int npc)
+    {
+        if (Contains(npc)) RemoveAt(_heapPos[npc]);
+        Snapshots?.Clear(npc);
     }
 
     /// <summary>이 NPC 가 대기 중인가.</summary>
@@ -218,6 +254,7 @@ public sealed class ReplanQueue
     {
         Array.Fill(_heapPos, -1);
         _count = 0;
+        _lowestNpc = -1;
         _urgentCount = 0;
     }
 
@@ -235,6 +272,7 @@ public sealed class ReplanQueue
     private void Insert(int npc, float score)
     {
         _score[npc] = score;
+        _lowestNpc = -1;
         _heap[_count] = npc;
         _heapPos[npc] = _count;
         _count++;
@@ -261,6 +299,7 @@ public sealed class ReplanQueue
             _urgentCount += IsUrgent(score) ? 1 : -1;
         }
 
+        if (npc == _lowestNpc || score < previous) _lowestNpc = -1;
         _score[npc] = score;
         int slot = _heapPos[npc];
 
@@ -277,6 +316,7 @@ public sealed class ReplanQueue
     /// <summary>힙에서 한 칸을 뺀다. 마지막 원소를 그 자리에 넣고 양방향으로 다시 앉힌다.</summary>
     private void RemoveAt(int slot)
     {
+        _lowestNpc = -1;
         int removed = _heap[slot];
         _heapPos[removed] = -1;
 
@@ -309,6 +349,8 @@ public sealed class ReplanQueue
     /// </summary>
     private int LowestSlot()
     {
+        // 포화 상태에서 연속 거절이 나도 최하위가 바뀌기 전까지 잎을 다시 훑지 않는다.
+        if (_lowestNpc >= 0) return _heapPos[_lowestNpc];
         int first = (_count - 1) / 2;
         int lowest = first;
 
@@ -320,6 +362,7 @@ public sealed class ReplanQueue
             }
         }
 
+        _lowestNpc = _heap[lowest];
         return lowest;
     }
 

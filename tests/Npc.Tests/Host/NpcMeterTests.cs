@@ -20,6 +20,25 @@ public sealed class NpcMeterTests
         };
     }
 
+    [Fact]
+    public async Task ConcurrentReadings_KeepTotalsAndPercentilesConsistent()
+    {
+        await using NpcHost host = NpcHost.Create(Options("--loopback", "--npcs", "500", "--no-llm",
+            "--days", "1", "--time-scale", "600", "--max-speed", "--no-dashboard"), TextWriter.Null);
+        await host.RunAsync(CancellationToken.None);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                MetricsSnapshot m = host.Metrics.Snapshot();
+                Assert.Equal(m.Npc.Total, m.Npc.ByLod.Sum());
+                Assert.Equal(m.Npc.Total, m.Npc.ByStepStatus.Sum());
+                Assert.InRange(m.Tick.P99Ms, m.Tick.P50Ms, m.Tick.MaxMs);
+            }
+        })));
+    }
+
     private static async Task<MetricsSnapshot> RunAsync(params string[] args)
     {
         await using NpcHost host = NpcHost.Create(Options(args), TextWriter.Null);

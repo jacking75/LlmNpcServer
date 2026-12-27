@@ -41,7 +41,9 @@ internal readonly record struct ReplanJob(
     int GlobalNpc = 0,
     int Subject = 0,
     int Request = 0,
-    NpcSnapshot? Situation = null);
+    NpcSnapshot? Situation = null,
+    long Generation = 0,
+    long Serial = 0);
 
 /// <summary>
 /// 워커의 일감 공급원. docs/14 §4.
@@ -59,6 +61,9 @@ internal interface IReplanSource
 
     /// <summary>일감 하나를 꺼낸다. 없으면 false.</summary>
     bool TryTake(Tick now, out ReplanJob job);
+
+    /// <summary>기억 조회나 모델 대기 중 거주자가 바뀌면 후속 작업을 중단한다.</summary>
+    bool IsCurrent(in ReplanJob job) => true;
 
     /// <summary>완성된 플랜을 반영한다. <b>틱 루프 상태를 직접 고치지 않는다</b> (AGENTS.md §2.1).</summary>
     void Apply(in ReplanJob job, CompiledPlan plan, Tick now);
@@ -219,6 +224,20 @@ internal sealed class ReplanWorker : BackgroundService
             return false;
         }
 
+        try
+        {
+            return await ProcessAsync(job, now, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // 취소나 예외가 나도 인출한 요청의 소유권은 돌려준다.
+            _source.Abandon(job, _now());
+            throw;
+        }
+    }
+
+    private async ValueTask<bool> ProcessAsync(ReplanJob job, Tick now, CancellationToken ct)
+    {
         Interlocked.Increment(ref _taken);
         RecordThread();
 
@@ -228,7 +247,9 @@ internal sealed class ReplanWorker : BackgroundService
             Interlocked.Increment(ref _waitSamples);
         }
 
+        if (!_source.IsCurrent(job)) return true;
         PlanRequest request = await BuildRequestAsync(job, ct).ConfigureAwait(false);
+        if (!_source.IsCurrent(job)) return true;
 
         Interlocked.Increment(ref _busy);
 
@@ -247,6 +268,7 @@ internal sealed class ReplanWorker : BackgroundService
 
         Interlocked.Add(ref _latencyTicks, Math.Max(0, applied.Value - now.Value));
 
+        if (!_source.IsCurrent(job)) return true;
         OnResult?.Invoke(job, result, applied);
 
         if (result.Plan is { } plan)
