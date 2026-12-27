@@ -393,7 +393,7 @@ public sealed record HostOptions
 
     /// <summary>
     /// 독립 세계의 규칙 파일(<c>npc.world.sim/1</c>). null 이면 세계가 없고 대역의 규칙 그대로다.
-    /// 형식은 <c>docs/v2/DESIGN.md</c> §10 에 있다.
+    /// 형식은 <c>docs/index.html#manual-design</c> §10 에 있다.
     /// </summary>
     public string? World { get; init; }
 
@@ -402,7 +402,7 @@ public sealed record HostOptions
 
     /// <summary>
     /// 세계를 나눠 맡을 다른 샤드의 주소. 비어 있으면 세계를 나누지 않는다.
-    /// 규칙은 <c>docs/v2/DESIGN.md</c> §10.14 에 있다.
+    /// 규칙은 <c>docs/index.html#manual-design</c> §10.14 에 있다.
     /// </summary>
     public ImmutableArray<ShardAddress> WorldPeers { get; init; } = [];
 

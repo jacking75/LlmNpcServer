@@ -11,7 +11,7 @@ timeout_minutes: 40
 우리 게임서버가 NPC 서버에 붙는지 보고 싶다. `bench-out/10/` 에 최소 게임서버를 만들고,
 NPC 서버와 핸드셰이크한 뒤 명령을 받아 이벤트로 답해 줘.
 
-참고: `samples/ch13_mini_gs/` · `docs/reference_link.html` · `docs/wire/layout_v2.md`.
+참고: `samples/ch13_mini_gs/` · `docs/index.html#reference_link` · `docs/index.html#manual-layout-v2`.
 
 # 채점
 

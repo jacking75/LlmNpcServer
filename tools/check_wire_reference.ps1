@@ -1,6 +1,6 @@
 ﻿# 참조 코덱 확인 (B-03).
 #
-# docs/wire/reference/ 의 파이썬·C++ 코덱과 그것을 쓰는 sdk/ 의 두 SDK 가 골든 바이트 벡터와 맞는지 본다.
+# docs/schema/wire/reference/ 의 파이썬·C++ 코덱과 그것을 쓰는 sdk/ 의 두 SDK 가 골든 바이트 벡터와 맞는지 본다.
 #
 #   .\tools\check_wire_reference.ps1
 #
@@ -11,7 +11,7 @@
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$codec = Join-Path $root 'docs\wire\reference\npc_wire.py'
+$codec = Join-Path $root 'docs\schema\wire\reference\npc_wire.py'
 
 $failed = $false
 $skipped = @()
@@ -69,7 +69,7 @@ else {
     if ($env:OS -eq 'Windows_NT') { $arguments += '-lws2_32' }
 
     & $cxx.Source @arguments
-    if ($LASTEXITCODE -eq 0) { & $exe (Join-Path $root 'docs\wire\vectors_v2') }
+    if ($LASTEXITCODE -eq 0) { & $exe (Join-Path $root 'docs\schema\wire\vectors_v2') }
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'C++ SDK 골든 시험 실패' -ForegroundColor Red
         $failed = $true
@@ -82,7 +82,7 @@ else {
 
 if ($failed) {
     Write-Host ''
-    Write-Host '참조 코덱이 골든 벡터와 어긋난다. docs/wire/layout_v2.md 를 먼저 본다.' -ForegroundColor Red
+    Write-Host '참조 코덱이 골든 벡터와 어긋난다. docs/index.html#manual-layout-v2 를 먼저 본다.' -ForegroundColor Red
     exit 1
 }
 

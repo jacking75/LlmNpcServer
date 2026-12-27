@@ -4,7 +4,7 @@ using Npc.Core;
 
 namespace Npc.WorldSpec.Runs;
 
-/// <summary>결정 한 건. 필드의 뜻은 <c>docs/v2/DESIGN.md</c> §7 의 표다.</summary>
+/// <summary>결정 한 건. 필드의 뜻은 <c>docs/index.html#manual-design</c> §7 의 표다.</summary>
 public sealed record DecisionRow(
     long Id,
     long Parent,

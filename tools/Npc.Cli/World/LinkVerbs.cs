@@ -110,7 +110,7 @@ internal static class LinkVerbs
               게임서버가 읽는다   {BundleFile} (NPC {selected})
               NPC 서버가 읽는다   {SettingsFile}
 
-            1. 게임서버를 띄운다. 배속은 {timeScale} 이다. 시작은 docs/v2/DEVELOPER.md
+            1. 게임서버를 띄운다. 배속은 {timeScale} 이다. 시작은 docs/index.html#manual-developer
             2. npc-server --config "{settingsPath}"
                다른 기계에 두면 --profile service 를 더하고 양쪽에 NPC_LINK_SECRET 을 넣는다
             3. 규약을 지키는지 보려면 2 대신 npc world conformance "{context.Positional[0]}"{(

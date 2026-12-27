@@ -12,7 +12,7 @@ public sealed record ServerLocation(string Path)
 }
 
 /// <summary>
-/// <c>npc-server</c> 실행 파일을 찾는다. 순서는 <c>docs/v2/DESIGN.md</c> §5 가 정한다:
+/// <c>npc-server</c> 실행 파일을 찾는다. 순서는 <c>docs/index.html#manual-design</c> §5 가 정한다:
 /// <c>--server</c> → <c>NPC_SERVER</c> → 배포 zip 의 이웃 폴더 → 저장소 빌드 산출물.
 ///
 /// 앞의 둘은 사람이 콕 집은 것이라 없으면 다음으로 넘어가지 않는다 — 넘어가면 다른 실행 파일이

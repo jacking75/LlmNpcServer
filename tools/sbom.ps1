@@ -50,4 +50,4 @@ Write-Host "=== 취약점 ===" -ForegroundColor Cyan
 
 Write-Host ''
 Write-Host "$target 에 SBOM 을 썼다." -ForegroundColor Green
-Write-Host '이미지 스캔과 시크릿 스캔은 도구를 고르지 않았다 — docs/security/threat_model.md §5.' -ForegroundColor DarkGray
+Write-Host '이미지 스캔과 시크릿 스캔은 도구를 고르지 않았다 — docs/index.html#manual-threat-model §5.' -ForegroundColor DarkGray

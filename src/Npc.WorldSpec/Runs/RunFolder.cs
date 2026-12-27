@@ -5,7 +5,7 @@ using Npc.WorldSpec.Diagnostics;
 
 namespace Npc.WorldSpec.Runs;
 
-/// <summary>회차 폴더의 파일 이름. <c>docs/v2/DESIGN.md</c> §4.</summary>
+/// <summary>회차 폴더의 파일 이름. <c>docs/index.html#manual-design</c> §4.</summary>
 public static class RunFiles
 {
     /// <summary>회차 조건과 결과 해시.</summary>

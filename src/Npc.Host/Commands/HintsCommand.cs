@@ -5,7 +5,7 @@ using Npc.MasterData.Validation;
 namespace Npc.Host.Commands;
 
 /// <summary>
-/// <c>Npc.Host hints --out docs/llm/VALIDATION.md</c> (E-04 · E-01).
+/// <c>Npc.Host hints --out hints.md</c> (E-04 · E-01).
 ///
 /// <b>문서는 생성물이다.</b> 검증 코드와 힌트를 손으로 두 벌 관리하면 반드시 어긋나고,
 /// 어긋난 문서는 없는 것보다 나쁘다 — LLM 이 그것을 근거로 삼는다.

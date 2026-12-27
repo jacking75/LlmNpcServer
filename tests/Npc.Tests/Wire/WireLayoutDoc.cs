@@ -24,7 +24,7 @@ namespace Npc.Tests.Wire;
 internal static class WireLayoutDoc
 {
     /// <summary>발행 경로. 저장소 루트 기준이다.</summary>
-    public const string Path = "docs/wire/layout_v2.md";
+    public const string Path = "docs/index.html#manual-layout-v2";
 
     /// <summary>
     /// 표에 싣는 타입. <b>다른 언어 구현이 바이트를 해석해야 하는 것 전부</b>다.
@@ -170,12 +170,12 @@ internal static class WireLayoutDoc
 
             > **생성물이다. 손으로 고치지 않는다.**
             > `dotnet test --filter FullyQualifiedName~LayoutDocTests` 가 코드에서 다시 뽑아
-            > 이 파일과 대조한다. 어긋나면 테스트가 깨지고, 그때 새로 쓴 것이 여기 남는다.
+            > 통합 안내서와 대조한다. 차이가 있으면 `artifacts/docs/`에 새 표를 남긴다.
 
             이 문서는 **다른 언어로 게임서버를 구현할 때** 읽는 것이다. C# DTO 의 선언 순서를
             추측하지 않아도 되도록 필드별 오프셋·크기·부호·엔디언을 그대로 적는다.
 
-            참조 코덱은 `docs/wire/reference/` 에, 골든 바이트 벡터는 `docs/wire/vectors_v2/` 에 있다.
+            참조 코덱은 `docs/schema/wire/reference/` 에, 골든 바이트 벡터는 `docs/schema/wire/vectors_v2/` 에 있다.
 
             ## 공통 규칙
 
@@ -242,7 +242,7 @@ internal static class WireLayoutDoc
     // ---------------------------------------------------------------- 골든 벡터
 
     /// <summary>골든 벡터 폴더. 저장소 루트 기준이다.</summary>
-    public const string VectorDirectory = "docs/wire/vectors_v2";
+    public const string VectorDirectory = "docs/schema/wire/vectors_v2";
 
     /// <summary>벡터 하나 — 이름 · 바이트 · 사람이 읽는 뜻.</summary>
     /// <param name="Name">파일 이름(확장자 없이).</param>

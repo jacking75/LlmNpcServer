@@ -13,18 +13,18 @@ public sealed partial class SecurityDocsTests
 {
     public static TheoryData<string> Documents =>
     [
-        "docs/legal/dotllm.md",
-        "docs/legal/models.md",
-        "docs/security/threat_model.md",
-        "docs/security/privacy.md",
-        "docs/security/secrets.md",
+        "manual-dotllm",
+        "manual-models",
+        "manual-threat-model",
+        "manual-privacy",
+        "manual-secrets",
     ];
 
     [Theory]
     [MemberData(nameof(Documents))]
     public void Document_Exists(string relative)
     {
-        Assert.True(File.Exists(TestPaths.At(relative.Split('/'))), $"{relative} 이 없다");
+        Assert.NotEmpty(TestPaths.Document(relative));
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public sealed partial class SecurityDocsTests
     [MemberData(nameof(Documents))]
     public void Document_KeepsThePendingMarks(string relative)
     {
-        string text = File.ReadAllText(TestPaths.At(relative.Split('/')));
+        string text = TestPaths.Document(relative);
 
         Assert.True(
             text.Contains("미실시", StringComparison.Ordinal)
@@ -50,7 +50,7 @@ public sealed partial class SecurityDocsTests
     [Fact]
     public void ThreatModel_HasEverySection()
     {
-        string text = File.ReadAllText(TestPaths.At("docs", "security", "threat_model.md"));
+        string text = TestPaths.Document("manual-threat-model");
 
         foreach (string section in new[] { "자산", "신뢰 경계", "위협", "실측", "잔여 위험" })
         {
@@ -68,7 +68,7 @@ public sealed partial class SecurityDocsTests
     [Fact]
     public void ThreatModel_ClaimedMitigationsExist()
     {
-        string text = File.ReadAllText(TestPaths.At("docs", "security", "threat_model.md"));
+        string text = TestPaths.Document("manual-threat-model");
 
         // 각 대응의 근거 파일. 하나라도 없으면 문서가 없는 것을 있다고 말한다.
         foreach ((string claim, string[] path) in new (string, string[])[]
@@ -94,7 +94,7 @@ public sealed partial class SecurityDocsTests
     [Fact]
     public void Secrets_ListsEveryEnvironmentVariableTheCodeReads()
     {
-        string text = File.ReadAllText(TestPaths.At("docs", "security", "secrets.md"));
+        string text = TestPaths.Document("manual-secrets");
 
         foreach (string name in new[] { "NPC_LINK_SECRET", "NPC_LINK_CERT_PASSWORD", "NPC_ADMIN_TOKEN" })
         {
@@ -136,7 +136,7 @@ public sealed partial class SecurityDocsTests
     [Fact]
     public void Privacy_ListsRealStorageLocations()
     {
-        string text = File.ReadAllText(TestPaths.At("docs", "security", "privacy.md"));
+        string text = TestPaths.Document("manual-privacy");
         string ignore = File.ReadAllText(TestPaths.At(".gitignore"));
 
         foreach (string folder in new[] { "logs/", "replays/", "state/" })

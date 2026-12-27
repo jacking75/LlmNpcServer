@@ -53,12 +53,7 @@ public sealed partial class DiagnosticCatalogTests
     [Fact]
     public void GeneratedDocument_IsUpToDate()
     {
-        string path = TestPaths.At(DiagnosticCatalog.DocumentPath.Split('/'));
-
-        Assert.True(
-            File.Exists(path) && File.ReadAllText(path).ReplaceLineEndings("\n") == DiagnosticCatalog.RenderDocument(),
-            $"{DiagnosticCatalog.DocumentPath} 가 낡았다. "
-            + $"dotnet run --project tools/Npc.Cli -- world codes --out {DiagnosticCatalog.DocumentPath}");
+        TestPaths.VerifyDocument("manual-diagnostics", DiagnosticCatalog.RenderDocument());
     }
 
     /// <summary>

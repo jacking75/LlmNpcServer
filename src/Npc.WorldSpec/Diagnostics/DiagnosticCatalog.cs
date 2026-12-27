@@ -14,12 +14,12 @@ public sealed record DiagnosticEntry(string Code, string Title, string Hint, Imm
 /// 세계 선언 진단의 사전. <c>FixHints</c>(v1 의 V 코드)와 같은 일을 하고, 관련 V 코드로 이어진다.
 ///
 /// 코드에 여기 없는 번호를 쓰면 그 자리에서 던지고, 여기 있는데 아무도 쓰지 않는 번호는
-/// <c>DiagnosticCatalogTests</c> 가 잡는다. <c>docs/v2/DIAGNOSTICS.md</c> 는 이 표에서 만든다.
+/// <c>DiagnosticCatalogTests</c> 가 잡는다. <c>docs/index.html#manual-diagnostics</c> 는 이 표에서 만든다.
 /// </summary>
 public static class DiagnosticCatalog
 {
     /// <summary>생성 문서의 경로.</summary>
-    public const string DocumentPath = "docs/v2/DIAGNOSTICS.md";
+    public const string DocumentPath = "docs/index.html#manual-diagnostics";
 
     private static readonly (string Prefix, string Title)[] s_sections =
     [
@@ -48,12 +48,11 @@ public static class DiagnosticCatalog
         var sb = new StringBuilder(8 * 1024);
 
         sb.Append("# 세계 선언 진단 사전\n\n");
-        sb.Append("> **이 파일은 생성물이다.** 손으로 고치지 않는다 — `npc world codes --out ")
-          .Append(DocumentPath).Append("` 가 다시 만든다.\n");
+        sb.Append("> **자동 생성한 사전입니다.** `npc world codes --out codes.md`로 별도 파일을 만들 수 있습니다.\n");
         sb.Append("> 원천은 `src/Npc.WorldSpec/Diagnostics/DiagnosticCatalog.cs` 다.\n\n");
         sb.Append("`npc world` 명령이 내는 `code` 로 여기를 찾아 **무엇을 하면 되는지**를 읽는다. ")
           .Append("같은 힌트가 `--json` 의 `diagnostics[].hint` 에 실린다.\n");
-        sb.Append("`related` 의 `V…` 코드는 `docs/llm/VALIDATION.md` 의 마스터데이터 검증 코드다.\n\n");
+        sb.Append("`related` 의 `V…` 코드는 `docs/index.html#manual-validation` 의 마스터데이터 검증 코드다.\n\n");
 
         foreach ((string prefix, string title) in s_sections)
         {
@@ -166,7 +165,7 @@ public static class DiagnosticCatalog
         Add("W207",
             "행동의 인자가 맞지 않는다",
             "인자의 이름과 값을 고친다. 받는 인자는 행동마다 다르다.",
-            "docs/reference_masterdata.html");
+            "docs/index.html#reference_masterdata");
 
         // ── W3xx v1 의 선 ──────────────────────────────────────
         Add("W302",
@@ -260,15 +259,15 @@ public static class DiagnosticCatalog
         Add("W150",
             "시나리오의 줄을 읽지 못했다",
             "가리킨 줄을 고친다. 줄은 event · sim · world · expect · expect_not · control · time_scale 중 하나이고, "
-            + "메모는 이름을 `_` 로 시작하는 필드에 적는다. 형식은 `docs/v2/DESIGN.md` §11 에 있다.",
-            "docs/v2/DESIGN.md");
+            + "메모는 이름을 `_` 로 시작하는 필드에 적는다. 형식은 `docs/index.html#manual-design` §11 에 있다.",
+            "docs/index.html#manual-design");
 
         // ── W6xx 실행 · 산출물 ─────────────────────────────────
         Add("W601",
             "NPC 서버 실행 파일을 찾지 못했다",
             "`--server <경로>` 나 환경변수 `NPC_SERVER` 로 `npc-server` 실행 파일을 가리킨다. "
             + "배포 zip 이면 `bin/cli` 와 `bin/host` 를 같은 폴더 아래에 둔다. 저장소라면 `dotnet build -c Release` 를 먼저 한다.",
-            "docs/v2/DESIGN.md");
+            "docs/index.html#manual-design");
 
         Add("W602",
             "파일이나 폴더를 읽고 쓰지 못했다",
@@ -289,8 +288,8 @@ public static class DiagnosticCatalog
         Add("W606",
             "들여온 v1 마스터데이터를 쓸 수 없다",
             "`world.json` 이 아니라 그 폴더의 파일을 고친다. `npc validate --masterdata <폴더>` 가 같은 검사를 하고, "
-            + "규칙마다 고치는 법은 `docs/llm/VALIDATION.md` 에 있다.",
-            "docs/llm/VALIDATION.md");
+            + "규칙마다 고치는 법은 `docs/index.html#manual-validation` 에 있다.",
+            "docs/index.html#manual-validation");
 
         Add("W607",
             "들여온 v1 세계에는 없는 명령이다",
@@ -342,34 +341,34 @@ public static class DiagnosticCatalog
         Add("W660",
             "연동할 NPC 를 고르지 못했다",
             "`--zone` 의 존 이름과 `--shard` 의 번호가 세계에 있는지 본다. NPC 서버를 띄울 때도 같은 값을 준다.",
-            "docs/reference_link.html");
+            "docs/index.html#reference_link");
 
         Add("W661",
             "게임서버에 붙지 못했다",
             "게임서버가 떠 있는지, 포트가 맞는지 본다. 떠 있는데 거절되면 번들이 낡았거나 `--npcs` · `--time-scale` · 비밀"
             + "(`NPC_LINK_SECRET`)이 다른 것이다. `npc world export-link` 로 번들을 다시 뽑는다.",
-            "docs/reference_link.html");
+            "docs/index.html#reference_link");
 
         Add("W662",
             "게임서버가 연동 규약을 어겼다",
-            "메시지의 위반을 게임서버에서 고친다. SDK(`docs/v2/DEVELOPER.md`)를 쓰면 핸드셰이크·시퀀스·근접 거리는 SDK 가 지킨다.",
-            "docs/reference_link.html");
+            "메시지의 위반을 게임서버에서 고친다. SDK(`docs/index.html#manual-developer`)를 쓰면 핸드셰이크·시퀀스·근접 거리는 SDK 가 지킨다.",
+            "docs/index.html#reference_link");
 
         Add("W670",
             "묶을 수 없는 세계다",
             "v1 을 가리키기만 하는 세계면 `npc world import-v1` 을 `--reference` 없이 다시 해서 파일을 안으로 들인다. "
             + "`extra/` 에 둔 큰 파일은 따로 옮긴다.",
-            "docs/v2/DESIGN.md");
+            "docs/index.html#manual-design");
 
         Add("W671",
             "세계 묶음이 온전하지 않다",
             "옮기다 깨졌거나 누가 고친 것이다. 원래 세계에서 `npc world pack` 으로 다시 만든다. 손으로 고친 묶음은 열리지 않는다.",
-            "docs/v2/DESIGN.md");
+            "docs/index.html#manual-design");
 
         Add("W672",
             "더 새로운 버전이 만든 세계 묶음이다",
             "묶음을 만든 것과 같거나 새로운 버전의 `npc` 로 연다.",
-            "docs/v2/DESIGN.md");
+            "docs/index.html#manual-design");
 
         // ── W9xx 컴파일러 결함 ─────────────────────────────────
         Add("W900",

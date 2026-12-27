@@ -21,7 +21,7 @@ public readonly record struct FixHint(string Code, string Hint, ImmutableArray<s
 /// </para>
 ///
 /// <para>
-/// <c>docs/llm/VALIDATION.md</c> 는 이 사전에서 생성한다 (E-01). 문서를 손으로 쓰면 어긋난다.
+/// <c>docs/index.html#manual-validation</c> 는 이 사전에서 생성한다 (E-01). 문서를 손으로 쓰면 어긋난다.
 /// </para>
 /// </summary>
 public static class FixHints
@@ -54,90 +54,90 @@ public static class FixHints
         Add(builder, "V0",
             "필수 파일이 없다. masterdata/ 에 그 파일을 만든다 — 작업 순서는 "
             + "world_flags → items → actions → zones → pois → archetypes → context_buckets 다.",
-            "docs/reference_masterdata.html");
+            "docs/index.html#reference_masterdata");
 
         Add(builder, "V1",
             "JSON 스키마가 틀렸다. docs/schema/ 의 해당 스키마를 에디터에 물려 필드 이름·타입을 맞춘다.",
-            "docs/reference_masterdata.html#v1");
+            "docs/index.html#reference_masterdata-validate");
 
         Add(builder, "V2",
             "참조가 깨졌다. 가리키는 id 가 그 파일에 실제로 있는지 확인한다 — "
             + "오타이거나, 참조 대상을 아직 추가하지 않았다.",
-            "docs/reference_masterdata.html#v2");
+            "docs/index.html#reference_masterdata-validate");
 
         Add(builder, "V3",
             "code 나 bit 가 겹치거나 비었다. 번호를 재배치하지 말고 **뒤에만** 추가한다 — "
             + "프리베이크된 플랜이 통째로 깨진다. 다음 번호는 `npc next-code <파일>` 이 알려 준다.",
-            "docs/reference_masterdata.html#v3", "AGENTS.md#24");
+            "docs/index.html#reference_masterdata-validate", "AGENTS.md#24");
 
         Add(builder, "V4",
             "액션 파라미터가 카탈로그와 다르다. actions.json 의 params 정의와 이름·타입·필수 여부를 맞춘다.",
-            "docs/reference_masterdata.html#v4");
+            "docs/index.html#reference_masterdata-validate");
 
         Add(builder, "V5",
             "population_weight 합이 1.0 이 아니다. 한 아키타입에서 떼어 새 아키타입에 준다 — "
             + "`npc scaffold archetype <id> --from <id> --weight W` 가 재배분 3안을 제안한다.",
-            "docs/reference_masterdata.html#v5", "docs/llm/RECIPES/add-archetype.md");
+            "docs/index.html#reference_masterdata-validate", "docs/index.html#recipe-add-archetype");
 
         Add(builder, "V6",
             "context_buckets 의 total_keys 가 실제 차원의 곱과 다르다. "
             + "아키타입 수 × 시간대 × 지역상태 × 기후로 다시 센다.",
-            "docs/reference_masterdata.html#v6");
+            "docs/index.html#reference_masterdata-validate");
 
         Add(builder, "V7",
             "아키타입에 폴백 플랜이 없다. fallback_plans.json 에 그 아키타입의 항목을 추가한다 — "
             + "폴백이 없으면 LLM 이 전면 차단됐을 때 그 아키타입만 멈춘다.",
-            "docs/reference_masterdata.html#v7", "docs/llm/RECIPES/write-fallback-plan.md");
+            "docs/index.html#reference_masterdata-validate", "docs/index.html#recipe-write-fallback-plan");
 
         Add(builder, "V8",
             "인터럽트 규칙이 잘못됐다. when/then 의 액션·플래그가 실재하는지 보고, "
             + "cooldown_s 를 넣지 않았는지 확인한다 — 그것은 결정론을 깬다.",
-            "docs/reference_masterdata.html#v8", "docs/llm/RECIPES/add-interrupt.md");
+            "docs/index.html#reference_masterdata-validate", "docs/index.html#recipe-add-interrupt");
 
         Add(builder, "V9",
             "존 그래프가 끊겼다. zones.json 의 adjacent 로 모든 존이 서로 도달 가능해야 한다.",
-            "docs/reference_masterdata.html#v9");
+            "docs/index.html#reference_masterdata-validate");
 
         Add(builder, "V10",
             "POI 정원이 인구보다 적다. 그 종류의 POI 를 늘리거나 capacity 를 올린다 — "
             + "정원이 모자라면 그 아키타입 일부가 일터를 못 얻는다.",
-            "docs/reference_masterdata.html#v10", "docs/llm/RECIPES/add-item-poi.md");
+            "docs/index.html#reference_masterdata-validate", "docs/index.html#recipe-add-item-poi");
 
         Add(builder, "V11",
             "프롬프트 프리픽스가 토큰 하한(4,096)에 못 미친다. 카탈로그를 줄이지 않는다 — "
             + "그 하한은 제공사 프롬프트 캐시의 최소 임계다.",
-            "docs/reference_masterdata.html#v11", "AGENTS.md#25");
+            "docs/index.html#reference_masterdata-validate", "AGENTS.md#25");
 
         Add(builder, "V12",
             "duty_hours 없이 Guard·Patrol 을 허용했다. duty_hours 를 주거나 그 액션을 뺀다 — "
             + "OnDuty 를 세우는 것은 duty_hours 뿐이라, 없으면 인지 스캔이 매 틱 이탈로 읽어 "
             + "재계획 큐가 포화한다.",
-            "AGENTS.md#7", "docs/reference_masterdata.html#v12", "docs/llm/RECIPES/add-archetype.md");
+            "AGENTS.md#7", "docs/index.html#reference_masterdata-validate", "docs/index.html#recipe-add-archetype");
 
         Add(builder, "V13",
             "npc_instances.json 의 참조·정원·순찰로가 어긋났다. 손편집은 npc_overrides.json 에 하고 "
             + "`npc regen` 으로 생성물을 다시 만든다.",
-            "docs/reference_masterdata.html#v13", "docs/llm/RECIPES/add-archetype.md");
+            "docs/index.html#reference_masterdata-validate", "docs/index.html#recipe-add-archetype");
 
         Add(builder, "V14",
             "대사 심볼이 dialogue_lines.json 에 없다. 그 파일에 code 를 **뒤에** 추가한다 — "
             + "번호를 재배치하면 기존 DialogueId 가 전부 밀린다.",
-            "docs/reference_masterdata.html#v14");
+            "docs/index.html#reference_masterdata-validate");
 
         Add(builder, "V15",
             "샤드 정의가 잘못됐다. deploy/shards.json 의 존 집합이 겹치지 않고 "
             + "각 샤드 안에서 존 그래프가 연결돼 있어야 한다.",
-            "docs/reference_masterdata.html#v15");
+            "docs/index.html#reference_masterdata-validate");
 
         // ── 플랜 검증 1단: 스키마 ──────────────────────────────
         Add(builder, "V1.PARSE",
             "JSON 이 깨졌다. 모델이 코드 펜스나 설명을 같이 냈을 가능성이 높다 — "
             + "출력에서 JSON 객체만 남긴다.",
-            "docs/reference_masterdata.html#plan-schema");
+            "docs/book/ch04.html#doc");
 
         Add(builder, "V1.SCHEMA",
             "플랜 스키마가 틀렸다. 필수 필드는 schema·goal·steps 이고 steps 는 3~10개다.",
-            "docs/reference_masterdata.html#plan-schema");
+            "docs/book/ch04.html#doc");
 
         Add(builder, "V1.EXTRA_FIELD",
             "스키마에 없는 필드가 있다. 런타임이 읽지 않는 필드를 넣으면 조용히 무시되므로 "
@@ -149,12 +149,12 @@ public static class FixHints
         // ── 2단: 어휘 ──────────────────────────────────────────
         Add(builder, "V2.UNKNOWN_ACTION",
             "카탈로그에 없는 액션이다. 프롬프트의 ACTIONS 표에 있는 이름만 쓴다.",
-            "docs/reference_masterdata.html#actions");
+            "docs/index.html#reference_masterdata-actions");
 
         Add(builder, "V2.ACTION_NOT_ALLOWED",
             "이 아키타입에 허용되지 않은 액션이다. 서픽스의 allowed_actions 안에서만 고른다 — "
             + "이것이 가장 흔한 실패였다.",
-            "docs/reference_metrics.html#08");
+            "docs/index.html#reference_metrics-quality");
 
         Add(builder, "V2.UNKNOWN_POI",
             "모르는 POI 심볼이다. $home·$workplace·$market·$tavern 같은 심볼이나 "
@@ -163,36 +163,36 @@ public static class FixHints
         Add(builder, "V2.UNKNOWN_ARG",
             "액션이 모르는 인자다. actions.json 의 그 액션 params 에 있는 이름만 쓴다 — "
             + "강제 디코딩은 문법을 지키면서 인자를 지어내므로 여기서 걸린다.",
-            "docs/reference_masterdata.html#act", "docs/llm/RECIPES/add-action.md");
+            "docs/index.html#reference_masterdata-actions", "docs/index.html#recipe-add-action");
 
         Add(builder, "V2.MISSING_REQUIRED_ARG",
             "required 인자가 빠졌다. actions.json 의 params 에서 required:true 인 것을 채운다.",
-            "docs/reference_masterdata.html#act");
+            "docs/index.html#reference_masterdata-actions");
 
         Add(builder, "V2.TYPE_MISMATCH",
             "인자 타입이 다르다. params 의 type(poi_ref·item_ref·npc_ref·zone_ref·enum·int·route)에 맞춘다.",
-            "docs/reference_masterdata.html#act");
+            "docs/index.html#reference_masterdata-actions");
 
         Add(builder, "V2.RANGE",
             "정수 인자가 범위 밖이다. params 의 min·max 안으로 넣는다 — "
             + "범위는 게임서버가 감당할 수 있는 값에서 왔다.",
-            "docs/reference_masterdata.html#act");
+            "docs/index.html#reference_masterdata-actions");
 
         Add(builder, "V2.UNKNOWN_ITEM",
             "items.json 에 없는 아이템이다. `npc explain item <id>` 로 실재를 확인하거나 "
             + "먼저 아이템을 추가한다.",
-            "docs/reference_masterdata.html#item", "docs/llm/RECIPES/add-item-poi.md");
+            "docs/index.html#reference_masterdata-items", "docs/index.html#recipe-add-item-poi");
 
         Add(builder, "V2.UNKNOWN_RECIPE",
             "items.json 의 recipes 에 없는 레시피다. 레시피 id 는 산출 아이템 id 와 같다.",
-            "docs/reference_masterdata.html#item", "docs/llm/RECIPES/add-item-poi.md");
+            "docs/index.html#reference_masterdata-items", "docs/index.html#recipe-add-item-poi");
 
         // ── 3단: 정합성 ────────────────────────────────────────
         Add(builder, "V3.PRECONDITION_UNMET",
             "그 스텝의 requires 플래그가 서 있지 않다. **앞에 MoveTo 를 넣는다** — "
             + "AtHome 은 MoveTo $home, AtWorkplace 는 MoveTo $workplace 가 세운다. "
             + "이것이 전체 실패의 절반 가까이를 차지한다.",
-            "docs/reference_metrics.html#08", "masterdata/prompt/system_rules.md");
+            "docs/index.html#reference_metrics-quality", "masterdata/prompt/system_rules.md");
 
         Add(builder, "V3.FORBIDDEN_FLAG",
             "그 스텝의 forbids 플래그가 서 있다. 앞 스텝이 세운 플래그를 지우는 액션을 먼저 넣는다.");
@@ -233,34 +233,34 @@ public static class FixHints
         Add(builder, "ProtocolVersion",
             "와이어 프로토콜 교집합이 없다. 양쪽 중 오래된 쪽을 올린다 — "
             + "v1 게임서버는 v2 NPC 서버와 붙는다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         Add(builder, "ContractMismatch",
             "계약 주 버전이 다르다. 이쪽은 한쪽만 배포할 수 없다 — 양쪽을 같이 올린다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         Add(builder, "MasterDataMismatch",
             "구조 해시가 다르다. id·code·bit·POI 좌표 중 하나가 어긋났다 — "
             + "양쪽에 같은 masterdata 를 배포한다. 내용만 다른 것은 경고로 수락된다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         Add(builder, "RosterMismatch",
             "로스터 해시가 다르다. --zone 필터나 --npcs 가 양쪽에서 같은지 본다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         Add(builder, "TimeScaleMismatch",
             "배속이 다르다. --time-scale 을 양쪽에서 같게 준다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         Add(builder, "AuthFailed",
             "링크 인증에 실패했다. NPC_LINK_SECRET 이 양쪽에서 같은지, "
             + "게임서버가 Auth 기능 비트를 켰는지 본다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         Add(builder, "ShardMismatch",
             "샤드가 다르다. --shard 를 양쪽에서 같게 주고, deploy/shards.json 이 같은 파일인지 본다. "
             + "존 마스크까지 완전 일치여야 한다 — 겹치면 같은 NPC 를 두 프로세스가 움직인다.",
-            "docs/reference_link.html#handshake");
+            "docs/index.html#reference_link-hand");
 
         return builder.ToImmutable();
     }

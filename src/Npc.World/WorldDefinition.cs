@@ -69,7 +69,7 @@ public sealed record FidelityDef(
     ImmutableArray<ZoneId> Focus, int LocalHops, int RemoteHops, long RemoteStepTicks, long AggregateStepTicks);
 
 /// <summary>
-/// <c>npc.world.sim/1</c> — 독립 세계의 규칙. 전문은 <c>docs/v2/DESIGN.md</c> §10.
+/// <c>npc.world.sim/1</c> — 독립 세계의 규칙. 전문은 <c>docs/index.html#manual-design</c> §10.
 ///
 /// 이름은 읽을 때 전부 첨자로 풀린다. 재화 첨자 0 은 언제나 통화이고 나머지는 아이템 code 오름차순이다.
 /// </summary>

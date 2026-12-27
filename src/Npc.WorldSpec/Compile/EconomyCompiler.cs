@@ -7,7 +7,7 @@ using Npc.WorldSpec.Spec;
 namespace Npc.WorldSpec.Compile;
 
 /// <summary>
-/// 경제 선언 → 독립 세계의 규칙 <c>world.sim.json</c> (<c>npc.world.sim/1</c>, <c>docs/v2/DESIGN.md</c> §10.2).
+/// 경제 선언 → 독립 세계의 규칙 <c>world.sim.json</c> (<c>npc.world.sim/1</c>, <c>docs/index.html#manual-design</c> §10.2).
 ///
 /// <b>빠진 규칙을 지어내지 않는다.</b> 처음 재고와 돈, 들어오는 길, 값이 없으면 어디에 무엇을 적을지 말하고 멈춘다.
 /// 채워 넣은 경제는 며칠 뒤에 조용히 마르고, 그때는 무엇이 빠졌는지 알 수 없다.

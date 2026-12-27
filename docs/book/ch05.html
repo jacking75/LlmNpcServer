@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>5장 · 틱 루프와 SoA 저장소 — LLM NPC 서버 안내서</title>
+<title>5장 · 틱 루프와 멀티스레드 구조 — LLM NPC 서버 안내서</title>
 <link rel="stylesheet" href="book.css">
 </head>
 <body>
@@ -13,18 +13,24 @@
 
 <div class="chapterhead">
   <p class="kicker">3부 · 결정론 런타임 L0</p>
-  <h1>5장 — 틱 루프와 SoA 저장소</h1>
+  <h1>5장 — 틱 루프와 멀티스레드 구조</h1>
   <p class="lede">
-    여기가 심장부다. 10Hz로 돌고, 한 틱에 5,000마리를 전부 훑고, 예산은 20 ms이며,
-    <b>힙 할당이 0바이트</b>다. 이 장은 그 루프의 여섯 단계를 하나씩 열어 보고,
-    <code>class Npc</code>를 5,000개 만들지 않는 이유를 메모리 그림으로 확인한다.
+    한 틱의 상태를 확정하는 주체는 하나다. 명령 계산은 여러 스레드가 나눌 수 있고,
+    LLM은 다음 틱이 시작된 뒤에도 플랜을 만들 수 있다. <a href="#threads">세 작업이 만나는 지점</a>을 살펴보고
+    SoA 배열을 쓰는 이유와 결정론을 지키는 방법을 확인한다.
   </p>
   <div class="chips">
-    <span class="chip a">원문 · docs/11 §3·§5</span>
+    <span class="chip a">명령 계산 · 1~8개</span>
     <span class="chip">실측 p99 0.801 ms</span>
     <span class="chip">틱당 할당 0 B</span>
   </div>
 </div>
+
+<nav class="deep-links" aria-label="심화 읽기"><b>심화 읽기</b>
+  <a href="#partition">존 두 곳의 명령을 손으로 분배해 보기</a>
+  <a href="#slot-life">슬롯이 같아도 같은 주민일까</a>
+  <a href="#worker-races">같은 주민에게 서로 다른 두 응답이 오면</a>
+</nav>
 
 <h2 id="budget">1. 예산 — 100 ms 중 20 ms만 쓴다</h2>
 
@@ -43,30 +49,31 @@
   20 %로 잡으면 나머지 80 ms가 완충이 된다 — 실측에서 틱 사이 여유는 <b>98.3 ms</b>였다.
 </div>
 
-<h2 id="loop">2. 틱 루프 여섯 단계</h2>
+<h2 id="loop">2. 한 틱의 처리 순서</h2>
 
-<div class="filepath">src/Npc.Runtime/NpcServerLoop.cs</div>
+<div class="filepath">src/Npc.Runtime/NpcServerLoop.cs · 주요 흐름만 발췌</div>
 
 <pre><code><span class="k">public async</span> <span class="t">Task</span> RunAsync(<span class="t">CancellationToken</span> ct)
 {
+    <span class="k">using var</span> workers = NpcWorkers &gt; 1 ? <span class="k">new</span> StepWorkers(<span class="k">this</span>, _executor, NpcWorkers) : <span class="k">null</span>;
     <span class="k">while</span> (<span class="k">await</span> _link.Events.WaitToReadAsync(ct))       <span class="c">// ① await — 이벤트 대기</span>
     {
         <span class="k">int</span> drained = DrainEvents();                      <span class="c">// 이벤트 배수 (멱등, N7)</span>
 
         <span class="k">while</span> (_clock.TryAdvance(<span class="k">out</span> <span class="t">Tick</span> tick))            <span class="c">// TickSync 를 받은 만큼만 진행</span>
         {
-            RunTick(tick, drained);
+            RunTick(tick, drained, workers);
             drained = <span class="n">0</span>;
 
             <span class="k">await</span> _link.FlushAsync(ct);                    <span class="c">// ② await — 유일하게 허용된 것</span>
-            TicksCommitted = tick.Value;
+            Volatile.Write(ref _committed, tick.Value);
         }
 
         <span class="k">await</span> _link.FlushAsync(ct);   <span class="c">// 인터럽트가 틱 밖에서 낸 명령도 내보낸다</span>
     }
 }
 
-<span class="k">public void</span> RunTick(<span class="t">Tick</span> tick, <span class="k">int</span> drained = <span class="n">0</span>)
+<span class="k">private void</span> RunTick(<span class="t">Tick</span> tick, <span class="k">int</span> drained, StepWorkers? workers)
 {
     Observer?.OnTickBegin(tick);
 
@@ -74,11 +81,12 @@
     Handoff?.DrainReturns(_replanQueue);      <span class="c">// ④ 워커가 되돌린 요청을 힙에 복귀</span>
     _cognition.Scan(tick, _replanQueue);      <span class="c">// ⑤ 인지 스캔 — 틱당 최대 150건</span>
     Handoff?.Pump(_replanQueue, PumpPerTick); <span class="c">//    힙 → 워커 통로</span>
-    _executor.Step(tick, _link);              <span class="c">// ⑥ 플랜 실행 + 명령 발행</span>
+    _executor.Step(tick, _link, workers);     <span class="c">// ⑥ 플랜 실행 + 명령 발행</span>
     Transition?.Tick(_clock, _swapper);       <span class="c">// ⑦ 버킷 전환 예약 처리</span>
     _swapper.ApplyPendingSwaps(_executor);    <span class="c">// ⑧ 스텝 경계 플랜 스왑</span>
 
     TicksProcessed++;
+    Snapshots?.TryCapture(tick.Value, _clock.SyncedTick);
     Observer?.OnTickEnd(tick, _cognition.LastScanned, drained);
 }</code></pre>
 
@@ -121,7 +129,121 @@
   군중이 생기면 판정 <b>주기가 늘어날 뿐</b>이고, 어떤 NPC도 영원히 스캔되지 않는 상태에 빠지지 않는다.
 </div>
 
-<h2 id="soa">3. SoA — <code>class Npc</code>를 5,000개 만들지 않는다</h2>
+<h2 id="threads">3. 멀티스레드 구조 — 틱은 무엇을 기다리는가</h2>
+
+<p>
+  경비병이 순찰을 시작하고 대장장이가 새 일과를 요청했다고 하자. 이번 틱에 내보낼 <b>순찰 명령</b>은
+  계산이 끝나야 전송할 수 있다. 대장장이의 <b>새 플랜</b>은 다음 틱 이후에 도착해도 된다.
+  그동안 실행기는 기존 플랜을 계속 처리한다. 이 차이가 두 워커의 동기화 방식을 결정한다.
+</p>
+
+<figure class="card thread-flow">
+  <div class="thread-edge"><b>틱 루프</b>이벤트 반영 → 인지 스캔 → 재계획 요청 인계</div>
+  <div class="grid2">
+    <div class="thread-path">
+      <b>① 이번 틱에 필요한 명령</b>
+      <span>틱 작성자가 스텝 선택 · 상관 ID 발급</span>
+      <span>↓</span>
+      <strong>Prepare · 명령 계산</strong>
+      <span>틱 작성자 + 전용 스레드 N−1개</span>
+      <span>↓</span>
+      <b>전원 완료 후 슬롯 순서로 Commit</b>
+    </div>
+    <div class="thread-path replan">
+      <b>② 이후에 쓸 개별 플랜</b>
+      <span>ReplanHandoff로 요청 전달</span>
+      <span>↓</span>
+      <strong>ReplanWorker · 비동기 작업</strong>
+      <span>LLM 호출 → 검증 → 유효한 결과만 게시</span>
+      <span>↓</span>
+      <b>응답이 늦으면 다음 틱으로 계속 진행</b>
+    </div>
+  </div>
+  <div class="thread-edge"><b>틱 루프</b>스텝 경계에서 보류 플랜 확인 → 스냅샷 확인 → 명령 배치 송출</div>
+  <figcaption>두 경로가 만나는 시점은 다르다. 명령은 이번 배치에서 확정하고, 플랜은 준비된 뒤 교체 가능한 경계에서 받는다.</figcaption>
+</figure>
+
+<h3>3.1 명령 계산만 나누고 발행 순서를 고정한다</h3>
+
+<p class="filepath">Npc.Runtime/NpcServerLoop.cs → PlanExecutor.cs → StepWorkers.cs</p>
+<ol>
+  <li><b>수집.</b> <code>RunAsync</code>에서 <code>--npc-workers N</code>을 읽는다.
+    기본값 1이면 틱 작성자가 각 스텝을 직접 계산하고 확정한다. 2~8이면 실행을 시작할 때 전용 스레드
+    <b>N−1개</b>를 만들고 회차 내내 재사용한다. 0번은 틱 작성자 자신이다.</li>
+  <li><b>분배.</b> <code>PlanExecutor.Step</code>이 슬롯 순으로 완료와 실패를 처리하고, 명령이 필요한 스텝에
+    <code>CorrelationId</code>를 먼저 부여한다. 작업 8,192건이 모이거나 순회가 끝나면 배치를 처리한다.
+    배치가 <b>64 × N건 미만</b>이면 틱 작성자가 전부 계산한다. 그 이상이면 현재 존별로 64건씩 묶어
+    새 묶음을 시작할 때마다 지금까지 배정된 작업이 가장 적은 쪽을 고른다.</li>
+  <li><b>계산.</b> 전용 스레드는 평소 <code>AutoResetEvent</code>에서 잠들어 있다가 시작 신호를 받는다.
+    각자 <code>Prepare</code>에서 NPC 상태를 읽고 명령과 마감 틱을 계산한다. 작업마다 출력 배열의
+    다른 구간에 쓴다. 틱 작성자도 자기 몫을 계산한 뒤 <code>SpinWait</code>으로 나머지 완료 표시를 확인한다.</li>
+  <li><b>확정.</b> 틱 작성자만 <code>Commit</code>을 호출한다. 수집한 순서대로 <code>link.Enqueue</code>를 하고
+    대기 상태와 마감 틱을 기록한다. 계산 중 오류가 나면 그 배치를 확정하기 전에 루프가 실패한다.
+    <a href="ch07.html#interrupt">즉시 인터럽트</a>는 이벤트 처리 중 별도 경로로 실행한다.</li>
+</ol>
+
+<figure class="card" id="workerDemo">
+  <h4>한 존에 일이 몰리면 누가 몇 건을 계산할까?</h4>
+  <div class="ctl">
+    <label>명령이 필요한 스텝
+      <select id="jobCount">
+        <option>128</option><option>255</option><option selected>256</option><option>320</option><option>512</option>
+      </select>건
+    </label>
+    <label>병렬도 N
+      <select id="laneCount"><option>1</option><option>2</option><option selected>4</option><option>8</option></select>
+    </label>
+  </div>
+  <div id="laneBars"></div>
+  <p id="laneReadout" class="readout" aria-live="polite">N이 4일 때 255건은 틱 작성자가 혼자 처리한다. 256건부터 네 곳이 64건씩 나눠 맡는다.</p>
+  <figcaption>한 존에 있는 작업을 넣어 본 예시다. 막대는 배정된 건수를 나타낸다. 완료 순서와 관계없이 1번 작업부터 차례로 확정한다.</figcaption>
+</figure>
+
+<h3>3.2 LLM 응답은 틱 밖에서 기다린다</h3>
+
+<p>
+  <code>Npc.Host/Replan/TierWiring.cs</code>는 활성화된 티어에 맞춰 <code>ReplanWorker</code>를 시작한다.
+  각 서비스는 <code>Task.Run</code>으로 비동기 루프를 여러 개 실행한다.
+  이 숫자는 동시에 처리할 수 있는 작업 수다. 요청마다 전용 스레드를 계속 점유할 필요가 없다.
+</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>설정</th><th>기본값</th><th>무엇을 나누나</th><th>결과를 받는 곳</th></tr></thead>
+  <tbody>
+    <tr><td><code>--npc-workers</code></td><td>1</td><td>스텝 명령과 마감 틱 계산</td><td>이번 배치의 <code>Commit</code></td></tr>
+    <tr><td><code>--t1-workers</code></td><td>2</td><td>개별 NPC 재계획 요청</td><td>개별 플랜 풀과 보류 ID</td></tr>
+    <tr><td><code>--t2-workers</code></td><td>8</td><td>공유 버킷의 미스 처리</td><td>공유 플랜 스토어</td></tr>
+  </tbody>
+</table>
+</div>
+<p>
+  개별 요청은 틱 루프가 우선순위 힙에서 꺼내 <a href="ch06.html#handoff">인계 통로</a>에 놓는다.
+  워커는 낡은 요청을 반환하고, 유효한 요청만 컴파일한다. 결과가 도착하면 <a href="ch07.html#swap">보류 플랜</a>으로 게시한다.
+  이미 이동 명령의 응답을 기다리는 NPC는 그 자리에서 새 일과로 갈아타지 않는다.
+  <code>--tier none</code>으로 재계획을 꺼도 명령 계산 병렬도는 독립적으로 설정할 수 있다.
+</p>
+
+<h3>3.3 네트워크 대기와 계산 시간을 구분한다</h3>
+<p>
+  TCP 모드에서 호스트는 <code>TcpGameServerLink.RunAsync</code>를 별도 작업으로 시작한다.
+  연결마다 수신, 송신, 하트비트 감시가 비동기로 진행된다. 틱 루프는 이벤트를 읽고
+  <code>TickSync</code>에 맞춰 진행하며, <code>FlushAsync</code>가 끝나면 <code>TicksCommitted</code>를 갱신한다.
+  같은 시나리오라도 TCP에서는 명령 도착 틱이 달라질 수 있다. 리플레이 일치는 루프백에서 확인한다.
+</p>
+<div class="note">
+  <span class="tag">설정이 실제 분산으로 이어졌는지 확인하기</span>
+  <code>npc.step.workers</code>는 설정한 병렬도이고 <code>npc.step.offloaded</code>는 전용 스레드가 계산한 누적 스텝 수다.
+  둘째 값이 그대로라면 먼저 배치가 분배 기준에 도달했는지 본다. <code>bytesPerTick</code>은 틱 작성자 쪽 할당을 잰다.
+  전용 스레드는 <code>npc.step.worker_allocated</code>를 따로 확인한다.
+  같은 조건에서 p99도 비교한다. 작업 분배와 완료 대기에도 시간이 든다.
+  <a href="../index.html#reference_metrics-step-workers">병렬 계산과 결정론 측정 기준</a>
+</div>
+<p class="small">
+  <code>NpcServerLoopTests.Workers_KeepCommandOrderAcrossCrowdsMovesAndPartialBatches</code>는
+  병렬도 1·2·4·8에서 존 이동과 마지막 부분 배치를 포함해 명령열과 상태 해시가 같은지 검사한다.
+</p>
+
+<h2 id="soa">4. SoA — <code>class Npc</code>를 5,000개 만들지 않는다</h2>
 
 <p>
   매 틱 전원을 훑는다. 그러면 <b>캐시 지역성이 곧 성능</b>이다.
@@ -152,7 +274,7 @@
   <figcaption>같은 5,000마리를 훑는데 <b>메모리 트래픽이 수십 배 차이 난다</b>. 틱 예산 20 ms를 지키는 근거가 이것이다.</figcaption>
 </figure>
 
-<h3>3.1 핫 · 웜 · 콜드</h3>
+<h3>4.1 핫 · 웜 · 콜드</h3>
 
 <div class="filepath">src/Npc.Runtime/NpcStore.cs</div>
 
@@ -198,7 +320,7 @@
   L2 목표가 깨진다. 주석에 그 이유가 적혀 있는 이유가 이것이다 — 나중에 누가 "여기 있는 게 자연스러운데"라며 옮길 것이기 때문이다.
 </div>
 
-<h3>3.2 인벤토리가 <code>int[][]</code>가 아닌 이유</h3>
+<h3>4.2 인벤토리가 <code>int[][]</code>가 아닌 이유</h3>
 
 <pre><code><span class="c">// 평탄한 1차원 배열 + 스트라이드</span>
 <span class="k">public</span> <span class="k">int</span>[] Inventory = [];
@@ -212,7 +334,7 @@
   연속 메모리에 있고, <code>Span</code>으로 잘라 쓰므로 할당도 없다.
 </p>
 
-<h3>3.3 <code>RingBuffer8</code> — 구조화 기억</h3>
+<h3>4.3 <code>RingBuffer8</code> — 구조화 기억</h3>
 
 <pre><code><span class="k">public readonly record struct</span> <span class="t">RecentEvent</span>(
     <span class="t">GameEventKind</span> Kind, <span class="t">Tick</span> At, <span class="k">int</span> Subject, <span class="k">byte</span> Salience);</code></pre>
@@ -236,7 +358,7 @@
   </div>
 </div>
 
-<h2 id="alloc">4. 할당 0을 지키는 방법</h2>
+<h2 id="alloc">5. 할당 0을 지키는 방법</h2>
 
 <p>
   "할당하지 말자"는 구호로는 지켜지지 않는다. 아래는 이 저장소가 실제로 쓰는 <b>구체적인 장치</b>들이다.
@@ -285,14 +407,14 @@
 </table>
 </div>
 
-<h3>4.1 계측 — <code>gen0Collections</code>로 재지 않는다</h3>
+<h3>5.1 계측 — <code>gen0Collections</code>로 재지 않는다</h3>
 
 <div class="bad">
-  <span class="tag">틱 루프를 재는 계기는 <code>bytesPerTick</code> 하나다</span>
+  <span class="tag">틱 작성자의 할당은 <code>bytesPerTick</code>으로 확인한다</span>
   <code>GC.CollectionCount(0)</code>은 <b>프로세스 전역</b> 카운터다.
   같은 프로세스에서 대시보드 HTTP·소켓 리시버·직렬화·Sim이 전부 할당하므로,
   Gen0가 0이 아니라고 해서 틱 루프가 할당한 것이 아니다.
-  <code>bytesPerTick</code>은 <b>틱 창 안의 스레드 할당 델타</b>라 그 혼입이 없다.
+  <code>bytesPerTick</code>은 <b>틱 처리 구간에서 해당 스레드의 할당량이 얼마나 늘었는지</b>를 잰다. 전용 스레드를 쓰면 <a href="#threads">워커 할당 지표</a>도 함께 읽는다.
 </div>
 
 <div class="card">
@@ -312,7 +434,7 @@
   </p>
 </div>
 
-<h2 id="determinism">5. 결정론 — 리플레이 100 % 일치</h2>
+<h2 id="determinism">6. 결정론 — 리플레이 100 % 일치</h2>
 
 <div class="tablewrap">
 <table>
@@ -322,7 +444,7 @@
 <tr><td>시드 없는 <code>Random</code></td><td><code>PlanHash.Mix(npcId, salt)</code></td><td>지터가 매번 다르다</td></tr>
 <tr><td><code>Guid.NewGuid()</code></td><td>순증 <code>CorrelationId</code></td><td>상관 ID가 매번 다르다</td></tr>
 <tr><td><code>Dictionary</code>/<code>HashSet</code> 순회 의존</td><td>정렬된 배열</td><td>순회 순서가 런타임 구현에 달린다</td></tr>
-<tr><td>병렬 실행 순서 의존</td><td>틱 루프는 <b>단일 스레드</b>. 워커 결과는 <b>스텝 경계</b>에서만 반영</td><td>스레드 스케줄이 결과를 바꾼다</td></tr>
+<tr><td>병렬 실행 순서 의존</td><td>명령은 슬롯 순서로 확정하고 재계획은 스텝 경계에서 적용</td><td>스레드 스케줄이 결과를 바꾼다</td></tr>
 </tbody>
 </table>
 </div>
@@ -336,7 +458,7 @@
     <span class="k">return</span> (<span class="k">int</span>)(Mix(npc.Value, salt) % (<span class="k">uint</span>)period) - span;
 }</code></pre>
 
-<h3>5.1 페이싱과 결정론 — <code>TicksCommitted</code>가 따로 있는 이유</h3>
+<h3>6.1 페이싱과 결정론 — <code>TicksCommitted</code>가 따로 있는 이유</h3>
 
 <p>
   이 부분은 실제로 <b>버그를 잡고 나서</b> 생긴 코드다. 결정론 리플레이가 처음에 안 맞았고,
@@ -391,7 +513,7 @@
   그래서 스핀만 하고 절대 재우지 않는다.
 </div>
 
-<h2 id="assembly">6. 조립 — 무엇이 무엇을 아는가</h2>
+<h2 id="assembly">7. 조립 — 무엇이 무엇을 아는가</h2>
 
 <p>
   <code>NpcHost.Create</code>가 유일하게 전부를 아는 곳이다. 순서에 이유가 있다.
@@ -450,10 +572,10 @@ store.Allocate(npcs, data.Items.MaxCode + <span class="n">1</span>);      <span 
 
 <div class="note">
   <span class="tag">기동 흐름을 더 자세히 보려면</span>
-  <a href="../startup_flow.html">docs/startup_flow.html</a>에 조립 단계가 애니메이션으로 있다.
+  <a href="../index.html#startup_flow">docs/index.html#startup_flow</a>에 조립 단계가 애니메이션으로 있다.
 </div>
 
-<h2 id="numbers">7. 실측 — 이 설계가 실제로 낸 값</h2>
+<h2 id="numbers">8. 실측 — 이 설계가 실제로 낸 값</h2>
 
 <div class="tablewrap">
 <table>
@@ -480,7 +602,7 @@ store.Allocate(npcs, data.Items.MaxCode + <span class="n">1</span>);      <span 
   이 저장소가 자기 개선을 과장하지 않는 방식이 이렇다.
 </div>
 
-<h3>7.1 <code>--max-speed</code>는 처리량 측정이지 지연 측정이 아니다</h3>
+<h3>8.1 <code>--max-speed</code>는 처리량 측정이지 지연 측정이 아니다</h3>
 
 <p>
   게이트 회차는 대부분 <code>--max-speed</code>로 돈다 — 10Hz 페이싱을 끄고 최대 속도로 민다.
@@ -489,11 +611,295 @@ store.Allocate(npcs, data.Items.MaxCode + <span class="n">1</span>);      <span 
   실서비스 10Hz 회차의 p99는 <b>1.674 ms</b>이고, 틱 사이 여유는 100 − 1.7 = <b>98.3 ms</b>다.
 </p>
 
+<h2 id="partition">9. 존 두 곳의 명령을 손으로 분배해 보기</h2>
+
+<p>병렬도 2, 명령이 필요한 스텝 192건인 한 배치를 생각하자. 입력 순서는 A존 48건, B존 64건, A존 80건이다. <strong>배치 안에서 같은 존의 묶음이 이어진다.</strong> A존 작업이 중간에 끊겼다고 다음 A존 작업이 새 묶음으로 시작하지는 않는다.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>입력 순번</th>
+<th>새로 읽은 작업</th>
+<th>배정 근거</th>
+<th style="text-align: right;">틱 작성자 누계</th>
+<th style="text-align: right;">전용 스레드 누계</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1~48</td>
+<td>A 48건</td>
+<td>동점일 때 앞 번호를 고른다</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>49~112</td>
+<td>B 64건</td>
+<td>지금 적은 쪽은 전용 스레드다</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">64</td>
+</tr>
+<tr>
+<td>113~128</td>
+<td>A 16건</td>
+<td>첫 A 묶음에 16자리가 남았다</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">64</td>
+</tr>
+<tr>
+<td>129~192</td>
+<td>A 64건</td>
+<td>새 묶음 시작 시 동점이다</td>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">64</td>
+</tr>
+</tbody>
+</table></div>
+<p>두 작업자에게 항상 반씩 배정되지는 않는다. 64건 단위로 묶는 조건과 입력 순서를 같이 봐야 한다. 마지막 64건이 계산을 일찍 마쳐도 먼저 전송할 수 없다. 확정할 때는 작업자의 순서가 아니라 맨 처음 입력 순번을 다시 사용하기 때문이다.</p>
+
+<h3>할당을 결정하는 세 배열</h3>
+
+<p>아래 코드에서 <code>_remaining</code>과 <code>_owner</code>의 첨자는 존 번호다. 반대로 <code>Indices</code>는 배치의 몇 번째 작업을 계산할지 담는다. 존은 일감을 나누는 기준이고 결과를 붙이는 열쇠는 작업 번호다.</p>
+
+<p class="case-source"><a href="../../src/Npc.Runtime/StepWorkers.cs">src/Npc.Runtime/StepWorkers.cs</a></p>
+
+<pre><code>private void Partition()
+{
+    foreach (Lane lane in _lanes) lane.Count = 0;
+    for (int i = 0; i &lt; _count; i++)
+    {
+        int zone = _jobs[i].Zone;
+        if (_remaining[zone] == 0)
+        {
+            int least = 0;
+            for (int j = 1; j &lt; _lanes.Length; j++)
+            {
+                if (_lanes[j].Count &lt; _lanes[least].Count) least = j;
+            }
+
+            _owner[zone] = (byte)least;
+            _remaining[zone] = Block;
+        }
+
+        _remaining[zone]--;
+        Lane target = _lanes[_owner[zone]];
+        target.Indices[target.Count++] = i;
+    }
+
+    for (int i = 0; i &lt; _count; i++) _remaining[_jobs[i].Zone] = 0;
+}</code></pre>
+
+<p>마지막 순회가 없으면 다음 배치의 첫 A존 작업이 지난번 배정에 끌려간다. 그 사이 NPC가 존을 이동했을 수도 있다. 인구 분포를 미리 고정해 두지 않고 이번에 수집한 작업의 존을 다시 보는 이유다.</p>
+<p>한꺼번에 9,000건이 나왔다면 첫 8,192건을 먼저 처리하고 808건으로 다시 분배한다. 반대로 8,193건이라면 마지막 배치는 한 건이다. 전용 스레드를 추가로 깨우지 않고도 그 한 건을 빠뜨리지 않아야 한다. 마지막 NPC가 비어 있어도 순회가 끝났다는 사실은 변하지 않는다.</p>
+
+<h3>계산이 끝났다는 신호를 받는 순간</h3>
+
+<p>각 전용 스레드가 자기 출력 구간에 쓴 뒤 완료를 알린다. 시작 신호는 잠든 작업자를 깨우는 용도이고 완료 표시는 결과를 사용해도 되는지 확인하는 용도다. 틱 작성자는 먼저 자기 몫을 끝낸다. 그 뒤 아직 계산 중인 작업자가 있으면 해당 배치의 확정을 미룬다.</p>
+
+<p class="case-source"><a href="../../src/Npc.Runtime/StepWorkers.cs">src/Npc.Runtime/StepWorkers.cs</a></p>
+
+<pre><code>public void Flush(Tick tick, IGameServerLink link)
+{
+    if (_count == 0) return;
+    _tick = tick;
+    if (_count &lt; Block * _lanes.Length)
+    {
+        for (int i = 0; i &lt; _count; i++) Prepare(i);
+    }
+    else
+    {
+        Partition();
+        for (int i = 1; i &lt; _lanes.Length; i++) _lanes[i].Start();
+        _lanes[0].Compute();
+        for (int i = 1; i &lt; _lanes.Length; i++)
+        {
+            Lane lane = _lanes[i];
+            lane.Finish();
+            _loop.OffloadedSteps += lane.Count;
+            _loop.WorkerAllocatedBytes += lane.Allocated;
+        }
+
+        foreach (Lane lane in _lanes)
+        {
+            if (lane.Error is { } error) throw new InvalidOperationException("NPC command worker failed.", error);
+        }
+    }
+
+    for (int i = 0; i &lt; _count; i++)
+    {
+        ref Job job = ref _jobs[i];
+        _executor.Commit(job.Npc, job.Step, _commands.AsSpan(i * Width, job.Written), job.Deadline, link);
+    }
+
+    _count = 0;
+}</code></pre>
+
+<p>실패한 작업자가 하나라도 있는지 확인하는 반복문은 명령을 내보내는 반복문보다 앞에 있다. 앞쪽 작업만 발행하고 뒷부분에서 오류를 발견하면 상대방은 일부 명령을 이미 받았을 수 있다. 이 보호 범위는 지금 계산 중인 배치다. 앞에서 확정한 다른 배치를 되감는 기능까지 제공하지 않는다.</p>
+
+<h2 id="slot-life">10. 슬롯이 같아도 같은 주민일까</h2>
+
+<p>서버에 동시에 들어오는 변경에는 두 종류가 있다. 주민의 위치나 플래그가 바뀌는 경우와, 주민 자체가 나가고 빈자리에 새 주민이 들어오는 경우다. 스레드가 플랜을 만드는 동안 후자가 일어나면 숫자 첨자만 확인하는 방식으로는 새 주인을 보호할 수 없다.</p>
+
+<figure class="chain"><ol><li>요청을 꺼낸다</li><li>주민이 떠난다</li><li>슬롯이 다시 찬다</li><li>옛 응답은 폐기한다</li></ol><figcaption>시간 순으로 읽는다. 요청을 처리하는 동안 같은 배열 칸의 소유자가 바뀔 수 있다.</figcaption></figure>
+
+<h3 class="case">떠나는 주민이 남길 수 있는 것</h3>
+
+<p>검사 전에 인벤토리 한 칸과 근접 플래그를 일부러 채운다. 기본값인 슬롯을 비워서 기본값과 비교하면 초기화 누락을 찾을 수 없다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Runtime/DynamicRosterTests.cs">DynamicRosterTests.cs</a> · <code>Deactivate_ThenActivateElsewhere_LeavesNothingBehind</code></p>
+
+<pre><code>Rig rig = Rig.Build();
+NpcInstanceDef def = rig.Instances[0];
+
+// 슬롯 0 의 거주자를 확인하고, 물건을 하나 얹는다.
+Assert.Equal(def.Id, rig.Store.Occupant[0]);
+
+rig.Store.InventoryOf(0)[1] = 7;
+rig.Store.Flags[0] |= WorldFlags.PlayerNearby;
+
+Assert.True(rig.Roster.Deactivate(def.Id));
+
+Assert.False(rig.Store.IsOccupied(0));
+Assert.Equal(0, rig.Store.Occupant[0]);
+Assert.Equal(GlobalIdMap.NotFound, rig.Store.SlotOf(def.Id));
+Assert.Equal((byte)StepStatus.Unspawned, rig.Store.StepStatus[0]);
+Assert.Equal(0, rig.Store.InventoryOf(0)[1]);
+Assert.Equal(default, rig.Store.Flags[0]);
+Assert.Equal(0, rig.Store.PlanId[0]);
+Assert.Equal(NpcStore.InactiveLod, rig.Store.Lod[0]);
+
+// 같은 인스턴스를 다시 앉힌다. 빈 자리가 슬롯 0 이므로 거기로 돌아온다 —
+// &lt;b&gt;어느 슬롯인지는 우리 사정이고, 게임서버는 알 필요가 없다&lt;/b&gt; (A-08).
+Assert.True(rig.Roster.TryActivate(def.Id, new Tick(200), out int again));
+
+Assert.Equal(def.Id, rig.Store.Occupant[again]);
+Assert.Equal(def.Archetype.Value, rig.Store.ArchetypeCode[again]);
+Assert.Equal(again, rig.Store.SlotOf(def.Id));
+
+// 물건은 안 따라왔다.
+Assert.Equal(0, rig.Store.InventoryOf(again)[1]);</code></pre>
+
+<p>전역 ID에서 슬롯으로 가는 방향과 슬롯에서 주인을 찾는 방향을 모두 확인한다. 재입장 때에는 직업과 초기 상태가 다시 채워져야 한다. 배열의 크기가 그대로인 것과 배열의 내용이 올바른 것은 독립적인 조건이다.</p>
+
+<h3 class="case">슬롯을 비운 뒤에도 살아 있는 작업</h3>
+
+<p>한 요청은 이미 워커가 가져갔고 다른 요청은 인계 통로에 남아 있다. 이 상태에서 슬롯을 비우고 다시 배정한다. 통로와 실행 중인 작업 두 곳에 이전 거주자의 흔적이 남을 수 있다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Host/ReplanWorkerTests.cs">ReplanWorkerTests.cs</a> · <code>LateResult_CannotCrossDespawn</code></p>
+
+<pre><code>Rig r = NewRig();
+Assert.True(r.Store.Bind(0, 1));
+r.Queue.TryEnqueueUrgent(0, 1);
+r.Handoff.Pump(r.Queue);
+Assert.True(r.Source.TryTake(new Tick(1), out ReplanJob old));
+
+r.Queue.TryEnqueueUrgent(0, 1);
+r.Handoff.Pump(r.Queue);
+r.Queue.TryEnqueueUrgent(0, 2);
+r.Store.ClearSlot(0);
+Assert.True(r.Store.Bind(0, next));
+r.Store.MakeReady(0);
+r.Store.ArchetypeCode[0] = 1;
+r.Handoff.Pump(r.Queue);
+Assert.False(r.Source.TryTake(new Tick(2), out _));
+r.Source.Apply(old, SomePlan(r.Plans), new Tick(3));
+Assert.False(r.Swapper.HasPending(0));
+
+r.Queue.TryEnqueue(0, 5f);
+r.Handoff.Pump(r.Queue);
+Assert.True(r.Source.TryTake(new Tick(4), out ReplanJob current));
+Assert.Equal(next, current.GlobalNpc);</code></pre>
+
+<p>이 검사에서 핵심은 마지막의 새 요청이다. 옛 요청을 모두 버린 뒤에도 현재 거주자의 정상적인 재계획은 허용해야 한다. 슬롯 자체를 계속 차단해 버리는 방어는 이 검사를 통과하지 못한다.</p>
+
+<h2 id="worker-races">11. 같은 주민에게 서로 다른 두 응답이 오면</h2>
+
+<p>거주 세대를 확인해도 충분하지 않은 경우가 있다. 대장장이가 작업 중이어서 일반 재계획을 청했는데 잠시 후 전쟁이 시작됐다고 하자. 같은 NPC의 같은 거주 세대라도 현재 필요한 것은 나중에 접수한 긴급 요청일 수 있다. 완료 순서가 요청 순서와 반대라면 어느 플랜을 남길까.</p>
+
+<h3 class="case">새 요청의 결과가 먼저 도착하는 순서</h3>
+
+<p>테스트는 먼저 일반 요청을 꺼낸다. 다음 틱에 들어온 긴급 요청을 먼저 끝낸 뒤 옛 요청의 성공과 취소를 차례로 적용한다. 실제 모델 응답 시간을 조작하지 않아도 이 순서를 재현할 수 있다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Host/ReplanWorkerTests.cs">ReplanWorkerTests.cs</a> · <code>NewerUrgentJob_SurvivesOlderCompletionAndCancellation</code></p>
+
+<pre><code>Rig r = NewRig();
+r.Queue.TryEnqueue(0, 5f);
+r.Handoff.Pump(r.Queue);
+Assert.True(r.Source.TryTake(new Tick(1), out ReplanJob old));
+r.Queue.TryEnqueueUrgent(0, 1);
+r.Handoff.Pump(r.Queue);
+Assert.True(r.Source.TryTake(new Tick(2), out ReplanJob current));
+r.Source.Apply(current, SomePlan(r.Plans), new Tick(3));
+int id = r.Store.PendingPlanId[0];
+r.Source.Apply(old, SomePlan(r.Plans), new Tick(4));
+r.Source.Abandon(old, new Tick(5));
+Assert.NotEqual(0, id);
+Assert.Equal(id, r.Store.PendingPlanId[0]);
+
+r.Queue.TryEnqueue(0, 5f);
+r.Handoff.Pump(r.Queue);
+Assert.False(r.Source.TryTake(new Tick(6), out _));</code></pre>
+
+<p>옛 요청의 성공이 새 플랜을 덮어서는 안 되고, 옛 요청의 취소도 새 요청의 처리 이력을 지우면 안 된다. 여기서는 보류 ID가 유지되는지와 직후에 같은 주민의 일반 요청이 또 허용되는지를 함께 본다.</p>
+
+<h3 class="case">명령 계산과 플랜 교체가 한 틱에 겹칠 때</h3>
+
+<p>이번에는 1,024개 슬롯 가운데 하나만 지목한다. 워커가 낸 결과가 보류된 상태에서 다수의 NPC가 스텝을 진행한다. 아래 코드를 읽을 때 음수 플랜 ID를 얻은 시점과 그 값을 현재 플랜으로 읽는 시점을 분리한다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Host/ReplanWorkerTests.cs">ReplanWorkerTests.cs</a> · <code>ParallelSteps_ConsumeOnlyTheRequestedIndividualPlanAtTheBoundary</code></p>
+
+<pre><code>Rig r = NewRig(1024);
+r.Plans.Individual = r.Pool;
+for (int i = 0; i &lt; r.Store.Count; i++) Assert.True(r.Store.Bind(i, i + 1));
+const int Target = 987;
+Assert.True(s_data.Archetypes.TryGet("blacksmith", out ArchetypeDef smith));
+r.Store.ArchetypeCode[Target] = smith.Code.Value;
+r.Store.WorkPoi[Target] = s_data.Pois.OfSubtype("smithy")[0].Value;
+CompiledPlan replacement = s_data.Fallbacks!.Plans.First(entry =&gt; entry.Archetype == smith.Code).Plan;
+var worker = new ReplanWorker(r.Source, new StubCompiler(replacement), () =&gt; new Tick(0), workers: 1);
+Assert.True(r.Queue.TryEnqueueUrgent(Target, 3));
+r.Handoff.Pump(r.Queue);
+Assert.True(await worker.PumpOnceAsync(CancellationToken.None));
+int id = r.Store.PendingPlanId[Target];
+Assert.True(id &lt; 0);
+// 첫 틱은 기존 Wait의 완료와 보류 플랜 적용, 둘째 틱은 새 스텝의 병렬 발행이다.
+for (int i = 0; i &lt; Target; i++)
+{
+    r.Store.StepDeadlineTick[i] = 2;
+}
+
+r.Store.StepStatus[Target] = (byte)StepStatus.Completed;
+var link = new Fakes.RecordingLink();
+var clock = new GameClock(s_data.Buckets, 60);
+var bands = new LodBandSet(r.Store);
+var loop = new NpcServerLoop(link, clock,
+    new EventApplier(s_data, r.Store, clock, new CorrelationTable(r.Store.Count)),
+    new InterruptMatcher(s_data, r.Store), new CognitionScheduler(r.Store, bands, r.Plans),
+    NewExecutor(r), r.Swapper, bands, r.Queue)
+{ NpcWorkers = 4, Handoff = r.Handoff };
+link.Push(new GameEvent { Kind = GameEventKind.TickSync, Sequence = 1, OccurredAt = new Tick(2) });
+link.Complete();
+await loop.RunAsync(CancellationToken.None);
+
+Assert.True(loop.OffloadedSteps &gt; 0);
+Assert.Equal(id, r.Store.PlanId[Target]);
+Assert.False(r.Swapper.HasPending(Target));
+Assert.Single(r.Store.PlanId, value =&gt; value &lt; 0);
+NpcCommand first = link.Commands.First(command =&gt; command.Npc.Value == Target + 1);
+Assert.Equal(2, first.IssuedAt.Value);
+Assert.Equal(NpcCommandKind.MoveTo, first.Kind);
+Assert.Equal(r.Store.WorkPoi[Target], first.TargetPoi.Value);</code></pre>
+
+<p>명령 계산 스레드에 플랜 교체 권한이 있었다면 같은 배치의 다른 작업에서 어느 시점의 데이터를 보게 될지 설명하기 어렵다. 한 슬롯만 바꾸고 다른 슬롯의 명령을 비교하는 검사가 중요한 이유다. 이 시험은 처리 시간 측정과도 구분해야 한다. 순서와 소유권이 맞아도 병렬화에 따른 시간 이득은 별도로 재야 한다.</p>
+
+<p class="further">이어서 해 보기　<a href="../index.html#tutorial-ch15">기록과 재생으로 실행 순서 확인하기 →</a></p>
+
 <div class="ok">
   <span class="tag">5장 요약</span>
   <ul style="margin-bottom:0">
-    <li>틱 루프의 <code>await</code>은 <b>두 개</b>뿐이다 — 이벤트 대기와 <code>FlushAsync</code>.</li>
-    <li>각 단계에 <b>상한</b>이 있고, 잘린 몫은 커서로 다음 틱에 이어 본다. 굶는 NPC는 없다.</li>
+    <li>틱 루프의 비동기 대기는 이벤트 수신과 <code>FlushAsync</code> 두 종류다.</li>
+    <li>명령 계산은 같은 틱에서 모아 순서대로 확정한다. LLM 재계획은 기다리지 않고 스텝 경계에서 받는다.</li>
+    <li>인지 스캔과 밴드 이동에 <b>상한</b>이 있고, 잘린 몫은 커서로 다음 틱에 이어 본다. 굶는 NPC는 없다.</li>
     <li>핫 배열 <b>23 B × 5,000 = 115 KB</b>가 L2에 들어가는 것이 20 ms 예산의 근거다.</li>
     <li>할당 0은 구호가 아니라 <b>LINQ 금지 · Span 반환 · 소스 생성 로거 · 사전 할당 링</b>의 결과다.</li>
     <li>계측은 <code>bytesPerTick</code>으로 한다. <code>gen0Collections</code>는 프로세스 전역이라 못 쓴다.</li>
@@ -505,6 +911,36 @@ store.Allocate(npcs, data.Items.MaxCode + <span class="n">1</span>);      <span 
 </div>
 <script src="book.js"></script>
 <script>
+/* 한 존에서 64건 단위로 나눌 때의 배정 예시 */
+(function () {
+  var jobs = document.getElementById('jobCount');
+  var lanes = document.getElementById('laneCount');
+  var bars = document.getElementById('laneBars');
+  function draw() {
+    var count = Number(jobs.value), n = Number(lanes.value);
+    var parallel = n > 1 && count >= 64 * n;
+    var loads = Array(n).fill(0);
+    if (parallel) {
+      for (var i = 0; i < count; i += 64) {
+        loads[loads.indexOf(Math.min.apply(null, loads))] += Math.min(64, count - i);
+      }
+    } else {
+      loads[0] = count;
+    }
+    bars.innerHTML = loads.map(function (load, index) {
+      var label = index ? '전용 ' + index : '틱 작성자';
+      return '<div><b>' + label + '</b><progress max="' + count + '" value="' + load +
+        '" aria-label="' + label + '"></progress><span>' + load + '건</span></div>';
+    }).join('');
+    document.getElementById('laneReadout').textContent = n === 1 ? '기본 설정 · 전용 스레드 없이 순서대로 처리한다.' :
+      '분배 기준 ' + (64 * n) + '건 · ' + (parallel ?
+        '전용 스레드가 ' + (count - loads[0]) + '건을 맡는다.' : '기준보다 작아 틱 작성자가 전부 맡는다.');
+  }
+  jobs.addEventListener('change', draw);
+  lanes.addEventListener('change', draw);
+  draw();
+})();
+
 /* ---------- 틱 루프 단계 ---------- */
 (function () {
   var g = document.getElementById('tickStages');
@@ -529,7 +965,7 @@ store.Allocate(npcs, data.Items.MaxCode + <span class="n">1</span>);      <span 
       d2: '워커는 통로만 본다 — 워커가 힙을 직접 꺼내면 데이터 레이스다.' },
     { n: '⑥', t: 'executor.Step', k: '플랜 실행 · 명령 발행',
       d1: 'SoA 배열을 순서대로 훑으며 완료·실패를 처리하고 준비된 스텝의 명령을 낸다.',
-      d2: '응답이 timeout_s 안에 안 오면 여기서 ActionFailed(Timeout) 을 합성한다.' },
+      d2: '명령과 마감 틱은 나눠 계산해도 상태 확정과 명령 발행은 원래 순서를 지킨다.' },
     { n: '⑦', t: 'Transition.Tick', k: '버킷 전환',
       d1: '시간대가 바뀌었으면 전원을, 존 이벤트면 그 존만 지터에 흩어 예약한다.',
       d2: '이번 틱 몫의 예약을 실행해 PlanSwapper 에 스왑을 건다.' },
@@ -537,7 +973,7 @@ store.Allocate(npcs, data.Items.MaxCode + <span class="n">1</span>);      <span 
       d1: '워커·전환이 걸어둔 새 플랜을 스텝 경계에서만 원자적으로 갈아끼운다.',
       d2: '스텝 중간에 바꾸면 직전 스텝의 응답이 새 스텝의 완료로 오인된다.' },
     { n: '⑨', t: 'await FlushAsync', k: '명령 송출',
-      d1: '이번 틱에 쌓인 명령 배치를 한 번에 내보낸다 (N8). 틱 루프의 유일한 await 대상이다.',
+      d1: '이번 틱에 쌓인 명령 배치를 한 번에 내보낸다 (N8). 송출이 끝나야 이 틱을 확정한다.',
       d2: '그 뒤에 TicksCommitted 가 오른다 — 게임서버 대역은 이 값을 보고 다음 틱을 민다.' }
   ];
 

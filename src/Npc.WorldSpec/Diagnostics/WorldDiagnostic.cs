@@ -13,7 +13,7 @@ public enum DiagnosticSeverity
 }
 
 /// <summary>
-/// 세계 선언의 진단 한 건. 형태는 <c>docs/v2/DESIGN.md</c> §6 이 정한다.
+/// 세계 선언의 진단 한 건. 형태는 <c>docs/index.html#manual-design</c> §6 이 정한다.
 ///
 /// <b>위치(<see cref="Pointer"/>)는 원천 <c>world.json</c> 의 것이다.</b> 생성물의 위치를 주면
 /// 사용자는 자기가 쓰지 않은 파일을 고치게 된다.

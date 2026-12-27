@@ -12,7 +12,7 @@ public sealed partial class ConceptMapTests
     [Fact]
     public void Overview_ShowsTheDocumentItself()
     {
-        string document = File.ReadAllText(TestPaths.At("docs", "v2", "CONCEPTS.md")).ReplaceLineEndings("\n");
+        string document = TestPaths.Document("manual-concepts");
 
         (int code, string text, _) = DiagnosticCatalogTests.Run("world", "explain", "--overview");
         Assert.Equal(0, code);

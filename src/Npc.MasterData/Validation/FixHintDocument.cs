@@ -18,7 +18,7 @@ namespace Npc.MasterData.Validation;
 public static class FixHintDocument
 {
     /// <summary>생성물 경로. 저장소 루트 기준이다.</summary>
-    public const string Path = "docs/llm/VALIDATION.md";
+    public const string Path = "docs/index.html#manual-validation";
 
     /// <summary>사전을 markdown 으로. <b>시각도 난수도 섞지 않는다</b> — 같은 입력이면 바이트 동일이다.</summary>
     public static string Render()
@@ -27,9 +27,8 @@ public static class FixHintDocument
 
         sb.AppendLine("# 검증 오류 사전");
         sb.AppendLine();
-        sb.AppendLine("> **이 파일은 생성물이다.** 손으로 고치지 않는다 —");
-        sb.AppendLine("> `npc hints --out " + Path + "` 가 다시 만든다");
-        sb.AppendLine("> (`dotnet run --project src/Npc.Host -- hints --out …` 도 같은 것을 만든다).");
+        sb.AppendLine("> **자동 생성한 사전입니다.** `npc hints --out hints.md`로 별도 파일을 만들 수 있습니다.");
+        sb.AppendLine("> `Npc.Host hints`도 같은 내용을 출력합니다.");
         sb.AppendLine("> 원천은 `src/Npc.MasterData/Validation/FixHints.cs` 다.");
         sb.AppendLine();
         sb.AppendLine("검증이 실패하면 코드가 나온다. 그 코드로 여기를 찾아 **무엇을 하면 되는지**를 읽는다.");

@@ -27,7 +27,7 @@ public readonly record struct Weights(float W1, float W2, float W3, float W4, in
     /// 운영 기본값. <b>T4-17 의 A/B 가 세트를 가르지 못해 사양의 기본값(B)을 유지한다.</b>
     ///
     /// <para>
-    /// 2026-07-27 회차(`docs/measurements/W10_weights.md`): 시나리오 A · NPC 5,000 · 게임 3일 ·
+    /// 2026-07-27 회차(`docs/index.html#manual-w10-weights`): 시나리오 A · NPC 5,000 · 게임 3일 ·
     /// 세트당 3회 평균. 네 세트의 LLM 요청 수가 <b>전부 1,686건으로 같다</b> — 예산 상한이 묶기 때문이고,
     /// 가중치는 거기에 관여하지 않는다. 남는 차이는 "그 1,686건을 누구에게 쓰는가"(근처 집중도)뿐인데,
     /// <b>같은 세트의 회차 간 변동(45.0~47.3%)이 한 회차 안의 세트 간 차이(~2%p)만큼 크다.</b>

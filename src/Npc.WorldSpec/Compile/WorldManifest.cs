@@ -18,7 +18,7 @@ public sealed record PlanCounts(int Pinned, int Generated, int Fallback);
 public sealed record SimulationFile(string File, string Sha256);
 
 /// <summary>
-/// <c>.npc/generated/manifest.json</c> — 무엇으로 무엇을 만들었는가. 형식은 <c>docs/v2/DESIGN.md</c> §3 이 정하고
+/// <c>.npc/generated/manifest.json</c> — 무엇으로 무엇을 만들었는가. 형식은 <c>docs/index.html#manual-design</c> §3 이 정하고
 /// <c>Npc.Hosting</c>·<c>Npc.Sdk</c> 가 읽는다. 시각을 적지 않는다.
 /// </summary>
 public sealed record WorldManifest

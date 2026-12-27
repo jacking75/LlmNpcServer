@@ -86,17 +86,17 @@ public sealed class HostOptionsTests
     [Fact]
     public void HostOptionsDocument_MatchesCatalog()
     {
-        string path = TestPaths.At("docs", "host_options.md");
-        string expected = HostOptionCatalog.Render(all: true, markdown: true).Replace("\r\n", "\n", StringComparison.Ordinal);
-        string actual = File.ReadAllText(path).TrimStart('\uFEFF').Replace("\r\n", "\n", StringComparison.Ordinal);
-        if (actual != expected) File.WriteAllText(path, expected);
-        Assert.Equal(expected, actual);
-        Assert.DoesNotMatch(InternalId, actual);
+        string expected = HostOptionCatalog.Render(all: true, markdown: true);
+        TestPaths.VerifyDocument("manual-host-options", expected);
+        Assert.DoesNotMatch(InternalId, expected);
     }
 
     private static HostOptions Parse(params string[] args)
     {
         Assert.True(HostOptions.TryParse(args, out HostOptions options, out string? error), error);
+
+        return options;
+    }
 
     [Fact]
     public void NpcWorkers_AreIndependentOfModelConcurrency()
@@ -109,9 +109,6 @@ public sealed class HostOptionsTests
         Assert.Equal(defaults.T2Workers, parallel.T2Workers);
         Assert.False(HostOptions.TryParse(["--npc-workers", "0"], out _, out _));
         Assert.False(HostOptions.TryParse(["--npc-workers", "9"], out _, out _));
-    }
-
-        return options;
     }
 
     [Fact]

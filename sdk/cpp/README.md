@@ -51,4 +51,4 @@ out/cpp/mini_gs bundle.json 7010 60
 | g++ | **미실시** |
 | CMake 로 빌드 | **미실시** (위 확인은 컴파일러를 직접 불렀다) |
 
-`include/npc/npc_wire.h` 는 `docs/wire/reference/npc_wire.h` 의 사본이다. 원본을 고치고 복사한다.
+`include/npc/npc_wire.h` 는 `docs/schema/wire/reference/npc_wire.h` 의 사본이다. 원본을 고치고 복사한다.

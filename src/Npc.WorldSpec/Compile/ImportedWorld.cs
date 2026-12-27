@@ -23,7 +23,7 @@ public sealed record WorldImport(
 }
 
 /// <summary>
-/// v1 마스터데이터를 원천으로 쓰는 세계 (<c>docs/v2/DESIGN.md</c> §2). 컴파일하지 않는다 — 파일을 옮겨 적으면
+/// v1 마스터데이터를 원천으로 쓰는 세계 (<c>docs/index.html#manual-design</c> §2). 컴파일하지 않는다 — 파일을 옮겨 적으면
 /// 해시가 달라지고, 해시가 달라지면 구워 둔 플랜과 게임서버가 떨어져 나간다.
 /// </summary>
 public static class ImportedWorld

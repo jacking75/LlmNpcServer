@@ -64,7 +64,7 @@ public sealed record StudioOptions(string MasterData, string Bind, int Port, boo
     /// </summary>
     public string? DocsFolder()
     {
-        const string Manual = "npc_studio_manual.html";
+        const string Manual = "index.html";
         string beside = Path.GetFullPath(Path.Combine(MasterData, "..", "docs"));
 
         if (File.Exists(Path.Combine(beside, Manual)))

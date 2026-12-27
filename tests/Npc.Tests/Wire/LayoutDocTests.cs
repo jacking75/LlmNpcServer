@@ -9,7 +9,7 @@ namespace Npc.Tests.Wire;
 /// B-03 — 오프셋 표와 골든 바이트 벡터가 코드와 같은가.
 ///
 /// <para>
-/// <b>이 회차는 문서를 다시 쓴다.</b> 어긋나면 새로 뽑은 것을 파일에 써 놓고 실패한다 —
+/// <b>배치 표는 artifacts에, 벡터는 원래 폴더에 쓴다.</b> 어긋나면 새로 뽑은 것을 파일에 써 놓고 실패한다 —
 /// 사람이 diff 를 보고 "의도한 변경인가" 를 판단한 뒤 커밋한다. 실패만 하고 안 쓰면
 /// 손으로 표를 고치게 되고, 그러면 표가 또 코드와 어긋난다.
 /// </para>
@@ -22,32 +22,11 @@ namespace Npc.Tests.Wire;
 [Trait("Category", "Wire")]
 public sealed class LayoutDocTests
 {
-    /// <summary>커밋된 <c>docs/wire/layout_v2.md</c> 가 코드와 같아야 한다.</summary>
+    /// <summary>커밋된 <c>docs/index.html#manual-layout-v2</c> 가 코드와 같아야 한다.</summary>
     [Fact]
     public void LayoutDoc_MatchesTheCode()
     {
-        string generated = WireLayoutDoc.Render();
-        string path = TestPaths.At(WireLayoutDoc.Path.Split('/'));
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-
-        string? existing = File.Exists(path)
-            ? File.ReadAllText(path).ReplaceLineEndings("\n")
-            : null;
-
-        if (existing == generated)
-        {
-            return;
-        }
-
-        File.WriteAllText(path, generated);
-
-        Assert.Fail(
-            existing is null
-                ? $"{WireLayoutDoc.Path} 이 없어 새로 썼다. 커밋한다."
-                : $"{WireLayoutDoc.Path} 이 코드와 다르다. 새로 뽑은 것으로 덮었으니 "
-                  + "diff 를 보고 의도한 변경인지 확인한 뒤 커밋한다. "
-                  + "벡터·표가 바뀌었다면 연동 팀에 알려야 하는 변경이다.");
+        TestPaths.VerifyDocument("manual-layout-v2", WireLayoutDoc.Render());
     }
 
     /// <summary>커밋된 골든 벡터가 코드와 같아야 한다.</summary>
@@ -211,7 +190,7 @@ public sealed class LayoutDocTests
           "bytes": {{vector.Bytes.Length}},
           "meaning": "{{vector.Meaning}}",
           "generated_by": "tests/Npc.Tests/Wire/LayoutDocTests.cs",
-          "layout": "docs/wire/layout_v2.md"
+          "layout": "docs/index.html#manual-layout-v2"
         }
 
         """.ReplaceLineEndings("\n");

@@ -40,5 +40,5 @@ dotnet run --project tools/Npc.Conformance -- --host 127.0.0.1 --port 7010 --npc
 월드의 실제 위치·재고·전투 규칙을 이 코드에 연결하면 게임서버 출발점이 된다.
 인증을 요구하는 NPC 서버에는 이 예제 그대로 연결할 수 없다.
 
-와이어 구조와 응답 종류의 기준은 [파이썬 참조 코덱](../../docs/wire/reference/npc_wire.py)과
-[명령 응답 규약](../../docs/reference_link.html)이다.
+와이어 구조와 응답 종류의 기준은 [파이썬 참조 코덱](../../docs/schema/wire/reference/npc_wire.py)과
+[명령 응답 규약](../../docs/index.html#reference_link)이다.

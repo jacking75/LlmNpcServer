@@ -25,17 +25,17 @@ namespace Npc.Tests.Wire;
 public sealed partial class WireReferenceTests
 {
     private static string Header => File.ReadAllText(
-        TestPaths.At("docs", "wire", "reference", "npc_wire.h"));
+        TestPaths.At("docs", "schema", "wire", "reference", "npc_wire.h"));
 
     private static string Python => File.ReadAllText(
-        TestPaths.At("docs", "wire", "reference", "npc_wire.py"));
+        TestPaths.At("docs", "schema", "wire", "reference", "npc_wire.py"));
 
     /// <summary>참조 코덱 두 개가 저장소에 있어야 한다.</summary>
     [Fact]
     public void ReferenceCodecs_Exist()
     {
-        Assert.True(File.Exists(TestPaths.At("docs", "wire", "reference", "npc_wire.h")));
-        Assert.True(File.Exists(TestPaths.At("docs", "wire", "reference", "npc_wire.py")));
+        Assert.True(File.Exists(TestPaths.At("docs", "schema", "wire", "reference", "npc_wire.h")));
+        Assert.True(File.Exists(TestPaths.At("docs", "schema", "wire", "reference", "npc_wire.py")));
         Assert.True(File.Exists(TestPaths.At("tools", "check_wire_reference.ps1")));
     }
 
@@ -178,7 +178,7 @@ public sealed partial class WireReferenceTests
     public void SdkCodec_IsACopyOfTheReference(string file, params string[] folder)
     {
         Assert.Equal(
-            File.ReadAllText(TestPaths.At("docs", "wire", "reference", file)).ReplaceLineEndings("\n"),
+            File.ReadAllText(TestPaths.At("docs", "schema", "wire", "reference", file)).ReplaceLineEndings("\n"),
             File.ReadAllText(TestPaths.At(["sdk", .. folder, file])).ReplaceLineEndings("\n"));
     }
 

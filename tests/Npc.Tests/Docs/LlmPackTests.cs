@@ -15,52 +15,51 @@ namespace Npc.Tests.Docs;
 /// </summary>
 public sealed partial class LlmPackTests
 {
-    private static readonly string s_pack = TestPaths.At("docs", "llm");
-
     /// <summary>팩을 이루는 파일. 하나라도 없으면 스킬이 반쪽이다.</summary>
-    public static TheoryData<string> PackFiles =>
+    private static readonly string[] s_packFiles =
     [
-        "SKILL.md",
-        "CONTEXT.md",
-        "PROMPTS.md",
-        "ANTIPATTERNS.md",
-        "GLOSSARY.md",
-        "VALIDATION.md",
+        "manual-llm",
+        "manual-skill",
+        "manual-context",
+        "manual-prompts",
+        "manual-antipatterns",
+        "manual-glossary",
+        "manual-validation",
     ];
+
+    public static TheoryData<string> PackFiles => [.. s_packFiles];
 
     /// <summary>레시피. 작업마다 하나씩이다.</summary>
-    public static TheoryData<string> Recipes =>
+    private static readonly string[] s_recipes =
     [
-        "build-world.md",
-        "add-item-poi.md",
-        "add-archetype.md",
-        "add-action.md",
-        "write-fallback-plan.md",
-        "add-interrupt.md",
-        "write-scenario.md",
-        "connect-game-server.md",
-        "prebake-and-review.md",
-        "operate.md",
-        "diagnose-npc.md",
-        "diagnose-validation.md",
+        "recipe-build-world",
+        "recipe-add-item-poi",
+        "recipe-add-archetype",
+        "recipe-add-action",
+        "recipe-write-fallback-plan",
+        "recipe-add-interrupt",
+        "recipe-write-scenario",
+        "recipe-connect-game-server",
+        "recipe-prebake-and-review",
+        "recipe-operate",
+        "recipe-diagnose-npc",
+        "recipe-diagnose-validation",
     ];
+
+    public static TheoryData<string> Recipes => [.. s_recipes];
 
     [Theory]
     [MemberData(nameof(PackFiles))]
-    public void Pack_FileExists(string name)
+    public void Pack_SectionExists(string name)
     {
-        Assert.True(File.Exists(Path.Combine(s_pack, name)), $"docs/llm/{name} 이 없다");
+        Assert.NotEmpty(TestPaths.Document(name));
     }
 
     [Theory]
     [MemberData(nameof(Recipes))]
     public void Recipe_HasEverySection(string name)
     {
-        string path = Path.Combine(s_pack, "RECIPES", name);
-
-        Assert.True(File.Exists(path), $"docs/llm/RECIPES/{name} 이 없다");
-
-        string text = File.ReadAllText(path);
+        string text = TestPaths.Document(name);
 
         // 같은 틀이라야 LLM 이 어디를 볼지 안다. "확인" 이 없으면 판정 없이 끝난다.
         Assert.Contains("## 확인", text, StringComparison.Ordinal);
@@ -73,7 +72,7 @@ public sealed partial class LlmPackTests
     [Fact]
     public void Context_FitsTheBudget()
     {
-        string text = File.ReadAllText(Path.Combine(s_pack, "CONTEXT.md"));
+        string text = TestPaths.Document("manual-context");
 
         // 토크나이저를 붙이지 않고 보수적으로 센다 — 한글은 대략 글자당 1토큰 이상이다.
         // 실제 토큰보다 적게 세면 예산을 넘긴 채 통과하므로 문자 수를 그대로 상한에 쓴다.
@@ -90,13 +89,13 @@ public sealed partial class LlmPackTests
     [MemberData(nameof(PackFiles))]
     public void Pack_ReferencedPathsExist(string name)
     {
-        string text = File.ReadAllText(Path.Combine(s_pack, name));
+        string text = TestPaths.Document(name);
 
         foreach (string path in PathsIn(text))
         {
             Assert.True(
                 File.Exists(TestPaths.At(path)) || Directory.Exists(TestPaths.At(path)),
-                $"docs/llm/{name} 이 없는 경로를 가리킨다: {path}");
+                $"docs/index.html#{name} 이 없는 경로를 가리킨다: {path}");
         }
     }
 
@@ -104,13 +103,13 @@ public sealed partial class LlmPackTests
     [MemberData(nameof(Recipes))]
     public void Recipe_ReferencedPathsExist(string name)
     {
-        string text = File.ReadAllText(Path.Combine(s_pack, "RECIPES", name));
+        string text = TestPaths.Document(name);
 
         foreach (string path in PathsIn(text))
         {
             Assert.True(
                 File.Exists(TestPaths.At(path)) || Directory.Exists(TestPaths.At(path)),
-                $"RECIPES/{name} 이 없는 경로를 가리킨다: {path}");
+                $"docs/index.html#{name} 이 없는 경로를 가리킨다: {path}");
         }
     }
 
@@ -138,9 +137,9 @@ public sealed partial class LlmPackTests
             "--allow-write", "--root",
         };
 
-        foreach (string file in Files())
+        foreach (string file in s_packFiles.Concat(s_recipes))
         {
-            string text = File.ReadAllText(file);
+            string text = TestPaths.Document(file);
 
             foreach (Match match in OptionPattern().Matches(text))
             {
@@ -148,7 +147,7 @@ public sealed partial class LlmPackTests
 
                 Assert.True(
                     known.Contains(option) || toolFlags.Contains(option),
-                    $"{Path.GetFileName(file)} 이 모르는 옵션을 쓴다: {option}");
+                    $"{file} 이 모르는 옵션을 쓴다: {option}");
             }
         }
     }
@@ -161,15 +160,15 @@ public sealed partial class LlmPackTests
     {
         var known = FixHints.Codes.ToHashSet(StringComparer.Ordinal);
 
-        foreach (string file in Files())
+        foreach (string file in s_packFiles.Concat(s_recipes))
         {
-            foreach (Match match in ValidationCodePattern().Matches(File.ReadAllText(file)))
+            foreach (Match match in ValidationCodePattern().Matches(TestPaths.Document(file)))
             {
                 string code = match.Groups[1].Value;
 
                 Assert.True(
                     known.Contains(code),
-                    $"{Path.GetFileName(file)} 이 사전에 없는 검증 코드를 쓴다: {code}");
+                    $"{file} 이 사전에 없는 검증 코드를 쓴다: {code}");
             }
         }
     }
@@ -183,7 +182,7 @@ public sealed partial class LlmPackTests
         Assert.True(File.Exists(linked), ".claude/skills/npc-server/SKILL.md 이 없다");
 
         Assert.Equal(
-            File.ReadAllText(Path.Combine(s_pack, "SKILL.md")).ReplaceLineEndings(),
+            TestPaths.Document("manual-skill").ReplaceLineEndings(),
             File.ReadAllText(linked).ReplaceLineEndings());
     }
 
@@ -191,7 +190,7 @@ public sealed partial class LlmPackTests
     [Fact]
     public void Skill_HasFrontMatter()
     {
-        string text = File.ReadAllText(Path.Combine(s_pack, "SKILL.md")).ReplaceLineEndings("\n");
+        string text = TestPaths.Document("manual-skill").ReplaceLineEndings("\n");
 
         Assert.StartsWith("---\n", text, StringComparison.Ordinal);
         Assert.Contains("\nname: npc-server\n", text, StringComparison.Ordinal);
@@ -205,7 +204,7 @@ public sealed partial class LlmPackTests
     [Fact]
     public void Context_KeepsSectionOrder()
     {
-        string text = File.ReadAllText(Path.Combine(s_pack, "CONTEXT.md"));
+        string text = TestPaths.Document("manual-context");
 
         ImmutableArray<string> expected =
         [
@@ -229,19 +228,6 @@ public sealed partial class LlmPackTests
             Assert.True(found >= 0, $"CONTEXT.md 에 '{heading}' 절이 없거나 순서가 바뀌었다");
 
             at = found;
-        }
-    }
-
-    private static IEnumerable<string> Files()
-    {
-        foreach (string file in Directory.EnumerateFiles(s_pack, "*.md"))
-        {
-            yield return file;
-        }
-
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(s_pack, "RECIPES"), "*.md"))
-        {
-            yield return file;
         }
     }
 

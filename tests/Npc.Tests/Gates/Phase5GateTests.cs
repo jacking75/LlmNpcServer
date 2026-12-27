@@ -25,7 +25,7 @@ namespace Npc.Tests.Gates;
 /// <para>
 /// <b>R&amp;D 연구 장치는 2026-08-06 에 걷어냈다</b> — 블라인드 평가 판정 수 · 오써링 공수 정산 ·
 /// 비용 오차율 · 수용 기준 체크 · 보고서 절 구성. 그 다섯은 삭제된 연구 문서를 읽는
-/// 검사였고, 판정 결과는 <c>docs/reference_metrics.html</c> 에 보존돼 있다.
+/// 검사였고, 판정 결과는 <c>docs/index.html#reference_metrics</c> 에 보존돼 있다.
 /// </para>
 /// </summary>
 [Collection(AllocationCollection.Name)]

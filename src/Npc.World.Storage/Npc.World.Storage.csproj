@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- 독립 세계의 저널·스냅숏·복구. docs/v2/WORLD_STORAGE.md. 파일 I/O 는 여기에만 둔다. -->
+  <!-- 독립 세계의 저널·스냅숏·복구. docs/index.html#manual-world-storage. 파일 I/O 는 여기에만 둔다. -->
   <ItemGroup>
     <ProjectReference Include="..\Npc.World\Npc.World.csproj" />
   </ItemGroup>

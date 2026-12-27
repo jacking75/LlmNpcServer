@@ -52,20 +52,42 @@ public sealed partial class DocsTools
 
         foreach (string path in Sources())
         {
-            string text = Strip(File.ReadAllText(path));
-            int score = Count(text, query);
-
-            if (score == 0)
+            string name = Relative(path);
+            string raw = File.ReadAllText(path);
+            if (name == "docs/index.html")
             {
-                continue;
+                // 통합본은 화면용 본문과 도구용 원문을 한 번씩 담는다. 검색 순위에는 한 번만 반영한다.
+                int start = raw.IndexOf("<!-- MANUAL:START -->", StringComparison.Ordinal);
+                int end = raw.IndexOf("<!-- MANUAL:END -->", StringComparison.Ordinal);
+                int source = raw.IndexOf("<script type=\"text/markdown\"", StringComparison.Ordinal);
+                if (start >= 0 && start < end && end < source)
+                {
+                    foreach (Match section in SectionRegex().Matches(raw, source))
+                    {
+                        AddHit(name + "#" + section.Groups[1].Value, section.Groups[2].Value);
+                    }
+
+                    raw = raw[..start] + raw[end..source];
+                }
             }
 
-            hits.Add((Relative(path), score, Snippet(text, query)));
+            AddHit(name, raw);
+        }
+
+        void AddHit(string name, string contents)
+        {
+            string text = Strip(contents);
+            int score = Count(text, query);
+
+            if (score > 0)
+            {
+                hits.Add((name, score, Snippet(text, query)));
+            }
         }
 
         if (hits.Count == 0)
         {
-            return $"'{query}' 를 찾지 못했다. 다른 말로 다시 찾거나 docs/llm/CONTEXT.md §4 의 작업 표를 본다.";
+            return $"'{query}' 를 찾지 못했다. 다른 말로 다시 찾거나 docs/index.html#manual-context §4 의 작업 표를 본다.";
         }
 
         // 점수 내림차순, 동점이면 파일 이름 — 같은 질의에 같은 순서가 나와야 한다.
@@ -111,7 +133,6 @@ public sealed partial class DocsTools
             .Where(p => p.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
                 || p.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
             .Where(p => !p.Contains(Path.Combine("docs", "schema"), StringComparison.OrdinalIgnoreCase))
-            .Where(p => !p.Contains(Path.Combine("docs", "wire"), StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.Ordinal))
         {
             yield return path;
@@ -155,6 +176,9 @@ public sealed partial class DocsTools
             + text.Substring(start, length).Trim()
             + (start + length < text.Length ? "…" : string.Empty);
     }
+
+    [GeneratedRegex("""<script type="text/markdown" id="source-([a-z0-9-]+)">(.*?)</script>""", RegexOptions.Singleline)]
+    private static partial Regex SectionRegex();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex TagRegex();

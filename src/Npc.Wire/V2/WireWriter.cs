@@ -11,7 +11,7 @@ namespace Npc.Wire.V2;
 /// 메모리 덤프다. 그것이 도는 이유는 <b>우리 쪽 두 구현이 같은 C# 컴파일러를 쓰기 때문</b>이고,
 /// 상대가 C++ 이나 다른 런타임이면 배치·엔디언·패딩을 <b>추측</b>해야 한다. 여기서는 필드마다
 /// 리틀엔디언으로 명시해 쓴다 — 그러면 명세가 "C# DTO 의 선언 순서" 가 아니라
-/// <c>docs/wire/layout_v2.md</c> 의 오프셋 표가 된다.
+/// <c>docs/index.html#manual-layout-v2</c> 의 오프셋 표가 된다.
 /// </para>
 ///
 /// <para>
@@ -109,7 +109,7 @@ public static class WireWriter
         return size;
     }
 
-    /// <summary>명령 하나를 쓴다. <b>오프셋은 <c>docs/wire/layout_v2.md</c> 가 표로 갖는다.</b></summary>
+    /// <summary>명령 하나를 쓴다. <b>오프셋은 <c>docs/index.html#manual-layout-v2</c> 가 표로 갖는다.</b></summary>
     /// <param name="destination">쓸 곳. <see cref="CommandSize"/> 이상.</param>
     /// <param name="command">쓸 값.</param>
     public static void WriteCommand(Span<byte> destination, in WireCommandV2 command)

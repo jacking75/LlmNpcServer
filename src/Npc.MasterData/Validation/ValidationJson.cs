@@ -105,7 +105,7 @@ public static class ValidationJson
                 loadError,
                 "참조 무결성이나 거리 행렬이 어긋났다. 마지막에 고친 파일부터 본다 — "
                 + "poi_distances.bin 은 pois.json 을 바꾸면 `npc regen` 으로 다시 만든다.",
-                ["docs/reference_masterdata.html"]));
+                ["docs/index.html#reference_masterdata"]));
         }
 
         var skipped = new List<SkippedJson>(report.Skipped.Length);

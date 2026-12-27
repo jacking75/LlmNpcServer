@@ -14,7 +14,7 @@
     소요는 4세트 합쳐 약 2분이다.
 
 .PARAMETER Out
-    산출 경로. 기본 docs/measurements/W10_weights.md
+    산출 경로. 기본 artifacts/docs/manual-w10-weights.md
 
 .EXAMPLE
     ./tools/run_weight_ab.ps1
@@ -30,7 +30,7 @@ $repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $repo
 
 if (-not $Out) {
-    $Out = Join-Path $repo 'docs/measurements/W10_weights.md'
+    $Out = Join-Path $repo 'artifacts/docs/manual-w10-weights.md'
 }
 
 $env:NPC_WEIGHTS_OUT = $Out

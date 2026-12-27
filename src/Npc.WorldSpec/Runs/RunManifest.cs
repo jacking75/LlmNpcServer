@@ -20,7 +20,7 @@ public sealed record RunPlans(int Generated, int Pinned, string Sha256)
 }
 
 /// <summary>
-/// 회차의 조건과 결과 해시 (<c>run.json</c>). 형식은 <c>docs/v2/DESIGN.md</c> §4.
+/// 회차의 조건과 결과 해시 (<c>run.json</c>). 형식은 <c>docs/index.html#manual-design</c> §4.
 /// <b>시각을 적지 않는다</b> — 같은 조건의 두 회차가 같은 파일이어야 한다.
 /// </summary>
 public sealed record RunManifest

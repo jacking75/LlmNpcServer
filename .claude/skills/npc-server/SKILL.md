@@ -40,15 +40,15 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 
 ## 먼저 읽는다
 
-1. `docs/llm/CONTEXT.md` — 3,000토큰 압축 컨텍스트. **이것부터 읽는다** (§4 가 작업별 파일 표다)
-2. 해당 작업의 `docs/llm/RECIPES/*.md`
+1. `docs/index.html#manual-context` — 3,000토큰 압축 컨텍스트. **이것부터 읽는다** (§4 가 작업별 파일 표다)
+2. 해당 작업의 `docs/index.html#recipes`
 
 `src/` 96파일 21,000줄을 훑지 않는다. CONTEXT §4 에서 줄을 찾아 거기 적힌 파일만 연다.
 
 ## 작업 순서
 
 **먼저 원천이 무엇인지 본다.** 폴더에 `world.json` 이 있고 그 안에 `import` 가 없으면 원천은 그 파일 하나다.
-아래 순서가 아니라 `docs/llm/RECIPES/build-world.md`를 따른다:
+아래 순서가 아니라 `docs/index.html#recipe-build-world`를 따른다:
 `npc world init → validate → build → test → explain`. `.npc/generated/` 의 `masterdata/` 는 생성물이라 고치지 않는다.
 
 1. **지금 상태를 먼저 본다.** 추측하지 않는다.
@@ -57,7 +57,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
    npc explain action <id>      # 전제·효과·누가 쓸 수 있는가
    npc timeline archetype <id>  # 24시간 띠
    ```
-2. **레시피를 연다.** `docs/llm/RECIPES/` 에 작업별 절차가 있다.
+2. **레시피를 연다.** `docs/index.html#recipes` 에 작업별 절차가 있다.
 3. **번호가 필요하면 물어본다.** `npc next-code archetypes|items|pois|actions|zones|flags`.
    눈으로 세지 않는다 — 예약 구간이 있고 중복은 조용히 깨진다.
 4. **고친다.** JSON 서식(들여쓰기·키 순서)을 보존한다.
@@ -81,7 +81,7 @@ description: LlmNpcServer 저장소에서 MMO NPC 콘텐츠(마스터데이터·
 - **일일 토큰 캡 우회** — 초과 시 T2 → T1 강등 → 거절이 정답이다
 - `#pragma warning disable` — `TreatWarningsAsErrors` 다. 고친다
 - **생성물 직접 편집** — `prompt/` · `npc_instances.json` · `poi_distances.bin` ·
-  `docs/schema/` · `docs/llm/VALIDATION.md`
+  `docs/schema/` · `docs/index.html#manual-validation`
 - **검증을 건너뛴 플랜**을 런타임에 올리기
 - 틱 루프에 `await`·LINQ·힙 할당·`lock`·`DateTime` (`AGENTS.md` §2.1)
 

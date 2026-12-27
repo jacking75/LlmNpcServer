@@ -3,7 +3,7 @@ using Npc.WorldSpec.Runs;
 
 namespace Npc.Tests.WorldSpec;
 
-/// <summary><c>npc-server</c> 찾기와 띄우기 (<c>docs/v2/DESIGN.md</c> §5).</summary>
+/// <summary><c>npc-server</c> 찾기와 띄우기 (<c>docs/index.html#manual-design</c> §5).</summary>
 public sealed class ServerProcessTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("npc-server-process-").FullName;

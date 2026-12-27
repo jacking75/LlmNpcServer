@@ -43,6 +43,6 @@ Studio 의 **사회 · 역사** 화면이 셋을 읽는다.
 | 파일 | 내용 |
 |---|---|
 | `masterdata/` | [최소 월드](../minimal/README.md) 에 존 둘, 직업 둘, 푸성귀를 더한 것 |
-| `world.sim.json` | 재고·생산·값·운송·이체의 규칙. 형식은 [DESIGN §10](../../../docs/v2/DESIGN.md) |
+| `world.sim.json` | 재고·생산·값·운송·이체의 규칙. 형식은 [DESIGN §10](../../../docs/index.html#manual-design) |
 | `scenarios/` | 길이 막혔다 열리는 시나리오와 그 대조군 |
 | `planstore/pinned/` | 주민의 평시 계획. 빵을 사러 가고, 못 사면 폴백(들에서 푸성귀 뜯기)으로 떨어진다 |

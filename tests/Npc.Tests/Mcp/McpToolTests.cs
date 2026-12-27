@@ -195,6 +195,7 @@ public sealed class McpToolTests
 
         // 규칙 파일이 검색 대상에 들어 있는가. 흔한 말로 찾으면 등장 횟수 순위에 밀려 엉뚱하게 깨진다.
         Assert.Contains("AGENTS.md", tools.Search("리뷰 반려"), StringComparison.Ordinal);
+        Assert.Contains("docs/index.html#manual-concepts", tools.Search("명령 하나의 생애"), StringComparison.Ordinal);
         Assert.Contains("찾지 못했다", tools.Search("zzz-없는말-zzz"), StringComparison.Ordinal);
         Assert.Contains("query 가 비어 있다", tools.Search("  "), StringComparison.Ordinal);
     }

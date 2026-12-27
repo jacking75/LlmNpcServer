@@ -7,14 +7,14 @@
 
 - **`masterdata/` 와 코드가 사실의 출처다.** 문서는 그것을 설명한다. 둘이 어긋나면 **둘 중 하나가 버그다** —
   임의로 코드에 맞추지 말고 어느 쪽이 맞는지 물어본 뒤 **같은 커밋에서 문서도 고친다.**
-- **`docs/reference_link.html`(연동 계약) · `docs/reference_masterdata.html`(스키마) 을 읽지 않고
+- **`docs/index.html#reference_link`(연동 계약) · `docs/index.html#reference_masterdata`(스키마) 을 읽지 않고
   계약·마스터데이터를 건드리지 않는다.** 타입 이름·ID 체계·스키마가 전부 여기 있다.
 - 사양에 없는 구조를 새로 도입하지 않는다. 필요하면 **먼저 레퍼런스 문서에 추가**한다.
 - 근거가 불충분하면 **멈추고 보고한다.** 추정치를 쓰지 않고, 어긋난 값은 어긋난 대로 적는다.
 - 언어: 코드 주석·커밋 메시지·문서는 **한국어**. 식별자·타입명·로그 메시지는 영어.
-- **생성물을 손으로 고치지 않는다** — `docs/openapi.json` · `docs/wire/layout_v2.md` · `docs/schema/` ·
-  `docs/llm/VALIDATION.md` · `masterdata/npc_instances.json` · `masterdata/poi_distances.bin`. 원천을 고치고 생성기를 돌린다.
-- `docs/security/` · `docs/legal/` 의 **"미실시" 표시를 지우지 않는다.**
+- **생성물을 손으로 고치지 않는다** — `docs/openapi.json` · `docs/index.html#manual-layout-v2` · `docs/schema/*.json` · `docs/schema/wire/vectors_v2/` ·
+  `docs/index.html#manual-validation` · `docs/index.html#manual-diagnostics` · `masterdata/npc_instances.json` · `masterdata/poi_distances.bin`. 원천을 고치고 생성기를 돌린다.
+- `docs/index.html`의 보안·라이선스 문서에서 **"미실시" 표시를 지우지 않는다.**
 - MCP 가 붙어 있으면(`.mcp.json`) 파일을 뒤지기 전에 툴을 부른다. CLI 와 같은 코어라 답이 같다.
 - 코드 주석의 `docs/NN §M` 은 삭제된 사양을 가리키는 이력이다. 원문은 `git log --diff-filter=D -- docs/` 에 있다.
   새 주석에는 쓰지 않는다.
@@ -63,7 +63,7 @@ dotnet run -c Release --project src/Npc.Host -- --loopback --npcs 500 --time-sca
 ### 2.2 게임서버 연동 계약 — `Npc.Contracts` (N1~N8)
 
 우리가 만드는 것은 **NPC 서버**다. `IGameServerLink` 는 게임서버의 인터페이스가 아니라 **게임서버로 향하는
-아웃바운드 포트**이고, `Npc.Sim` 은 상대방 역할을 하는 우리 쪽 가짜 구현이다. 전문은 `docs/reference_link.html`.
+아웃바운드 포트**이고, `Npc.Sim` 은 상대방 역할을 하는 우리 쪽 가짜 구현이다. 전문은 `docs/index.html#reference_link`.
 
 | # | 규칙 |
 |---|---|
@@ -185,7 +185,7 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 - **`Npc.Runtime` · `Npc.Planning` 은 `Npc.Memory` 를 참조하지 않는다.** 기억을 읽는 것은 재계획 워커이고
   받는 타입은 `IMemoryReader`(읽기 전용)다. 쓰기 주체는 게임서버와 대화 서비스다.
 - **`Npc.Runtime` 은 `Npc.World` · `Npc.WorldSpec` 도 참조하지 않는다.** 런타임과 세계는 링크의 양쪽에 서고 서로의 상태 배열을 만지지 않는다.
-- v2 의 파일 형식·이름은 `docs/v2/DESIGN.md` 가 정한다. 거기 없는 것을 새로 만들지 않는다.
+- v2 의 파일 형식·이름은 `docs/index.html#manual-design` 가 정한다. 거기 없는 것을 새로 만들지 않는다.
 - `Npc.Core` · `Npc.Contracts` 에 NuGet 패키지를 추가하지 않는다. `[MemoryPackable]` 은 `Npc.Wire` 의 DTO 에만 붙인다.
 - `Npc.Narrative` 는 잎이다. `Npc.Host` · 런타임이 참조하지 않는다. `Npc.Studio` 도 Host · Runtime 을 참조하지 않는다.
 - `Npc.MasterData/Authoring/` 은 편집 도구다. 로더가 의존하지 않는다 (예외: `DerivedArtifacts`).
@@ -199,12 +199,12 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 
 시작하기 전:
 
-0. 고칠 것이 `world.json` 으로 만든 세계면 `docs/llm/RECIPES/build-world.md` 만 따른다. 빌드 성공으로 끝내지 않고 `npc world test` 로 판정한다
-1. `docs/llm/CONTEXT.md` §4 의 작업별 표에서 해당 줄을 찾아 **거기 적힌 파일만 연다.** 없으면 이름으로 검색한다
+0. 고칠 것이 `world.json` 으로 만든 세계면 `docs/index.html#recipe-build-world` 만 따른다. 빌드 성공으로 끝내지 않고 `npc world test` 로 판정한다
+1. `docs/index.html#manual-context` §4 의 작업별 표에서 해당 줄을 찾아 **거기 적힌 파일만 연다.** 없으면 이름으로 검색한다
 2. 고칠 파일의 `tests/Npc.Tests/<같은이름>Tests.cs` 를 먼저 읽는다 — 무엇을 보장하는지가 거기 있다
 3. 건드리는 타입이 두 레퍼런스에 정의되어 있으면 그 이름·시그니처를 그대로 쓴다
 4. §2 의 절대 규칙에 걸리는지 본다
-5. 수용 기준(`docs/reference_metrics.html` §13)에 해당 항목이 있으면 테스트를 같이 쓴다
+5. 수용 기준(`docs/index.html#reference_metrics` §13)에 해당 항목이 있으면 테스트를 같이 쓴다
 
 끝내기 전:
 
@@ -258,7 +258,7 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 
 ## 7. 자주 하는 실수
 
-증상과 확인 방법은 `docs/llm/ANTIPATTERNS.md` 에 있다. 아래는 조용히 틀리는 것들이다.
+증상과 확인 방법은 `docs/index.html#manual-antipatterns` 에 있다. 아래는 조용히 틀리는 것들이다.
 
 | 하지 않는다 | 대신 |
 |---|---|
@@ -288,4 +288,4 @@ tools/gen_*.cs      ←  #:project 로 MasterData (파생물 잠금 갱신)
 | 정확성 vs 처리량 (검증) | 정확성. 검증을 건너뛴 플랜을 런타임에 올리지 않는다 |
 | 새 액션 추가 요청 | 40개 상한. 하나를 빼거나 기존 액션의 파라미터로 흡수 |
 | 새 마스터데이터 필드 | 프롬프트 서픽스에 실리면 300토큰 예산부터 |
-| 실측 수치가 필요할 때 | `docs/reference_metrics.html`. 로컬 수치는 VRAM 8 GB 에 묶여 있어 외삽하지 않는다 |
+| 실측 수치가 필요할 때 | `docs/index.html#reference_metrics`. 로컬 수치는 VRAM 8 GB 에 묶여 있어 외삽하지 않는다 |

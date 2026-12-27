@@ -160,7 +160,7 @@ public static class SchemaCatalog
         root["description"] =
             $"{entry.DataFile} 의 구조. **스키마는 검증기가 아니다** — "
             + "교차 제약(V5 가중치 합 · V6 total_keys · V10 정원 · V11 도달)은 여기서 표현할 수 없고 "
-            + "MasterDataValidator 가 판정한다. docs/reference_masterdata.html 이 전문이다.";
+            + "MasterDataValidator 가 판정한다. docs/index.html#reference_masterdata 이 전문이다.";
 
         // required 를 싣지 않는다.
         //

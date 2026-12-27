@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "sdk" / "python"))
 from npc_sidecar import Bundle, Command, CommandKind, Event, EventKind, Position, Sidecar, reply  # noqa: E402
 from npc_sidecar import link, npc_wire as wire  # noqa: E402
 
-VECTORS = ROOT / "docs" / "wire" / "vectors_v2"
+VECTORS = ROOT / "docs" / "schema" / "wire" / "vectors_v2"
 
 
 def vector(name: str) -> bytes:
@@ -122,7 +122,7 @@ class GoldenBytes(unittest.TestCase):
         self.assertEqual(golden, bytes(again))
 
     def test_reference_codec_is_the_same_file(self):
-        self.assertEqual((ROOT / "docs/wire/reference/npc_wire.py").read_bytes().replace(b"\r\n", b"\n"),
+        self.assertEqual((ROOT / "docs/schema/wire/reference/npc_wire.py").read_bytes().replace(b"\r\n", b"\n"),
                          pathlib.Path(wire.__file__).read_bytes().replace(b"\r\n", b"\n"))
 
 

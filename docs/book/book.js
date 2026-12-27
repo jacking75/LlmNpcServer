@@ -15,33 +15,25 @@
 
     { part: '2부 — 공통 계약', file: 'ch02.html', no: '2장', title: '마스터데이터 — 단일 원천',
       desc: '64비트 월드 플래그 · 액션 37종 · 아키타입 40종 · 버킷 2,880 · 검증 V1~V13.' },
-    { part: '2부 — 공통 계약', file: 'ch03.html', no: '3장', title: '게임서버 링크 계약',
-      desc: 'N1~N8 · 명령 12종 / 이벤트 17종 · 명령은 유실된다는 전제 · 링크 구현체 5종.' },
+    { part: '2부 — 공통 계약', file: 'ch03.html', no: '3장', title: '게임서버 링크와 전송',
+      desc: '명령·이벤트 계약부터 TCP 프레임과 테스트 베드까지.' },
     { part: '2부 — 공통 계약', file: 'ch04.html', no: '4장', title: '플랜 DSL과 4단 검증기',
       desc: 'LLM이 내는 유일한 산출물 · JSON에서 CompiledPlan까지 · 무엇을 어떻게 반려하나.' },
 
-    { part: '3부 — 결정론 런타임 L0', file: 'ch05.html', no: '5장', title: '틱 루프와 SoA 저장소',
-      desc: '10Hz · 예산 20ms · await 두 개 · 할당 0 · class Npc를 5,000개 만들지 않는 이유.' },
+    { part: '3부 — 결정론 런타임 L0', file: 'ch05.html', no: '5장', title: '틱 루프와 멀티스레드 구조',
+      desc: '틱 작성자와 명령 계산 워커의 분담, 비동기 재계획, SoA 저장소와 결정론.' },
     { part: '3부 — 결정론 런타임 L0', file: 'ch06.html', no: '6장', title: '인지 LOD와 재계획 큐',
       desc: '5,000마리 중 누구를 볼 것인가. 밴드·슬라이스·상한 150 · 점수 힙 · 가중치 A/B.' },
     { part: '3부 — 결정론 런타임 L0', file: 'ch07.html', no: '7장', title: '플랜 실행·인터럽트·전환',
       desc: '스텝 상태기계 · 타임아웃 합성 · 상관 ID · 인터럽트 규칙 · 버킷 전환 지터.' },
 
-    { part: '4부 — 플랜 생성 L3', file: 'ch08.html', no: '8장', title: '프롬프트와 LLM 컴파일러',
-      desc: '프리픽스 13,488 토큰과 서픽스 300 토큰 · 캐시 · 재시도 1회 · 구조 3단.' },
-    { part: '4부 — 플랜 생성 L3', file: 'ch09.html', no: '9장', title: '티어·예산·캐시·프리베이크',
-      desc: 'T0/T1/T2 라우팅 · 상한 4개 · 플랜 스토어 · 2,880 중 264만 만들면 되는 이유.' },
+    { part: '4부 — 플랜 생성 L3', file: 'ch08.html', no: '8장', title: 'LLM 플랜 생성과 비용 관리',
+      desc: '프롬프트 조립과 검증, 티어 라우팅, 캐시와 프리베이크.' },
+    { part: '5부 — 실행과 확장', file: 'ch09.html', no: '9장', title: '실행 설정과 성능 검증',
+      desc: '옵션 조합부터 /metrics 해석, 테스트와 실측 결과까지.' },
 
-    { part: '5부 — 경계 밖', file: 'ch10.html', no: '10장', title: '전송과 테스트 베드',
-      desc: '와이어 프레임 · 핸드셰이크 4값 · 소켓 게임서버 대역 · WinForms 뷰어 (P6).' },
-
-    { part: '6부 — 돌려보고 고치기', file: 'ch11.html', no: '11장', title: '설정을 바꾸면 무엇이 달라지나',
-      desc: '실행 옵션 26개 · appsettings.Llm.json · 마스터데이터 상수 → 동작 변화 매트릭스.' },
-    { part: '6부 — 돌려보고 고치기', file: 'ch12.html', no: '12장', title: '관측 · 테스트 · 게이트 · 실측',
-      desc: '/metrics 읽는 법 · 테스트 카테고리 8종 · P1~P6 게이트 결과 · 빗나간 추정들.' },
-
-    { part: '부록', file: 'ch13.html', no: '부록', title: '코드 맵 · 확장 레시피 · 용어집',
-      desc: '파일별 한 줄 지도 · 액션/아키타입 추가 절차 · 자주 하는 실수 · 용어 대조표.' }
+    { part: '5부 — 실행과 확장', file: 'ch10.html', no: '10장', title: '코드 맵 · 확장 레시피 · 용어집',
+      desc: '부록. 파일과 역할 검색, 기능별 확장 절차, 자주 하는 실수와 용어.' }
   ];
 
   var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
@@ -72,7 +64,7 @@
     html += '<div class="tools">' +
       '<button type="button" id="themeBtn">테마</button>' +
       '<button type="button" id="motionBtn">애니메이션</button>' +
-      '<a href="../index.html">한장 안내서</a>' +
+      '<a href="../index.html">통합 안내서</a>' +
       '<a href="../../README.md">README</a>' +
       '</div>';
 
@@ -131,7 +123,7 @@
     main.appendChild(div);
 
     document.addEventListener('keydown', function (e) {
-      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.target && /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowLeft' && prev) location.href = prev.file;
       if (e.key === 'ArrowRight' && next) location.href = next.file;

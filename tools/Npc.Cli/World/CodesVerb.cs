@@ -4,7 +4,7 @@ using Npc.WorldSpec.Diagnostics;
 
 namespace Npc.Cli.World;
 
-/// <summary><c>npc world codes</c> — 진단 사전. 문서 <c>docs/v2/DIAGNOSTICS.md</c> 는 이 출력이다.</summary>
+/// <summary><c>npc world codes</c> — 진단 사전. 문서 <c>docs/index.html#manual-diagnostics</c> 는 이 출력이다.</summary>
 internal static class CodesVerb
 {
     public static int Run(WorldContext context)

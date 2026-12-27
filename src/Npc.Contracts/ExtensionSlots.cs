@@ -18,7 +18,7 @@ public enum ExtSlot : byte
 /// 등록되지 않은 Kind 에서는 <b>0 이어야 한다</b>. <c>Ext_ZeroForUndefinedKinds</c> 가 강제한다.
 ///
 /// <para>
-/// 슬롯을 쓰려면 여기에 줄을 추가하고 <c>docs/reference_link.html</c> 의 표를
+/// 슬롯을 쓰려면 여기에 줄을 추가하고 <c>docs/index.html#reference_link</c> 의 표를
 /// <b>같은 커밋에서</b> 고친다. <b>지금 등록된 슬롯은 없다.</b>
 /// </para>
 ///

@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "docs" / "wire" / "reference"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "docs" / "schema" / "wire" / "reference"))
 import npc_wire as wire  # noqa: E402
 
 

@@ -19,11 +19,22 @@ public sealed class ReadmeTests
         Assert.True(readme.Split('\n').Length <= 250);
     }
 
-    [Fact]
-    public void AdoptionGuide_RelativeLinksResolve()
+    [Theory]
+    [InlineData("manual-adoption")]
+    [InlineData("manual-readme")]
+    public void Guide_RelativeLinksResolve(string id)
     {
-        string text = File.ReadAllText(TestPaths.At("docs", "ADOPTION.md"));
+        string text = TestPaths.Document(id);
         Assert.Empty(MissingLinks(text, TestPaths.At("docs")));
+        string html = File.ReadAllText(TestPaths.At("docs", "index.html"));
+        foreach (Match link in Links.Matches(text))
+        {
+            string target = link.Groups[1].Value;
+            if (target.StartsWith('#'))
+            {
+                Assert.Contains($"id=\"{target[1..]}\"", html, StringComparison.Ordinal);
+            }
+        }
     }
 
     [Fact]

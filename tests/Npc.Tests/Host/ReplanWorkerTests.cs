@@ -496,7 +496,7 @@ public sealed class ReplanWorkerTests
 
     /// <summary>
     /// 이탈은 플랜을 받자마자도 참이다. 간격이 없던 때는 같은 NPC 가 하루에 수십 번 첫 스텝으로 되돌아가
-    /// 잠자리에 닿지 못했다 (docs/reference_metrics.html §15).
+    /// 잠자리에 닿지 못했다 (docs/index.html#reference_metrics §15).
     /// </summary>
     [Fact]
     public async Task Deviation_DoesNotReplanTheSameNpcTwiceADay()

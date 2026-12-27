@@ -175,7 +175,7 @@ public sealed class WireV2DtoTests
     ///
     /// 지금 <see cref="ExtensionSlots"/> 에 등록된 것이 하나도 없으므로, 모든 Kind 에서
     /// <c>ExtA</c>·<c>ExtB</c> 가 0 이어야 깨끗하다. 슬롯을 쓰려면 등록부에 줄을 추가하고
-    /// <c>docs/reference_link.html</c> 의 표를 같은 커밋에서 고친다.
+    /// <c>docs/index.html#reference_link</c> 의 표를 같은 커밋에서 고친다.
     /// </summary>
     [Fact]
     public void Ext_ZeroForUndefinedKinds()
@@ -234,7 +234,7 @@ public sealed class WireV2DtoTests
     /// <para>
     /// <b>이 단언은 "지금 아무도 예약 슬롯을 쓰지 않는다" 를 못 박는다.</b> 누군가 등록 없이
     /// 쓰기 시작하면 <c>Ext_ZeroForUndefinedKinds</c> 가 먼저 깨지고, 등록하면 여기가 깨진다 —
-    /// 둘 중 하나는 반드시 깨지므로 <c>docs/reference_link.html</c> 의 표를 같이 고치게 된다.
+    /// 둘 중 하나는 반드시 깨지므로 <c>docs/index.html#reference_link</c> 의 표를 같이 고치게 된다.
     /// </para>
     /// </summary>
     [Fact]

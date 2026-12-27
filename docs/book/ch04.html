@@ -26,6 +26,12 @@
   </div>
 </div>
 
+<nav class="deep-links" aria-label="심화 읽기"><b>심화 읽기</b>
+  <a href="#cycle">종이에 한 바퀴 그려서 검증하기</a>
+  <a href="#dry-run">정적 검사에서 놓치기 쉬운 실행 순서</a>
+  <a href="#repair">규칙으로 고칠 수 있는 실패의 범위</a>
+</nav>
+
 <h2 id="doc">1. 플랜 문서 — LLM이 내는 유일한 것</h2>
 
 <div class="filepath">planstore/&lt;sha8&gt;/plans/blacksmith@Morning.Peace.Fair.json</div>
@@ -442,6 +448,198 @@ State before this step: AtWorkplace|HasFood|HasWater|HasTool|HasProduct|HasCoin|
   <code>differs_from</code>이 100 %인 것이 중요하다 — 같은 아키타입이라도 <b>아침과 밤의 플랜이 실제로 다르다</b>는 뜻이고,
   그게 "상황을 반영한다"의 조작적 정의다.
 </p>
+
+<h2 id="cycle">7. 종이에 한 바퀴 그려서 검증하기</h2>
+
+<p>처음 한 번 성공하는 일과가 매일 성공한다는 보장은 없다. 가장 짧은 예로 식사가 첫 스텝인 세 단계 플랜을 보자. 플랜을 검사할 때는 각 줄 왼쪽에 실행 직전 조건을, 오른쪽에 실행으로 바뀐 사실을 적는다. 마지막 줄에서 다시 첫 줄로 돌아가야 한다면 끝의 오른쪽 칸을 첫 줄의 왼쪽 칸과 맞춰 본다.</p>
+
+<figure class="chain"><ol><li>음식 보유</li><li>식사로 소비</li><li>휴식과 대기</li><li>다음 식사에 필요한 음식은?</li></ol><figcaption>시간이 흘렀다는 사실만으로 소지품이 생기지는 않는다.</figcaption></figure>
+
+<h3 class="case">실패한 줄 번호가 −1인 이유</h3>
+
+<p>세 스텝 모두 개별적으로는 실행할 수 있다. 검사기가 문제 삼는 것은 마지막 대기가 끝난 뒤 다시 식사하는 연결이다. 이 예제에서는 플랜을 일관성 검사기에 직접 넣어 그 경계를 확인한다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Validation/CoherenceValidatorTests.cs">CoherenceValidatorTests.cs</a> · <code>Coherence_V3_LOOP_NOT_CLOSED</code></p>
+
+<pre><code>// 첫 스텝 Eat 은 HasFood 를 요구하고 동시에 소비한다.
+// 다시 채우지 않으면 두 번째 사이클의 첫 스텝이 성립하지 않는다.
+const string Json = """
+    { "schema": 1, "goal": "test_goal", "loop": true,
+      "steps": [
+        { "action": "Eat", "args": {} },
+        { "action": "Rest", "args": { "duration_s": 600 } },
+        { "action": "Wait", "args": { "duration_s": 60 } }
+      ] }
+    """;
+
+ValidationResult result = Validate(Json);
+
+Assert.Equal("V3.LOOP_NOT_CLOSED", result.Code);
+Assert.Equal(-1, result.StepIndex);
+Assert.Contains("HasFood", result.Detail, StringComparison.Ordinal);</code></pre>
+
+<p><code>StepIndex</code>가 음수일 때 첫 줄의 인자 이름만 고치면 해결되지 않는다. 음식을 보충하는 경로가 필요하다. 그 경로에도 장소나 행동 허용 조건이 붙으므로 수정한 경로는 처음부터 다시 검사해야 한다.</p>
+
+<h3 class="case">채굴 세 번과 제작 세 번의 수지가 다른 이유</h3>
+
+<p>채굴 수량과 제작 수량의 숫자가 같아 보여도 수지표의 단위가 다르다. 광석의 개수와 완제품의 개수 사이에는 레시피가 있다. 어떤 입력을 곱하고 어떤 출력을 더하는지 먼저 적는다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Validation/CoherenceValidatorTests.cs">CoherenceValidatorTests.cs</a> · <code>Coherence_V3_RESOURCE_IMBALANCE</code></p>
+
+<pre><code>
+const string Json = """
+    { "schema": 1, "goal": "test_goal", "loop": true,
+      "steps": [
+        { "action": "MoveTo", "args": { "poi": "$nearest_field" } },
+        { "action": "Mine", "args": { "resource": "iron_ore", "count": 3 } },
+        { "action": "MoveTo", "args": { "poi": "$workplace" } },
+        { "action": "Craft", "args": { "recipe": "iron_sword", "count": 3 } },
+        { "action": "MoveTo", "args": { "poi": "$home" } },
+        { "action": "Sleep", "args": { "until_time": "Morning" } }
+      ] }
+    """;
+
+ValidationResult result = Validate(Json);
+
+Assert.Equal("V3.RESOURCE_IMBALANCE", result.Code);</code></pre>
+
+<p>반복 가능한 플랜인지 판단하려면 시작 재고를 빼고 한 바퀴의 순변화를 본다. 음수인 재료가 있다면 초기 재고를 늘려도 바닥나는 날을 뒤로 미룰 뿐이다. 단순한 보유 플래그가 이 수량 문제까지 보증할 수 없는 이유다.</p>
+
+<h2 id="dry-run">8. 정적 검사에서 놓치기 쉬운 실행 순서</h2>
+
+<p>모든 경로를 합산하면 어느 시점에 무엇이 모자란지 사라진다. 드라이런은 플랜을 실제 순서로 진행해 막히는 위치를 찾는다. 아래 코드는 특정 검사기의 실패를 격리하기 위해 해당 단계에 예제를 직접 넣는다. 앞선 검사에서 이미 걸러질 수 있는 입력도 포함한다.</p>
+
+<h3 class="case">제작 사이에 보관이 끼어 있다</h3>
+
+<p>대장장이가 광석을 가져오고, 검을 하나 만들어 보관한 뒤 다시 두 개를 만든다. 나중 스텝까지 자원을 추적해야 한다. 특히 실패를 조사할 때는 코드에 붙인 옛 테스트 이름과 실제 단언을 구별한다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Validation/DryRunValidatorTests.cs">DryRunValidatorTests.cs</a> · <code>DryRun_V4_DEADLOCK_OnSecondCycle</code></p>
+
+<pre><code>// 4단만 잡을 수 있는 경우 — 첫 사이클은 만든 검을 팔 수 있지만,
+// 두 번째 사이클에는 팔 물건이 없어 Trade 의 전제(HasProduct|HasCoin)가... 는 코인으로 성립한다.
+// 대신 만든 것보다 많이 보관하려 들면 두 번째 사이클에서 재고가 바닥난다.
+// 정적 분석(3단)은 개수를 모르므로 여기까지 못 온다.
+const string Json = """
+    { "schema": 1, "goal": "forge_and_stock", "loop": true, "steps": [
+      { "action": "MoveTo", "args": { "poi": "$nearest_field" } },
+      { "action": "Mine", "args": { "resource": "iron_ore", "count": 4 } },
+      { "action": "MoveTo", "args": { "poi": "$workplace" } },
+      { "action": "Craft", "args": { "recipe": "iron_sword", "count": 1 } },
+      { "action": "Store", "args": { "item": "iron_sword", "count": 1 } },
+      { "action": "Craft", "args": { "recipe": "iron_sword", "count": 2 } },
+      { "action": "MoveTo", "args": { "poi": "$home" } },
+      { "action": "Sleep", "args": { "until_time": "Morning" } } ] }
+    """;
+
+// 광석 4개를 캐서 1자루(2개)를 만들고, 남은 2개로 2자루(4개 필요)를 만들려 든다.
+// 플래그는 아직 서 있으므로(광석이 2개 남았다) 전제 검사로는 안 잡히고 수량에서 걸린다.
+ValidationResult result = Run(Json, "blacksmith");
+
+Assert.Equal("V4.RESOURCE_STARVE", result.Code);
+Assert.Contains("iron_ore", result.Detail, StringComparison.Ordinal);</code></pre>
+
+<p>여기서 검사하는 반환 코드는 <code>V4.RESOURCE_STARVE</code>이고 부족하다고 기록해야 할 항목은 <code>iron_ore</code>다. 완제품을 창고로 옮긴 것만으로는 원재료가 보충되지 않는다. 레시피의 투입량, 채굴량, 제작 횟수를 나란히 본다.</p>
+
+<h3 class="case">도착에 성공해도 목적 없는 왕복이 될 수 있다</h3>
+
+<p>집과 장터를 오가는 상인의 모든 이동이 가능하다고 하자. 이동만 여섯 번 반복하고 마지막에 휴식이 있으면 끝나는 플랜이라는 조건은 만족한다. 그러나 상점에서 하는 일이 빠졌다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Validation/DryRunValidatorTests.cs">DryRunValidatorTests.cs</a> · <code>DryRun_V4_OSCILLATION</code></p>
+
+<pre><code>// 집과 시장을 계속 왕복한다.
+const string Json = """
+    { "schema": 1, "goal": "pace_around", "loop": false, "steps": [
+      { "action": "MoveTo", "args": { "poi": "$market" } },
+      { "action": "MoveTo", "args": { "poi": "$home" } },
+      { "action": "MoveTo", "args": { "poi": "$market" } },
+      { "action": "MoveTo", "args": { "poi": "$home" } },
+      { "action": "MoveTo", "args": { "poi": "$market" } },
+      { "action": "MoveTo", "args": { "poi": "$home" } },
+      { "action": "Rest", "args": { "duration_s": 600 } } ] }
+    """;
+
+ValidationResult result = Run(Json, "merchant");
+
+Assert.Equal("V4.OSCILLATION", result.Code);
+Assert.Contains("back and forth", result.Detail, StringComparison.Ordinal);</code></pre>
+
+<p>검사기는 두 장소를 반복하는 패턴을 보고 진동으로 판정한다. 이 결과로 모든 왕복을 금지해서는 안 된다. 짐을 싣고 내리는 운송과 이동만 반복하는 예제를 구별하는 대조군이 필요하다.</p>
+
+<h2 id="repair">9. 규칙으로 고칠 수 있는 실패의 범위</h2>
+
+<p>수정기에게 필요한 정보는 실패 코드, 실패 스텝, 현재 직업이 갈 수 있는 장소다. 한 가지 전제만 빠졌을 때는 앞에 동작을 삽입하는 것으로 해결할 수 있다. 이미 허용된 길이를 다 쓴 플랜이라면 이야기가 달라진다.</p>
+
+<h3 class="case">기도하기 전에 사원으로 이동하기</h3>
+
+<p>아침 기도를 하려는 장로가 집에서 바로 기도한다. 장소 전제를 얻는 데 필요한 행동을 하나 넣고, 삽입한 줄과 기존 행동의 상대 위치를 살핀다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Validation/PlanRepairTests.cs">PlanRepairTests.cs</a> · <code>Repair_InsertsMoveBeforeAPlaceRequirement</code></p>
+
+<pre><code>// Pray 는 AtTemple 을 요구한다. 앞에 MoveTo 가 없다 —
+// few-shot 04 가 모델에게 가르치는 바로 그 실수다.
+(PlanDocument document, BucketKey bucket, ArchetypeId archetype) = Plan(
+    "elder",
+    """
+    {"schema":1,"goal":"morning_prayer","loop":true,"steps":[
+      {"action":"Pray","args":{"duration_s":900},"timeout_s":1200},
+      {"action":"MoveTo","args":{"poi":"$home"},"timeout_s":600},
+      {"action":"Sleep","args":{"until_time":"Morning"},"timeout_s":7200}]}
+    """);
+
+ValidationResult before = CoherenceValidator.Validate(document, bucket, archetype, s_data);
+
+Assert.False(before.IsValid);
+Assert.Equal("V3.PRECONDITION_UNMET", before.Code);
+
+RepairResult repair = PlanRepair.TryRepair(document, before, s_data, archetype);
+
+Assert.True(repair.Repaired, repair.Detail);
+Assert.Equal("InsertMove", repair.Rule);
+Assert.Equal(document.Steps.Length + 1, repair.Document.Steps.Length);
+Assert.Equal("MoveTo", repair.Document.Steps[0].Action);
+Assert.Equal("$temple", repair.Document.Steps[0].Args["poi"].GetString());
+
+// &lt;b&gt;고친 뒤 실제로 통과해야 한다.&lt;/b&gt; 여기가 이 테스트의 요점이다.
+ValidationResult after = CoherenceValidator.Validate(repair.Document, bucket, archetype, s_data);
+
+Assert.True(
+    after.IsValid,
+    $"수선했는데 3단을 여전히 통과하지 못한다 — {after.Code} step {after.StepIndex}: {after.Detail}");</code></pre>
+
+<p>새 문서의 첫 행동과 목적지, 전체 길이를 확인한 뒤 일관성 검사를 다시 한다. 실제 채택 때는 나머지 단계도 거쳐야 한다. 수정 성공 여부와 최종 실행 허가는 별개의 판단이다.</p>
+
+<h3 class="case">첫 줄을 고치려면 마지막 줄을 버려야 한다면</h3>
+
+<p>스텝 수를 상한까지 채우고 일터로 이동하는 동작이 빠진 플랜을 만든다. 새 스텝을 끼워 넣으려면 기존 스텝 하나를 지우거나 뜻을 바꿔야 한다.</p>
+
+<p class="case-source"><a href="../../tests/Npc.Tests/Validation/PlanRepairTests.cs">PlanRepairTests.cs</a> · <code>Repair_GivesUpAtTheStepLimit</code></p>
+
+<pre><code>var steps = new List&lt;string&gt;(PlanDocument.MaxSteps)
+{
+    """{"action":"Craft","args":{"recipe":"iron_sword","count":1},"timeout_s":1800}""",
+};
+
+while (steps.Count &lt; PlanDocument.MaxSteps)
+{
+    steps.Add("""{"action":"Wait","args":{"duration_s":60},"timeout_s":120}""");
+}
+
+(PlanDocument document, BucketKey bucket, ArchetypeId archetype) = Plan(
+    "blacksmith",
+    $$"""{"schema":1,"goal":"forge_now","loop":false,"steps":[{{string.Join(",", steps)}}]}""");
+
+ValidationResult failure = CoherenceValidator.Validate(document, bucket, archetype, s_data);
+
+Assert.False(failure.IsValid);
+
+RepairResult repair = PlanRepair.TryRepair(document, failure, s_data, archetype);
+
+Assert.False(repair.Repaired);
+Assert.Contains("상한", repair.Detail, StringComparison.Ordinal);</code></pre>
+
+<p>이때 수정기는 어떤 스텝이 덜 중요한지 임의로 정하지 않는다. 수정 불가 사유를 남기고, 작성자는 목표와 반복 조건을 다시 살핀다. 버리는 스텝이 귀가나 재료 보충이라면 다음 순환에서 더 큰 문제가 생긴다.</p>
+
+<p class="further">이어서 해 보기　<a href="../index.html#tutorial-ch18">반려 코드 읽기와 사람이 검수한 플랜 보관 →</a></p>
 
 <div class="ok">
   <span class="tag">4장 요약</span>

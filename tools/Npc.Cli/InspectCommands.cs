@@ -470,7 +470,7 @@ public static class HintsCommand
         ctx.Out.WriteLine();
         ctx.Out.WriteLine(
             $"검증 코드 {FixHints.Codes.Count()}건. "
-            + $"markdown 문서는 `npc hints --out {FixHintDocument.Path}` 가 만든다.");
+            + $"문서는 {FixHintDocument.Path} 에 있다. `npc hints --out hints.md`로 내보낼 수 있다.");
 
         return Program.Ok;
     }

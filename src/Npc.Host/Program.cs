@@ -1057,7 +1057,7 @@ internal sealed class NpcHost : IAsyncDisposable
         var restorer = new SnapshotRestorer(
             store, clock, zoneStates, core.Correlations, core.IndividualPlans, data);
 
-        // 독립 세계가 있으면 짝이 맞는 스냅숏이 둘 다 있을 때만 되살린다. 고르는 것은 세계다 (docs/v2/DESIGN.md §10.5).
+        // 독립 세계가 있으면 짝이 맞는 스냅숏이 둘 다 있을 때만 되살린다. 고르는 것은 세계다 (docs/index.html#manual-design §10.5).
         string? paired = world?.RuntimeSnapshot(options.ResolveSnapshotDir());
 
         RestoreResult restore = restorer.TryRestore(

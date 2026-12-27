@@ -162,16 +162,7 @@ public sealed partial class FixHintTests
     {
         // 문서는 생성물이다. 두 벌 관리하면 반드시 어긋나고, 어긋난 문서는 없는 것보다 나쁘다 —
         // LLM 이 그것을 근거로 삼는다.
-        string path = TestPaths.At("docs", "llm", "VALIDATION.md");
-
-        Assert.True(
-            File.Exists(path),
-            "docs/llm/VALIDATION.md 이 없다. "
-            + "dotnet run --project src/Npc.Host -- hints --out docs/llm/VALIDATION.md");
-
-        Assert.Equal(
-            HintsCommand.Render().ReplaceLineEndings(),
-            File.ReadAllText(path).ReplaceLineEndings());
+        TestPaths.VerifyDocument("manual-validation", HintsCommand.Render());
     }
 
     [Fact]

@@ -91,14 +91,11 @@ public sealed partial class StudioTextTests
     [Fact]
     public void Manual_UiLabelsExistInSource()
     {
-        string manual = TestPaths.At("docs", "npc_studio_manual.html");
-
-        if (!File.Exists(manual))
-        {
-            return;
-        }
+        string manual = TestPaths.At("docs", "index.html");
 
         string html = File.ReadAllText(manual);
+        Assert.Contains("id=\"npc_studio_manual\"", html, StringComparison.Ordinal);
+        Assert.Matches(UiLabel(), html);
         string sources = string.Join("\n", SourceFiles().Select(file => File.ReadAllText(file)));
         var missing = new List<string>();
 

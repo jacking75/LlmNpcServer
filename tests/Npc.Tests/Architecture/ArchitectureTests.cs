@@ -35,7 +35,7 @@ public sealed class ArchitectureTests
     };
 
     /// <summary>
-    /// v2 프로젝트의 승인된 의존 그래프 (AGENTS.md §3 · docs/v2/DESIGN.md §1).
+    /// v2 프로젝트의 승인된 의존 그래프 (AGENTS.md §3 · docs/index.html#manual-design §1).
     /// 아직 없는 프로젝트는 건너뛰고, 생기는 순간부터 위 표와 똑같이 강제한다.
     /// 여기 적힌 것을 전부 참조할 의무는 없다 — <b>더 참조하는 것이 금지다.</b>
     /// </summary>

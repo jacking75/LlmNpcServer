@@ -1,10 +1,10 @@
 """NPC 서버 링크 프로토콜 — 파이썬 참조 코덱 (B-03).
 
 이 파일은 **다른 언어로 게임서버를 구현할 때 베끼는 것**이다. 배치의 근거는
-``docs/wire/layout_v2.md`` 이고, 이 코덱이 맞는지는 ``docs/wire/vectors_v2/`` 의
+``docs/index.html#manual-layout-v2`` 이고, 이 코덱이 맞는지는 ``docs/schema/wire/vectors_v2/`` 의
 골든 바이트로 스스로 확인한다::
 
-    python docs/wire/reference/npc_wire.py
+    python docs/schema/wire/reference/npc_wire.py
 
 **손으로 고치기 전에 읽는다.** 오프셋 표는 C# 코드에서 뽑는 생성물이라, 표가 바뀌면
 이 파일도 같이 바뀌어야 한다. ``WireReferenceTests`` 가 두 쪽의 크기·오프셋을 대조한다.

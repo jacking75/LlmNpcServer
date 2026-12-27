@@ -1,4 +1,4 @@
-// 골든 바이트와 인증 태그를 확인한다. 인자는 docs/wire/vectors_v2 폴더다. 어긋나면 0 이 아닌 값으로 끝난다.
+// 골든 바이트와 인증 태그를 확인한다. 인자는 docs/schema/wire/vectors_v2 폴더다. 어긋나면 0 이 아닌 값으로 끝난다.
 
 #include <cstdio>
 #include <fstream>
@@ -58,7 +58,7 @@ bool round_trip_batch(const std::vector<std::uint8_t>& golden, std::size_t width
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::fprintf(stderr, "usage: npc_golden <docs/wire/vectors_v2>\n");
+        std::fprintf(stderr, "usage: npc_golden <docs/schema/wire/vectors_v2>\n");
         return 2;
     }
     const std::string folder = argv[1];

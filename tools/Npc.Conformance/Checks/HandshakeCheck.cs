@@ -20,7 +20,7 @@ namespace Npc.Conformance.Checks;
 /// </summary>
 public sealed class HandshakeCheck : IConformanceCheck
 {
-    /// <summary>이벤트 프레임 하나에 실을 수 있는 상한. docs/reference_link.html §5.5.</summary>
+    /// <summary>이벤트 프레임 하나에 실을 수 있는 상한. docs/index.html#reference_link §5.5.</summary>
     public const int MaxEventsPerFrame = 256;
 
     /// <inheritdoc/>

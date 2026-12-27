@@ -6,7 +6,7 @@ using Npc.WorldSpec.Compile;
 namespace Npc.WorldSpec.Overview;
 
 /// <summary>
-/// 개념 지도 한 장. 문서(<c>docs/v2/CONCEPTS.md</c>)를 <b>그대로</b> 어셈블리에 담아
+/// 개념 지도 한 장. 문서(<c>docs/index.html#manual-concepts</c>)를 <b>그대로</b> 어셈블리에 담아
 /// CLI(<c>npc world explain --overview</c>)와 Studio 첫 화면이 같은 원문을 읽는다 — 사본을 만들지 않는다.
 /// </summary>
 public static class ConceptMap

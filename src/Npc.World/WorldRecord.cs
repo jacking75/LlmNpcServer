@@ -164,7 +164,7 @@ public sealed record WorldRecord
     /// <summary>새로 묶는 양.</summary>
     public ImmutableArray<Posting> Holds { get; init; } = [];
 
-    /// <summary>종류별 인자. 자리는 <c>docs/v2/DESIGN.md</c> §10 의 표가 정한다.</summary>
+    /// <summary>종류별 인자. 자리는 <c>docs/index.html#manual-design</c> §10 의 표가 정한다.</summary>
     public ImmutableArray<int> Args { get; init; } = [];
 
     /// <summary>런타임에 알릴 결과.</summary>

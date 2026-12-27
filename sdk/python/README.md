@@ -53,4 +53,4 @@ NPC 서버가 껐다 켜지면 SDK 가 지금 상태를 다시 맞춘다. 게임
 python -m unittest discover -s sdk/python/tests
 ```
 
-`npc_sidecar/npc_wire.py` 는 `docs/wire/reference/npc_wire.py` 의 사본이다. 원본을 고치고 복사한다.
+`npc_sidecar/npc_wire.py` 는 `docs/schema/wire/reference/npc_wire.py` 의 사본이다. 원본을 고치고 복사한다.

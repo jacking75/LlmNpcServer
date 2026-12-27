@@ -9,7 +9,7 @@ namespace Npc.Conformance;
 /// 적합성 보고서 (B-07).
 ///
 /// <para>
-/// <b>게임서버 팀에 <c>reference_link.html</c> 과 함께 건네는 것이다.</b> 그래서 "통과/불합격"
+/// <b>게임서버 팀에 <c>index.html#reference_link</c> 과 함께 건네는 것이다.</b> 그래서 "통과/불합격"
 /// 만 적지 않는다 — 무엇을 어떻게 쟀는지와 <b>판정하지 못한 항목</b>을 같이 적는다.
 /// 미판정을 통과로 세면 보고서가 거짓이 된다.
 /// </para>
@@ -75,7 +75,7 @@ public static class Report
 
         text.Append(CultureInfo.InvariantCulture, $"# 게임서버 적합성 보고서 — {target}\n\n");
         text.Append(CultureInfo.InvariantCulture, $"회차: {stamp}\n\n");
-        text.Append("> 규약 전문은 `docs/reference_link.html` §11 이다. 이 보고서는 그 규약을\n");
+        text.Append("> 규약 전문은 `docs/index.html#reference_link` §11 이다. 이 보고서는 그 규약을\n");
         text.Append("> **관찰로 확인한 결과**이고, 관찰하지 못한 항목은 미판정으로 적는다 —\n");
         text.Append("> **미판정은 통과가 아니다.**\n\n");
 

@@ -83,7 +83,7 @@ enum class FailReason : std::uint8_t {
     Unreachable = 1, Interrupted = 3, PreconditionFailed, TargetGone, InventoryFull, InsufficientResource, Dead, Rejected,
 };
 
-using Command = npc_wire::CommandV2;   // 필드의 뜻은 docs/reference_link.html 에 있다
+using Command = npc_wire::CommandV2;   // 필드의 뜻은 docs/index.html#reference_link 에 있다
 using Event = npc_wire::EventV2;       // sequence 는 SDK 가 채운다. occurred_at 을 비우면 다음 틱이 들어간다
 
 inline CommandKind kind_of(const Command& c) { return static_cast<CommandKind>(c.kind); }

@@ -65,7 +65,7 @@ public static partial class Lexicon
 
     /// <summary>
     /// 직군. 아키타입 40개를 사람이 아는 일곱 묶음으로 나눈다
-    /// (<c>docs/reference_masterdata.html</c> §06 의 표 그대로).
+    /// (<c>docs/index.html#reference_masterdata</c> §06 의 표 그대로).
     ///
     /// <b>인형 색·목록 묶음·마법사 틀이 이것을 쓴다.</b> 표가 문서에만 있으면 화면이
     /// 그것을 쓸 수 없다 — 모르는 id 는 <see cref="ArchetypeGroup.Other"/> 다.

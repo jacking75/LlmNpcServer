@@ -179,7 +179,7 @@ public sealed class ConformanceBedTests
         string directory = TestPaths.At("docs", "measurements");
 
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, ReportStem + ".md"), markdown);
+        TestPaths.VerifyDocument("manual-conformance-testbed", markdown);
         File.WriteAllText(
             Path.Combine(directory, ReportStem + ".json"),
             Report.Json(results, "게임서버 대역 (Npc.TestGameServer)", "테스트 회차"));
@@ -254,13 +254,7 @@ public sealed class ConformanceBedTests
     [Fact]
     public void ConformanceReport_IsCommitted()
     {
-        string path = TestPaths.At("docs", "measurements", ReportStem + ".md");
-
-        Assert.True(
-            File.Exists(path),
-            "대역 적합성 보고서가 없다. Conformance_TestBedPasses 를 돌리면 만들어진다.");
-
-        string text = File.ReadAllText(path);
+        string text = TestPaths.Document("manual-conformance-testbed");
 
         Assert.Contains("판정: 합격", text, StringComparison.Ordinal);
         Assert.Contains("미판정은 통과가 아니다", text, StringComparison.Ordinal);

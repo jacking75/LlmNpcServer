@@ -7,7 +7,7 @@ namespace Npc.WorldSpec.Compile;
 public sealed record PlanCost(int PlanBuckets, double EstimatedUsd, string Basis)
 {
     /// <summary>
-    /// 2,880건을 $5.12 에 구운 실측을 나눈 값이다. 세계마다 다르므로 어림으로만 낸다 (<c>docs/ADOPTION.md</c>).
+    /// 2,880건을 $5.12 에 구운 실측을 나눈 값이다. 세계마다 다르므로 어림으로만 낸다 (<c>docs/index.html#manual-adoption</c>).
     /// </summary>
     private const double MeasuredCostPerBucket = 5.12 / 2_880;
 

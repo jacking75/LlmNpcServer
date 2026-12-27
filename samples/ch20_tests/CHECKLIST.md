@@ -60,7 +60,7 @@
 | 전량 프리베이크 회차 | **미실행** | 2,880건 콜드 필을 안 돌렸다 |
 | 블라인드 평가 12명 | **미실시** | 사람 시간이 필요하다 |
 
-> 근거는 [`docs/reference_metrics.html`](../../docs/reference_metrics.html) 와
+> 근거는 [`docs/index.html#reference_metrics`](../../docs/index.html#reference_metrics) 와
 > [`docs/measurements/`](../../docs/measurements/) 의 원자료에 있다.
 
 ---

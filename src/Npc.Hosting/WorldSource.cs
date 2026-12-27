@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Npc.Hosting;
 
 /// <summary>
-/// 세계 폴더에서 런타임이 읽을 v1 형식 폴더를 찾는다. 형식은 <c>docs/v2/DESIGN.md</c> §2 · §3 에 있다.
+/// 세계 폴더에서 런타임이 읽을 v1 형식 폴더를 찾는다. 형식은 <c>docs/index.html#manual-design</c> §2 · §3 에 있다.
 ///
 /// <b>선언(<c>world.json</c>)을 해석하지 않는다.</b> 컴파일은 <c>npc world build</c> 의 일이고,
 /// 여기서는 그 결과가 지금 선언의 것인지만 본다. 기동 경로에 선언 파서가 끼면

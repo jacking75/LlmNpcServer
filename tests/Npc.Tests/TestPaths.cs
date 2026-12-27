@@ -14,6 +14,27 @@ public static class TestPaths
     private static readonly string s_repoRoot = FindRepoRoot();
     private static readonly int s_archetypeCount = CountArchetypes();
 
+    private static readonly Lazy<string> s_manual = new(() => File.ReadAllText(At("docs", "index.html")));
+
+    /// <summary>통합 안내서의 한 절을 원문으로 읽는다. 화면용 본문도 존재해야 한다.</summary>
+    public static string Document(string id)
+    {
+        Assert.Contains($"id=\"{id}\"", s_manual.Value, StringComparison.Ordinal);
+        return Npc.Mcp.Tools.Resources.Section(s_manual.Value, id)
+            ?? throw new InvalidDataException($"docs/index.html#{id} 원문이 없다.");
+    }
+
+    /// <summary>생성물 차이가 있으면 검토할 원문을 남긴다. 테스트가 통합 문서 전체를 덮어쓰지 않는다.</summary>
+    public static void VerifyDocument(string id, string generated)
+    {
+        if (Document(id) == generated.ReplaceLineEndings("\n")) return;
+
+        string folder = At("artifacts", "docs");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, id + ".md"), generated);
+        Assert.Fail($"docs/index.html#{id} 갱신이 필요하다. 차이를 검토한 뒤 python tools/render_docs.py --update {id}");
+    }
+
     /// <summary>저장소 루트 (NpcServer.sln 이 있는 폴더).</summary>
     public static string RepoRoot => s_repoRoot;
 

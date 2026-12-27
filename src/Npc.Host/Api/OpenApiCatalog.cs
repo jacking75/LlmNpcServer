@@ -38,7 +38,7 @@ public readonly record struct ApiRoute(
 /// <b>왜 <c>Microsoft.AspNetCore.OpenApi</c> 를 쓰지 않는가.</b> 그 패키지는 <b>돌고 있는 앱</b>에서
 /// 문서를 만든다 — <c>docs/openapi.json</c> 을 생성물로 커밋하려면 빌드나 테스트가 서버를 띄워야
 /// 하고, 그러면 포트·수명·종료가 생성 과정에 끼어든다. 이 저장소는 이미
-/// <c>docs/schema/</c>·<c>docs/wire/</c> 를 <b>테스트가 만들고 대조하는</b> 방식으로 두고 있고,
+/// <c>docs/schema/</c>·<c>docs/schema/wire/</c> 를 <b>테스트가 만들고 대조하는</b> 방식으로 두고 있고,
 /// 명세도 같은 자리에 둔다.
 /// </para>
 ///

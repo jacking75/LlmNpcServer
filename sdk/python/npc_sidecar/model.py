@@ -1,4 +1,4 @@
-"""명령과 이벤트. 필드의 뜻은 docs/reference_link.html 에 있다."""
+"""명령과 이벤트. 필드의 뜻은 docs/index.html#reference_link 에 있다."""
 
 from __future__ import annotations
 

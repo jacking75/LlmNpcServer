@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    NPC 기억·관계 저장소 (D-03). docs/reference_masterdata.html §13.
+    NPC 기억·관계 저장소 (D-03). docs/index.html#reference_masterdata §13.
 
     AGENTS.md §3 — Core 만 참조한다. 외부 NuGet 의존 0.
     <b>Npc.Runtime 은 이 프로젝트를 참조하지 않는다.</b> 기억은 틱 루프 밖의 것이고,

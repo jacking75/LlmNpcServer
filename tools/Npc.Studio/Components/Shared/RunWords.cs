@@ -30,7 +30,7 @@ public readonly record struct GameClock(int StartHour, int TimeScale)
 /// </summary>
 internal static class RunWords
 {
-    /// <summary>확실성. <c>docs/v2/CONCEPTS.md</c> 의 네 갈래다.</summary>
+    /// <summary>확실성. <c>docs/index.html#manual-concepts</c> 의 네 갈래다.</summary>
     public static string Of(Certainty certainty) => certainty switch
     {
         Certainty.Confirmed => "기록에서 확인",

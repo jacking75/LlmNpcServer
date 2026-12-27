@@ -1,6 +1,6 @@
 namespace Npc.WorldSpec;
 
-/// <summary>세계 폴더의 고정 이름. 전문은 <c>docs/v2/DESIGN.md</c> §2 · §4 에 있다.</summary>
+/// <summary>세계 폴더의 고정 이름. 전문은 <c>docs/index.html#manual-design</c> §2 · §4 에 있다.</summary>
 public static class WorldFolder
 {
     /// <summary>사람이 고치는 유일한 원천.</summary>

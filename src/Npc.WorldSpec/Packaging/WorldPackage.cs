@@ -11,7 +11,7 @@ namespace Npc.WorldSpec.Packaging;
 /// <param name="Sha256">바이트의 SHA-256.</param>
 public sealed record PackageFile(long Bytes, string Sha256);
 
-/// <summary><c>package.json</c>. 형식은 <c>docs/v2/DESIGN.md</c> §3.1 이 정한다.</summary>
+/// <summary><c>package.json</c>. 형식은 <c>docs/index.html#manual-design</c> §3.1 이 정한다.</summary>
 public sealed record PackageManifest
 {
     /// <summary>형식 이름.</summary>

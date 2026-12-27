@@ -9,7 +9,7 @@ namespace Npc.Cli.World;
 /// <summary>
 /// <c>npc world</c> 하위 명령 하나가 받는 것.
 ///
-/// <b>출력 규약을 여기서 한 번만 지킨다</b> (<c>docs/v2/DESIGN.md</c> §6). <c>--json</c> 이면
+/// <b>출력 규약을 여기서 한 번만 지킨다</b> (<c>docs/index.html#manual-design</c> §6). <c>--json</c> 이면
 /// 표준출력에는 봉투 하나만 나가고 사람용 문장은 표준오류로 간다. 명령은 <see cref="Say"/> 와
 /// <see cref="Complete"/> 만 부른다.
 /// </summary>

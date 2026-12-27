@@ -198,7 +198,7 @@ internal static class WeightAbHarness
     public static string OutPath() =>
         Environment.GetEnvironmentVariable(OutPathVariable) is { Length: > 0 } path
             ? path
-            : TestPaths.At("docs", "measurements", "W10_weights.md");
+            : TestPaths.At("artifacts", "docs", "manual-w10-weights.md");
 
     /// <summary>세트 하나를 돌린다.</summary>
     public static async Task<WeightAbResult> RunAsync(

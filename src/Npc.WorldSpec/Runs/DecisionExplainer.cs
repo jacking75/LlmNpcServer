@@ -70,7 +70,7 @@ public sealed record ExplainedDivergence(string Against, long FirstTick, string 
 /// <param name="Cause">원인.</param>
 public sealed record ExplainedLink(string DecisionId, long Tick, string Kind, string Cause);
 
-/// <summary>결정 하나의 설명. 필드는 <c>docs/v2/DESIGN.md</c> §7 의 계약이다.</summary>
+/// <summary>결정 하나의 설명. 필드는 <c>docs/index.html#manual-design</c> §7 의 계약이다.</summary>
 /// <param name="Trade">
 /// 이 명령이 부른 거래의 원장 줄. 견준 후보마다 값과 재고와 까닭이 있다. <paramref name="Candidates"/> 와 달리
 /// <b>세계가 그 순간에 실제로 견준 것이다</b>. 거래가 아니었거나 원장이 없는 회차면 null.

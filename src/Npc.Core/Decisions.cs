@@ -1,7 +1,7 @@
 namespace Npc.Core;
 
 /// <summary>
-/// 틱 루프가 내린 결정의 종류. <c>docs/v2/DESIGN.md</c> §7.
+/// 틱 루프가 내린 결정의 종류. <c>docs/index.html#manual-design</c> §7.
 ///
 /// <b>틱마다 행동 후보를 견주는 기록이 아니다</b> — 런타임은 그런 일을 하지 않는다.
 /// 플랜이 바뀌거나, 즉시 반응하거나, 스텝이 실패한 <b>실제 분기</b>만 남긴다.

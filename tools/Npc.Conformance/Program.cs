@@ -308,7 +308,7 @@ internal static class Cli
     private const string Usage = """
         Npc.Conformance — 게임서버 적합성 테스트 키트 (B-07)
 
-          NPC 서버 대신 게임서버에 붙어 발행 규약(docs/reference_link.html §11)을
+          NPC 서버 대신 게임서버에 붙어 발행 규약(docs/index.html#reference_link §11)을
           지키는지 관찰하고 보고서를 낸다. 기본 모드는 명령을 내지 않는다.
           --probe 모드는 명령 3건을 보내며 게임 세계의 상태를 바꿀 수 있다.
 

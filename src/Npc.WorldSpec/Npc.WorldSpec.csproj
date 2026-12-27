@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    v2 세계 선언(world.json)의 파서·정규화·잠금·컴파일·진단, 회차 실행과 비교. docs/v2/DESIGN.md §1.
+    v2 세계 선언(world.json)의 파서·정규화·잠금·컴파일·진단, 회차 실행과 비교. docs/index.html#manual-design §1.
     잎이다 — 서버 기동 경로(Npc.Host·Npc.Hosting·Npc.Runtime)는 이 프로젝트를 참조하지 않는다.
   -->
   <ItemGroup>
@@ -9,10 +9,20 @@
     <ProjectReference Include="..\Npc.MasterData\Npc.MasterData.csproj" />
   </ItemGroup>
 
-  <!-- 개념 지도의 원문은 문서 하나다. CLI 와 Studio 는 어셈블리에 담긴 같은 글자를 보여 준다. -->
+  <!-- 통합 안내서에서 CLI·Studio에 필요한 개념 지도만 리소스로 뽑는다. -->
   <ItemGroup>
-    <EmbeddedResource Include="..\..\docs\v2\CONCEPTS.md" LogicalName="Npc.WorldSpec.concepts.md" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)concepts.txt" LogicalName="Npc.WorldSpec.concepts.md" />
   </ItemGroup>
+  <Target Name="ExtractConceptMap" BeforeTargets="PrepareResourceNames"
+          Inputs="../../docs/index.html;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)concepts.txt">
+    <PropertyGroup>
+      <_Manual>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../docs/index.html'))</_Manual>
+      <_Concepts>$([System.Text.RegularExpressions.Regex]::Match($(_Manual), '(?s)(?&lt;=id="source-manual-concepts"&gt;)\s*# .*?(?=&lt;/script&gt;)').Value.Trim())</_Concepts>
+    </PropertyGroup>
+    <Error Condition="$([System.String]::IsNullOrEmpty($(_Concepts)))" Text="docs/index.html의 개념 지도 원문이 없습니다." />
+    <WriteLinesToFile File="$(IntermediateOutputPath)concepts.txt" Lines="$([MSBuild]::Escape($(_Concepts)))"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 
   <!-- 내장 preset. 사본을 두지 않는다 — samples/worlds/<이름>/world.json 이 원천이다. -->
   <ItemGroup>

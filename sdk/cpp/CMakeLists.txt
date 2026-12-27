@@ -24,5 +24,5 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
   endforeach()
 
-  add_test(NAME golden COMMAND npc_golden ${CMAKE_CURRENT_SOURCE_DIR}/../../docs/wire/vectors_v2)
+  add_test(NAME golden COMMAND npc_golden ${CMAKE_CURRENT_SOURCE_DIR}/../../docs/schema/wire/vectors_v2)
 endif()
