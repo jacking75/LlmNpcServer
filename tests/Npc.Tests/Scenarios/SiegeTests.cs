@@ -3,6 +3,7 @@ using Npc.Contracts;
 using Npc.Core;
 using Npc.Core.Plan;
 using Npc.Gateway;
+using Npc.Llm;
 using Npc.Host.Api;
 using Npc.MasterData;
 using Npc.Planning;
@@ -22,35 +23,16 @@ namespace Npc.Tests.Scenarios;
 /// 실 LLM 을 부르지 않는다 — 필요한 War 버킷은 <c>planstore/</c> 에 프리베이크되어 있고
 /// 이 테스트가 보는 것은 <b>런타임의 전환 경로</b>다.
 ///
-/// <para>
-/// <b>네 건은 <c>Category=Gate</c> 다</b> (2026-07-28 결정 14).
-/// <c>planstore/plans/</c> 는 <c>.gitignore</c> 대상이라(AGENTS.md §6 — 재현 가능한 생성물)
-/// 저장소만 받은 상태에서는 War 버킷이 없고, 그러면 넷이
-/// <b>"War 인데 아무 플랜도 갈아타지 않았다"</b> 로 실패한다. 실제로 커밋 <c>a8ddd61</c> 에서 재현했다.
-/// </para>
-///
-/// <para>
-/// <b>버킷을 테스트가 합성해서 채우지 않는다.</b> 그렇게 하면 "War 에서 플랜이 달라졌다" 가
-/// 런타임이 아니라 픽스처의 성질이 되어 <b>테스트가 공허해진다</b> —
-/// 합성 플랜의 goal 만 바꿔도 통과하기 때문이다. 이 넷이 판정하려는 것은
-/// "프리베이크된 다른 버킷의 플랜으로 실제로 갈아타는가" 이고, 그러려면 진짜 산출물이 있어야 한다.
-/// </para>
-///
-/// <para>
-/// 그래서 <c>Category=Gate</c> 로 가른다 — <b>산출물이 없으면 실패하되</b> 기본 CI 에서는 뺀다.
-/// 없는 것을 통과로 세면 게이트가 거짓이 된다 (AGENTS.md §5).
-/// 나머지 셋(인터럽트 1틱 · 전환 p99 · 시나리오 파일 점검)은 산출물 없이도 성립하므로 상시 돈다.
-/// </para>
-///
-/// <para>
-/// 판정하려면 도달 집합 + 공성 <b>978버킷</b>을 프리베이크한다 —
-/// <c>docs/measurements/reach264_prebake.md §5.2</c> · §6 에 명령이 있다.
-/// </para>
+/// 게이트는 호스트가 선택하는 프리픽스의 플랜과 공용 고정 플랜을 함께 읽는다.
+/// 공성 플랜이 없을 때 테스트에서 합성하거나 통과로 처리하지 않는다.
+/// 시나리오가 실제로 쓰는 시간대와 기후에 해당하는 누락 키를 보고한다.
 /// </summary>
 [Collection(AllocationCollection.Name)]
 public sealed class SiegeTests
 {
     private static readonly MasterDataSet s_data = MasterDataLoader.Load(TestPaths.MasterData);
+    private static readonly PlanStoreLayout s_layout = PlanStoreLayout.Resolve(
+        TestPaths.At("planstore"), PromptPrefix.Build(s_data, TestPaths.MasterData).Sha256);
 
     /// <summary>시나리오 B 가 보는 세 아키타입. docs/14 §7.</summary>
     private static readonly string[] Watched = ["town_guard", "farmer", "blacksmith"];
@@ -105,7 +87,8 @@ public sealed class SiegeTests
             fallbackOf[entry.Archetype.Value] = id.Value;
         }
 
-        PlanStoreIo.LoadAll(TestPaths.At("planstore"), plans, s_data);
+        PlanStoreLoadReport report = PlanStoreIo.LoadAll(s_layout.Directory, s_layout.PinnedRoot, plans, s_data);
+        Assert.True(report.Failed == 0, string.Join("\n", report.Errors));
 
         var executor = new PlanExecutor(s_data, store, plans, correlations, emitter, timeScale: 600)
         {
@@ -149,6 +132,20 @@ public sealed class SiegeTests
 
         return new Rig(
             loop, store, clock, plans, swapper, transition, zones, interrupts, executor, queue, link, applier);
+    }
+
+    private static void RequireSiegePlans(Rig rig, ZoneId zone, RegionState state)
+    {
+        var missing = new List<string>();
+        foreach (string name in Watched)
+        {
+            Assert.True(s_data.Archetypes.TryGet(name, out ArchetypeDef def));
+            var key = new BucketKey(def.Code, rig.Clock.TimeOfDay, state, rig.Zones.ClimateOf(zone));
+            if (!rig.Plans.HasBucket(key)) missing.Add(key.Format(name));
+        }
+
+        Assert.True(missing.Count == 0,
+            $"공성 플랜 누락 ({s_layout.Directory}, {s_layout.PinnedRoot}/pinned)\n{string.Join("\n", missing)}");
     }
 
     private static PoiId FirstPoiIn(ZoneId zone)
@@ -289,7 +286,7 @@ public sealed class SiegeTests
     /// 존 이벤트는 <see cref="BucketTransition.ZoneJitterSpread"/>(±14 = 2.9초 창)를 쓴다.
     /// </summary>
     [Fact]
-    [Trait("Category", "Gate")]   // 프리베이크된 War 버킷이 있어야 판정된다 (아래 클래스 주석)
+    [Trait("Category", "Gate")]
     public void Siege_TownSwapsWithinThreeSeconds()
     {
         Rig rig = NewRig();
@@ -297,6 +294,7 @@ public sealed class SiegeTests
         Assert.True(s_data.Zones.TryGet("town_center", out ZoneDef center));
         Run(rig, 10);
 
+        RequireSiegePlans(rig, center.Code, RegionState.War);
         GameEvent war = ZoneEvent(rig, center.Code, RegionState.War);
         Inject(rig, in war);
 
@@ -312,6 +310,12 @@ public sealed class SiegeTests
 
         Assert.False(rig.Transition.InProgress, $"30틱 뒤에도 예약 {rig.Transition.Pending} 건이 남았다.");
         Assert.True(rig.Transition.Swapped > 0, "War 로 바뀌었는데 아무 플랜도 갈아타지 않았다.");
+        for (int npc = 0; npc < rig.Store.Count; npc++)
+        {
+            var key = new BucketKey(new ArchetypeId(rig.Store.ArchetypeCode[npc]), rig.Clock.TimeOfDay,
+                RegionState.War, rig.Zones.ClimateOf(center.Code));
+            Assert.Equal(rig.Plans.PeekBucket(key)!.Id.Value, rig.Store.PlanId[npc]);
+        }
     }
 
     // ── 항목 3 ────────────────────────────────────────────────────
@@ -323,7 +327,7 @@ public sealed class SiegeTests
     /// 이미 채워진 버킷은 절대 일감으로 올라오지 않는다.
     /// </summary>
     [Fact]
-    [Trait("Category", "Gate")]   // 프리베이크된 War 버킷이 있어야 판정된다 (아래 클래스 주석)
+    [Trait("Category", "Gate")]
     public void Siege_OnlyMissedBucketsBecomeLlmWork()
     {
         Rig rig = NewRig();
@@ -335,6 +339,22 @@ public sealed class SiegeTests
         Inject(rig, in war);
         Run(rig, 30);
 
+        // 공성에 필요한 세 버킷이 모두 채워져도 실제 미생성 버킷을 한 번 조회해 대조한다.
+        var keys = Enumerable.Range(0, TestPaths.TotalKeys).Select(BucketKey.FromIndex);
+        BucketKey cold;
+        if (rig.Plans.ColdBuckets > 0)
+        {
+            cold = keys.First(key => !rig.Plans.HasBucket(key));
+        }
+        else
+        {
+            // 전량 생성된 회차는 이 시험의 메모리에서만 고정되지 않은 한 칸을 비운다.
+            cold = keys.First(key => !rig.Plans.IsPinned(key));
+            rig.Plans.SetBucket(cold, new PlanId(PlanStore.IdlePlanId));
+        }
+
+        Assert.False(rig.Plans.HasBucket(cold));
+        rig.Plans.Resolve(cold);
         var source = new Npc.Host.Replan.BucketReplanSource(rig.Plans, s_data);
 
         int wanted = source.Depth;
@@ -353,6 +373,7 @@ public sealed class SiegeTests
             taken.Add(job.Bucket);
         }
 
+        Assert.Contains(cold, taken);
         Assert.Equal(wanted, taken.Count);
         Assert.Equal(taken.Count, taken.Distinct().Count());
 
@@ -404,7 +425,7 @@ public sealed class SiegeTests
     /// 전부 똑같이 도망가면 LLM 을 쓴 의미가 없다 (docs/14 §7).
     /// </summary>
     [Fact]
-    [Trait("Category", "Gate")]   // 프리베이크된 War 버킷이 있어야 판정된다 (아래 클래스 주석)
+    [Trait("Category", "Gate")]
     public void Siege_ArchetypesDivergeUnderWar()
     {
         Rig rig = NewRig();
@@ -414,6 +435,7 @@ public sealed class SiegeTests
 
         Dictionary<string, string> peace = PlansByArchetype(rig);
 
+        RequireSiegePlans(rig, center.Code, RegionState.War);
         GameEvent war = ZoneEvent(rig, center.Code, RegionState.War);
         Inject(rig, in war);
         Run(rig, 40);
@@ -450,7 +472,7 @@ public sealed class SiegeTests
 
     /// <summary>Peace 복귀 시 원래 플랜으로 복원된다.</summary>
     [Fact]
-    [Trait("Category", "Gate")]   // 프리베이크된 War 버킷이 있어야 판정된다 (아래 클래스 주석)
+    [Trait("Category", "Gate")]
     public void Siege_RestoresPlansOnPeace()
     {
         Rig rig = NewRig();
@@ -468,6 +490,8 @@ public sealed class SiegeTests
 
         Dictionary<string, string> before = PlansByArchetype(rig);
 
+        RequireSiegePlans(rig, center.Code, RegionState.Peace);
+        RequireSiegePlans(rig, center.Code, RegionState.War);
         GameEvent war = ZoneEvent(rig, center.Code, RegionState.War);
         Inject(rig, in war);
         Run(rig, 40);

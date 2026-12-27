@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "bucket": "farmer@Noon.War.Fair",
+  "archetype": "farmer",
+  "version": 1,
+  "origin": "Pinned",
+  "plan": {
+    "schema": 1,
+    "goal": "take_cover_and_watch_for_guards",
+    "steps": [
+      {
+        "action": "Flee",
+        "args": {
+          "poi": "$nearest_shelter"
+        },
+        "timeout_s": 600
+      },
+      {
+        "action": "Observe",
+        "args": {
+          "target": "nearest:town_guard",
+          "duration_s": 1800
+        },
+        "timeout_s": 2100
+      },
+      {
+        "action": "Rest",
+        "args": {
+          "duration_s": 3600
+        },
+        "timeout_s": 3600
+      }
+    ],
+    "on_step_fail": "fallback",
+    "loop": false
+  }
+}

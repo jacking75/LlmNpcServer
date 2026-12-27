@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "bucket": "blacksmith@Noon.War.Fair",
+  "archetype": "blacksmith",
+  "version": 1,
+  "origin": "Pinned",
+  "plan": {
+    "schema": 1,
+    "goal": "repair_the_wartime_forge",
+    "steps": [
+      {
+        "action": "MoveTo",
+        "args": {
+          "poi": "$workplace",
+          "speed": "run"
+        },
+        "timeout_s": 600
+      },
+      {
+        "action": "Equip",
+        "args": {
+          "item": "smith_hammer"
+        },
+        "timeout_s": 60
+      },
+      {
+        "action": "Repair",
+        "args": {
+          "target": "$workplace"
+        },
+        "timeout_s": 1200
+      },
+      {
+        "action": "Work",
+        "args": {
+          "recipe": "iron_sword",
+          "count": 2
+        },
+        "timeout_s": 1800
+      },
+      {
+        "action": "Rest",
+        "args": {
+          "duration_s": 600
+        },
+        "timeout_s": 900
+      }
+    ],
+    "on_step_fail": "fallback",
+    "loop": false
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "bucket": "town_guard@Noon.War.Fair",
+  "archetype": "town_guard",
+  "version": 1,
+  "origin": "Pinned",
+  "plan": {
+    "schema": 1,
+    "goal": "hold_the_guard_post",
+    "steps": [
+      {
+        "action": "MoveTo",
+        "args": {
+          "poi": "$workplace",
+          "speed": "run"
+        },
+        "timeout_s": 600
+      },
+      {
+        "action": "CallForHelp",
+        "args": {},
+        "timeout_s": 60
+      },
+      {
+        "action": "Defend",
+        "args": {
+          "poi": "$workplace"
+        },
+        "timeout_s": 1800
+      },
+      {
+        "action": "Guard",
+        "args": {
+          "poi": "$workplace",
+          "duration_s": 7200
+        },
+        "timeout_s": 7200
+      },
+      {
+        "action": "Rest",
+        "args": {
+          "duration_s": 300
+        },
+        "timeout_s": 600
+      }
+    ],
+    "on_step_fail": "fallback",
+    "loop": false
+  }
+}
